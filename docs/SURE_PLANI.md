@@ -78,3 +78,4 @@ Bacaları, Derinkuyu, Erlik, Ergenekon, Ülgen'in Kapısı, Yerebatan.
 | IV · Kaf | Talep, Marifet ve İstiğna vadileri (Attar; tools/kaf_uzatma.py, test/kaf_uzatma_test.dart, önizleme docs/kaf_uzatma.png) | 381 → 621 | 1,4 → 2,3 dk |
 | VII · Nemrut | Vasiyet Duvarı, Aslanlar Yolu, Fırtına Sırtı (tools/nemrut_uzatma.py, test/nemrut_uzatma_test.dart, önizleme docs/nemrut_uzatma.png) | 390 → 630 | 1,5 → 2,4 dk |
 | XVI · Erlik'in Katı | Ağu Irmağı, Kara Zindan, Ölüler Köprüsü (tools/erlik_uzatma.py, test/erlik_uzatma_test.dart, önizleme docs/erlik_uzatma.png) | 350 → 590 | 1,5 → 2,4 dk |
+| XVIII · Göğün Katları | Davul Katı, Çolpan Katı, Yel Ana'nın Soluğu (tools/gok_uzatma.py, test/gok_uzatma_test.dart ve gok_katlari_bot_test.dart, önizleme docs/gok_uzatma.png) | 404 → 644 | 1,5 → 2,3 dk |

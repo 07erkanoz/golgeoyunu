@@ -41,7 +41,9 @@ void main() {
       for (var i = 0; i < wait * 60; i++) {
         game.update(1 / 60);
       }
-      final k = game.controls.keyboard..right = true;
+      // YURU=0: Sâye yerinde kalır (gökte, sağa yürüyüp düşmesin).
+      final walk = Platform.environment['YURU'] != '0';
+      final k = game.controls.keyboard..right = walk;
       for (var i = 0; i < 90; i++) {
         game.update(1 / 60);
       }

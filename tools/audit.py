@@ -94,6 +94,9 @@ DECKS = {'kMapKaf': [(122 + c, r, 2) for c, r in _KAF_STEPS]
          + [(c, 16, 2) for c in range(515, 564, 3)],
          'kMapGok': _stream([(295, 23), (300, 20), (306, 16), (312, 13), (318, 11), (323, 11)])
          + _stream([(362, 11), (367, 14), (373, 18), (379, 22), (384, 23)])
+         # Göğün Katları uzatması: Davul ve Çolpan katlarının nehirleri.
+         + _stream([(427, 23), (433, 19), (439, 15), (445, 12), (451, 10)])
+         + _stream([(526, 21), (531, 17), (537, 15), (543, 17), (548, 20)])
          + [(c, 12, 2) for c in range(334, 356, 2)],
          # Gökyolu: uçurtmalar (salınır; denetimde orta yerlerinde tahta).
          'kMapGokyolu': [(c - 1, r, 2) for c, r in ((353, 9), (361, 8), (369, 10), (377, 8), (385, 9), (393, 8))]}

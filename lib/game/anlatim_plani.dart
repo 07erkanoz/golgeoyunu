@@ -228,6 +228,9 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     // Uzatma (elle eklendi): Kuş Yolu Katı'nın ağaçları.
     9: (WhisperPlace.agac, 292),
     10: (WhisperPlace.agac, 358),
+    11: (WhisperPlace.agac, 388),
+    12: (WhisperPlace.agac, 473),
+    13: (WhisperPlace.agac, 551),
   },
   17: {
     0: (WhisperPlace.agac, 102),

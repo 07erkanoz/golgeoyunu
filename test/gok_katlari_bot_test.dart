@@ -154,6 +154,9 @@ void main() {
       ('tek çark', 125.0, 30, 135.0, 142.0, 21),
       ('iki ters çark', 141.0, 21, 159.0, 166.0, 8),
       ('Demir Kazık', 166.0, 8, 182.0, 192.0, 8),
+      // Çolpan Katı (tools/gok_uzatma.py): ters dönen çark çiftleri.
+      ('Çolpan: ilk iki çark', 475.0, 22, 493.0, 500.0, 10),
+      ('Çolpan: son iki çark', 497.0, 10, 516.0, 525.0, 21),
     ]) {
       testWithGame<GolgeGame>(name, GolgeGame.new, (game) async {
         final p = await _place(game, 16, col, row);
