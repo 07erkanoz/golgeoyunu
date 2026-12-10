@@ -48,6 +48,10 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     7: (WhisperPlace.yazi, null),
     // Uzatma (elle eklendi): zindanın ağacı.
     8: (WhisperPlace.agac, 24),
+    // Uzatma (elle eklendi): kuyu, asansörler, nöbet rafı.
+    9: (WhisperPlace.agac, 16),
+    10: (WhisperPlace.agac, 5),
+    11: (WhisperPlace.agac, 14),
   },
   2: {
     0: (WhisperPlace.agac, 132),

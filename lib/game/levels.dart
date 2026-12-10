@@ -1388,6 +1388,9 @@ const levels = <LevelDef>[
       'Bir sandık bir alevi susturur. Hangisini susturacağını iyi seç.',
       'Kulenin çanı rüzgârda inler. Yanında yukarı basıp bir kez sen çal: Kandilciler sese gelir.',
       'Kulenin dibi zindandır. Kanuni zamanında tersanede çalıştırılan esirler burada yatarmış. Karanlık ışığını yer; zindancının fenerinden uzak dur, zincire tutun.',
+      'Kulenin kuyusu. Zindandan da derin. Bacalar alev püskürtür: önce kızarır, sonra yanar. Sönünce geç.',
+      'Taş asansörler. Kayalar ağır ağır yükselir, iner. Üstüne bin, tepede atla; karga seni görürse bağırır.',
+      'Nöbet rafı. Kandilci rafta gidip gelir. Gölgede bekle, arkası dönünce geç; zincir zindana çıkar.',
     ],
     whispersEn: [
       'The waters of the Horn remember everything, even those who fall.',
@@ -1399,6 +1402,9 @@ const levels = <LevelDef>[
       'One crate can silence one flame. Choose well which.',
       'The tower bell moans in the wind. Press up beside it and ring it once yourself: the Lamplighters come to its voice.',
       'The foot of the tower is a dungeon. In Suleiman\'s time the captives who laboured in the shipyard slept here. The dark eats your light; keep away from the jailer\'s lantern and hold on to the chain.',
+      'The tower well, deeper even than the dungeon. The flues spit fire: first they glow, then they burn. Pass when they die down.',
+      'The stone lifts. The rocks rise and sink slowly. Ride one and jump at the top; if the crow sees you, it will cry out.',
+      'The watch shelf. A Lamplighter paces the shelf. Wait in the shadow and pass when his back is turned; the chain leads up to the dungeon.',
     ],
     memories: [
       'Hatıra · Ustam zindandan kurtulan bir esirin gölgesini perdeye çıkarırdı. "Zincir kırılır, Sâye. Gölge zaten hiç bağlanmamıştı."',
@@ -1419,6 +1425,9 @@ const levels = <LevelDef>[
     place: 'Galata Kulesi · İstanbul, Temmuz 1660',
     placeEn: 'Galata Tower · Istanbul, July 1660',
     areas: [
+      'Kulenin Kuyusu',
+      'Taş Asansörler',
+      'Nöbet Rafı',
       'Kulenin Zindanı',
       'Yanan Mahzen',
       'Haliç Kıyısı',
@@ -1431,6 +1440,9 @@ const levels = <LevelDef>[
       'Külahın Tepesi',
     ],
     areasEn: [
+      'The Tower Well',
+      'The Stone Lifts',
+      'The Watch Shelf',
       'The Tower Dungeon',
       'The Burning Cellar',
       'The Golden Horn Shore',

@@ -1350,8 +1350,13 @@ void main() {
       GolgeGame.new,
       (game) async {
         final p = await place(game, 1, 9, 167);
-        final vents = game.world.children.whereType<FireVent>().toList()
-          ..sort((a, b) => a.position.x.compareTo(b.position.x));
+        // Yalnız mahzenin bacaları (kulenin kuyusunda da bacalar var).
+        final vents =
+            game.world.children
+                .whereType<FireVent>()
+                .where((v) => (v.position.y / kTile - 168).abs() < 2)
+                .toList()
+              ..sort((a, b) => a.position.x.compareTo(b.position.x));
         // Sandığı ilk bacanın üstüne it.
         keys(game).right = true;
         for (var i = 0; i < 400 * _hz ~/ 60 && !vents.first.plugged; i++) {
@@ -1597,9 +1602,9 @@ void main() {
         }
         // Çatırdayan (düşmekte olan) bir sarkıt varken durur, sonra sürer.
         for (var i = 0; i < _hz * 12 && p.position.x < 292 * kTile; i++) {
-          final creaking = game.world.children
-              .whereType<FallingIcicle>()
-              .any((c) => c.debugShaking && !c.debugFallen);
+          final creaking = game.world.children.whereType<FallingIcicle>().any(
+            (c) => c.debugShaking && !c.debugFallen,
+          );
           keys(game).right = !creaking;
           game.update(_dt);
         }
