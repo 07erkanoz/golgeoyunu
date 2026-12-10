@@ -65,3 +65,13 @@ bekleme ister (yansımayı okumak, fıçıyı beklemek, yıldızları bulmak), a
 oyun süresi bunun birkaç katıdır. Hedefe (10-15 dk) varmak için her bölüme
 bir-iki kesit daha gerekir; sıradakiler: Ağrı, Nemrut, Kar Yolu, Peri
 Bacaları, Derinkuyu, Erlik, Ergenekon, Ülgen'in Kapısı, Yerebatan.
+
+## Yapılan (10 Aralık 2026)
+
+Ölçü yenilendi (python3 tools/sure_olcu.py): çoğu bölüm 1,3-1,9 dk, Ötüken
+3,0 dk. Hedef: her bölüm Ötüken düzeyine (~3 dk en kısa yol).
+
+| Bölüm | Yeni kesitler | Genişlik | En kısa yol |
+|---|---|---|---|
+| VIII · Gün Doğumu | Güneş Aynaları, Gözcülerin Yolu, Sarsılan Yamaç (tools/gun_dogumu_uzatma.py, test/gun_dogumu_uzatma_test.dart, önizleme docs/gun_dogumu_uzatma.png) | 350 → 600 | 1,3 → 2,2 dk |
+

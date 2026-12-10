@@ -1872,6 +1872,9 @@ const levels = <LevelDef>[
       'Doğu Terası',
       'Şafağın Gölgeleri',
       'Düşmüş Başlar',
+      'Güneş Aynaları',
+      'Gözcülerin Yolu',
+      'Sarsılan Yamaç',
       'Güneşin Doğduğu Yer',
     ],
     areasEn: [
@@ -1880,6 +1883,9 @@ const levels = <LevelDef>[
       'The East Terrace',
       'The Shadows of Dawn',
       'The Fallen Heads',
+      'The Sun Mirrors',
+      'The Watchers\' Path',
+      'The Shaking Slope',
       'Where the Sun Rises',
     ],
     whispers: [
@@ -1891,6 +1897,9 @@ const levels = <LevelDef>[
       'Işık orada, güneşin doğduğu yerde. Sâye, ona dokun.',
       'Şafak. Tanrıların gölgeleri batıya uzanır; Kandilciler yalnız gölgede yürür, güneşe adım atmazlar. Güneş yükseldikçe gölge kısalır: sabret.',
       'Deprem dev başları yuvarlamış. Kartalın tepesindeki kol son kapıyı açar.',
+      'Güneş doğdu; ışığını aynayla çevir. Işık kilidi taşın sözünü dinler, ayna senin sözünü.',
+      'İki Gözcü birbirinin yolunu süpürür. Gölgede bekle, ışık kayınca koş; ateşböceği gözlerini bağlar.',
+      'Dağ uyanınca sırtı da sallanır. Taş düşmeden tırman.',
     ],
     whispersEn: [
       'The eastern terrace. Here the king had himself carved shaking hands with the gods.',
@@ -1901,6 +1910,9 @@ const levels = <LevelDef>[
       'The light is there, where the sun rises. Saye, touch it.',
       'Dawn. The shadows of the gods stretch west; the Lamplighters walk only in shadow and never step into the sun. As the sun climbs the shadows shorten: be patient.',
       'The earthquake has rolled the giant heads. The lever atop the eagle opens the last gate.',
+      'The sun is up; turn its light with the mirror. The light lock heeds the stone, and the mirror heeds you.',
+      'Two Watchers sweep each other\'s path. Wait in the shadow, run when the light slides away; a firefly holds their gaze.',
+      'When the mountain wakes, its ridge shakes too. Climb before the stones fall.',
     ],
     memories: [
       'Hatıra · Ustam el sıkışan iki tasviri hep yan yana koyardı. "Gölgeler de barışır."',
@@ -1913,7 +1925,7 @@ const levels = <LevelDef>[
       'Memory · At sunrise we took down the screen. "No more shadow play. Now the real play begins."',
     ],
     map: kMapGunDogumu,
-    vistas: [(330, 13, 'sunrise')],
+    vistas: [(580, 13, 'sunrise')],
     dawn: (126, 191),
   ),
   LevelDef(

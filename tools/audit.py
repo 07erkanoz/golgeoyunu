@@ -71,7 +71,9 @@ CAGES = {'kMapYesilKubbe': [(92, 51), (132, 51), (182, 51)]}
 FINALE = {'kMapYesilKubbe': [(266, 9), (272, 7), (296, 9)],
           # Gemi'nin Delikli Ambarı: üç deliğe (sandıkla) varılınca kapı açılır.
           'kMapGemi': [(191, 25), (209, 25), (225, 25)]}
-LOCK_ANY = {'kMapYesilKubbe'}
+# Birden çok ayna-kilit takımı olan bölümler: her kilit yalnız bu kadar
+# sütun yakınındaki aynalara bakar (kilide varmak gerekmez, huzme yakar).
+LOCK_ANY = {'kMapYesilKubbe': 40, 'kMapGunDogumu': 20}
 # Kaf: aynalı gölün görünmeyen basamakları ve kuşlardan köprü (kuşlar
 # hareketli; denetimde uçuş satırında üç karede bir kuş sayılır).
 _KAF_STEPS = [(8,17),(12,16),(16,17),(26,16),(30,16),(34,17),(38,17),(46,16),(50,16),(54,17),(58,17)]
@@ -656,7 +658,7 @@ def audit(idx):
             mirrors = cells(rows, 'm') + cells(rows, 'h')
             if name in LOCK_ANY:
                 # Yalnız bu kilidin aynaları (yakındakiler) sayılır.
-                mirrors = [x for x in mirrors if abs(x[0] - c[0]) < 40]
+                mirrors = [x for x in mirrors if abs(x[0] - c[0]) < LOCK_ANY[name]]
             if (c in reach or name in LOCK_ANY) and all(x in reach for x in mirrors) and ('t', c) not in used:
                 new.append((('t', c), nearest_gate(gs, opened_gates, c)))
         if all_reached('*'):

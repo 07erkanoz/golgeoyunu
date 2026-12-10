@@ -116,6 +116,9 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     // Uzatma (elle eklendi): yeni kesitlerin ağaçları.
     6: (WhisperPlace.agac, 128),
     7: (WhisperPlace.agac, 194),
+    8: (WhisperPlace.agac, 263),
+    9: (WhisperPlace.agac, 353),
+    10: (WhisperPlace.agac, 433),
   },
   8: {
     0: (WhisperPlace.agac, 52),
