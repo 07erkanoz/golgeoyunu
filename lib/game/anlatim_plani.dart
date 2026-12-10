@@ -73,7 +73,10 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     7: (WhisperPlace.agac, 193),
     // Uzatma (elle eklendi): Hayret Vadisi ve Otuz Kuş'un ağaçları.
     8: (WhisperPlace.agac, 125),
-    9: (WhisperPlace.agac, 269),
+    9: (WhisperPlace.agac, 509),
+    10: (WhisperPlace.agac, 268),
+    11: (WhisperPlace.agac, 340),
+    12: (WhisperPlace.agac, 416),
   },
   4: {
     0: (WhisperPlace.agac, 32),

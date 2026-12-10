@@ -1556,6 +1556,9 @@ const levels = <LevelDef>[
       'Rüzgârın Sırtı',
       'Hayret Vadisi',
       'Simurg\'un Tüyleri',
+      'Talep Vadisi',
+      'Marifet Vadisi',
+      'İstiğna Vadisi',
       'Otuz Kuş',
       'Simurg\'un Ayna Salonu',
     ],
@@ -1566,6 +1569,9 @@ const levels = <LevelDef>[
       'The Back of the Wind',
       'The Valley of Bewilderment',
       'The Feathers of the Simurgh',
+      'The Valley of the Quest',
+      'The Valley of Knowledge',
+      'The Valley of Detachment',
       'Thirty Birds',
       'The Simurgh\'s Hall of Mirrors',
     ],
@@ -1580,6 +1586,9 @@ const levels = <LevelDef>[
       'Kayalar da nefes alır; inip kalkarlar. Onlarla birlikte yüksel.',
       'Hayret Vadisi. Biz kuşlar burada şaşkınlıktan yolu göremedik. Yol havada görünmez, suda görünür. Aşağı bak, Sâye.',
       'Otuz kuş benim peşimde uçar. Sırtlarına güven, Sâye; onlar da Simurg\'u arıyor.',
+      'Talep Vadisi. Arayan yükünü burada bırakır. Işığını ört, eğil; gölgeden köprü ancak öyle taşır. Sonra rüzgâra yaslan.',
+      'Marifet Vadisi. Her kuş yolu kendi bildiği gibi gider. Kayalar gider gelir: acele etme, sıranı bekle.',
+      'İstiğna Vadisi. Burada hiçbir şeye muhtaç değilsin. Kandilciler yolu tutmuş: ister gölgede bekle, ister rüzgârla yukarı çık, çürük tahtada durma.',
     ],
     whispersEn: [
       'This is Qaf. The birds flew a thousand years, and thirty arrived.',
@@ -1592,6 +1601,9 @@ const levels = <LevelDef>[
       'Rocks breathe too; they rise and fall. Rise with them.',
       'The Valley of Bewilderment. Here we birds were so bewildered we could not see the way. The road cannot be seen in the air, only in the water. Look down, Saye.',
       'Thirty birds fly after me. Trust their backs, Saye; they too are seeking the Simurgh.',
+      'The Valley of the Quest. Here the seeker lays down every burden. Cover your light and bow low; only then will a bridge of shadow hold you. Then lean on the wind.',
+      'The Valley of Knowledge. Each bird goes the way it knows. The rocks come and go: do not hurry, wait your turn.',
+      'The Valley of Detachment. Here you need nothing. The Lamplighters hold the road: wait in the shadows, or ride the wind up and do not stop on the rotten planks.',
     ],
     memories: [
       'Hatıra · "Simurg diye bir kuş yoktur. Otuz kuş vardır. Ama bunu ancak varan bilir."',
@@ -1620,7 +1632,7 @@ const levels = <LevelDef>[
       (176, 17, 2),
       (180, 17, 2),
     ],
-    birdBridges: [(273, 325, 16)],
+    birdBridges: [(513, 565, 16)],
     // Gölge köprüsünün iki Gözcü'sü: projektör köprüye iner, değdiği
     // tahtayı siler. Sırayla tararlar: biri köprüye bakarken öbürü başını
     // kaldırır; ortada ikisinin de yetişmediği kör nokta.

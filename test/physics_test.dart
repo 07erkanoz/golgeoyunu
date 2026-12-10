@@ -1086,19 +1086,19 @@ void main() {
       GolgeGame.new,
       (game) async {
         expect(levels[3].title, 'IV · KAF');
-        var p = await place(game, 3, 349, 12);
+        var p = await place(game, 3, 589, 12);
         for (final g in game.world.children.whereType<Guard>().toList()) {
           g.removeFromParent();
         }
         run(game, 0.3);
         press(game);
         p.position.setFrom(
-          Level.standOn(Vector2(358 * kTile, 12 * kTile), Player.w, Player.h),
+          Level.standOn(Vector2(598 * kTile, 12 * kTile), Player.w, Player.h),
         );
         run(game, 0.3);
         press(game);
         p.position.setFrom(
-          Level.standOn(Vector2(358 * kTile, 17 * kTile), Player.w, Player.h),
+          Level.standOn(Vector2(598 * kTile, 17 * kTile), Player.w, Player.h),
         );
         run(game, 0.4);
         press(game);
@@ -1108,7 +1108,7 @@ void main() {
         // Sandığı çukura it.
         p = game.player!;
         p.position.setFrom(
-          Level.standOn(Vector2(359.6 * kTile, 17 * kTile), Player.w, Player.h),
+          Level.standOn(Vector2(599.6 * kTile, 17 * kTile), Player.w, Player.h),
         );
         keys(game).right = true;
         run(game, 1.5);

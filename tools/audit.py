@@ -90,7 +90,8 @@ def _stream(pts, step=3):
 # tahta sayılır); Ülker köprüsü yıldızlar yanınca (yıldızlar bulutun
 # üstünde, varılır).
 DECKS = {'kMapKaf': [(122 + c, r, 2) for c, r in _KAF_STEPS]
-         + [(c, 16, 2) for c in range(275, 324, 3)],
+         # Kuş köprüsü (levels.dart birdBridges; Kaf uzatmasıyla +240).
+         + [(c, 16, 2) for c in range(515, 564, 3)],
          'kMapGok': _stream([(295, 23), (300, 20), (306, 16), (312, 13), (318, 11), (323, 11)])
          + _stream([(362, 11), (367, 14), (373, 18), (379, 22), (384, 23)])
          + [(c, 12, 2) for c in range(334, 356, 2)],

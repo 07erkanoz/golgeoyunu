@@ -56,7 +56,7 @@ void main() {
     run(game, 1);
     final birds = game.world.children.whereType<BirdDeck>().toList();
     final bird = birds.firstWhere(
-      (b) => b.active && b.position.x > 278 * kTile && b.position.x < 290 * kTile,
+      (b) => b.active && b.position.x > 518 * kTile && b.position.x < 530 * kTile,
     );
     final p = game.player!;
     p.position.setValues(bird.center.x - Player.w / 2, bird.position.y - Player.h - 1);
@@ -76,7 +76,7 @@ void main() {
       final birds = game.world.children.whereType<BirdDeck>().toList();
       final w = game.world.children
           .whereType<Watcher>()
-          .firstWhere((w) => w.position.x > 270 * kTile);
+          .firstWhere((w) => w.position.x > 510 * kTile);
       // Sâye uzakta, fenere görünmesin.
       game.player!.position.setValues(258 * kTile, 10 * kTile);
       var scared = false;
