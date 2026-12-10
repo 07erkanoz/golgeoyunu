@@ -65,6 +65,9 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     // Uzatma (elle eklendi): Lodos ile Poyraz, Uçurtmalar.
     8: (WhisperPlace.agac, 275),
     9: (WhisperPlace.agac, 345),
+    10: (WhisperPlace.agac, 462),
+    11: (WhisperPlace.agac, 542),
+    12: (WhisperPlace.agac, 628),
   },
   3: {
     0: (WhisperPlace.agac, 17),

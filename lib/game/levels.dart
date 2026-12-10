@@ -1490,6 +1490,9 @@ const levels = <LevelDef>[
       'Kırık güneşin kapısı. Kandilciler onu kimseye açmaz.',
       'Evliya Çelebi anlatır: Hezarfen lodosla uçtu. Arkadan esen lodos seni ileri taşır; önden esen poyrazda çömel, taşın ardına sığın.',
       'Aşağıdaki damlarda çocuklar uçurtma uçuruyor. Uçurtmalar rüzgârda salınır; birinden ötekine atla.',
+      'Sağanak. Islak kanat süzülmez; gidip gelen adaların zamanını kolla, zıpla.',
+      'Kandilcilerin gök fenerleri. Işıkları adaları tarar; saçağın altında bekle, fener geçince koş.',
+      'Yükselen akımlar. Rüzgâra gir, yüksel; bulutlar basınca dağılır, durma.',
     ],
     whispersEn: [
       'A shard of the broken sun… Its warmth is familiar.',
@@ -1502,6 +1505,9 @@ const levels = <LevelDef>[
       'The gate of the broken sun. The Lamplighters open it for no one.',
       'Evliya Celebi tells that Hezarfen flew with the lodos. The lodos at your back carries you on; when the poyraz blows in your face, crouch behind a stone.',
       'On the roofs below, children are flying kites. The kites sway in the wind; leap from one to the next.',
+      'A downpour. Wet wings will not glide; watch the drifting islands and jump.',
+      'The Lamplighters\' sky lanterns. Their light sweeps the islands; wait beneath the eaves, and run when the lantern has passed.',
+      'Rising currents. Step into the wind and rise; the clouds break apart when you tread on them, so do not stop.',
     ],
     memories: [
       'Hatıra · Perdenin köşesine bir hüdhüd işlemişti. "Yol gösterene borçlusun."',
@@ -1530,6 +1536,9 @@ const levels = <LevelDef>[
       'Lodos ile Poyraz',
       'Uçurtmalar',
       'Güneşin Kapısı',
+      'Sağanak Adaları',
+      'Fener Balonları',
+      'Yükselen Akımlar',
     ],
     areasEn: [
       'The Threshold of Clouds',
@@ -1544,6 +1553,9 @@ const levels = <LevelDef>[
       'Lodos and Poyraz',
       'The Kites',
       'The Gate of the Sun',
+      'The Rain Islands',
+      'The Lantern Balloons',
+      'The Rising Currents',
     ],
     map: kMapGokyolu,
     // Kandilcilerin gök kampında boşluk: yol fenerle belirir.
