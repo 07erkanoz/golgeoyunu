@@ -85,3 +85,4 @@ Bacaları, Derinkuyu, Erlik, Ergenekon, Ülgen'in Kapısı, Yerebatan.
 | IX · Kar Yolu | Donmuş Çağlayan, Kervan Köprüsü, Kale Kapısı (tools/kar_yolu_uzatma.py, test/kar_yolu_uzatma_test.dart, önizleme docs/kar_yolu_uzatma.png) | 400 → 620 | 1,6 → 2,5 dk |
 | XIII · Derinkuyu | Karanlık Galeri, Rüzgâr Bacası, Yeraltı Pazarı (tools/derinkuyu_uzatma.py, test/derinkuyu_uzatma_test.dart, önizleme docs/derinkuyu_uzatma.png) | 362 → 582 | 1,6 → 2,5 dk |
 | III · Gökyolu | Sağanak Adaları, Fener Balonları, Yükselen Akımlar (tools/gokyolu_uzatma.py, test/gokyolu_uzatma_test.dart, önizleme docs/gokyolu_uzatma.png) | 470 → 710 | 1,7 → 2,6 dk |
+| XII · Peri Bacaları | Güvercin Tünekleri, Albastı'nın Bağı, Zelve Yarığı (tools/peri_uzatma.py, test/peri_uzatma_test.dart, önizleme docs/peri_uzatma.png) | 458 → 688 | 1,7 → 2,6 dk |

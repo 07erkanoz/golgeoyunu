@@ -2221,12 +2221,12 @@ const levels = <LevelDef>[
     bardEn: 'The bard says: the fairy chimneys stretch in shadow; the red shade wants your light and fears iron.',
     cameos: [('albasti', 277, 25)],
     // Kızıl Vadi: Albastı ışığa gelir, demir nalların çevresine giremez.
-    irons: [(207, 25), (222, 25), (237, 25), (252, 25), (262, 25)],
+    irons: [(207, 25), (222, 25), (237, 25), (252, 25), (262, 25), (487, 25), (500, 25), (513, 25), (526, 25), (539, 25)],
     // Çıkış zincirinin önünde uçurum: gölge taşından gönderilen gölge
     // boşlukta yürür, ardında mürekkep köprü bırakır.
-    shadowStones: [(399, 25)],
-    shadowBridges: [(401, 409, 26)],
-    albastis: [(231, 19), (247, 17)],
+    shadowStones: [(629, 25)],
+    shadowBridges: [(631, 639, 26)],
+    albastis: [(231, 19), (247, 17), (507, 19), (532, 17)],
     subtitle: 'İnsanlar aşağıda, periler yukarıda yaşardı.',
     theme: LevelTheme.peri,
     wings: true,
@@ -2241,6 +2241,9 @@ const levels = <LevelDef>[
       'Kızıl Vadi',
       'Kaya Kilisesi',
       'Perilerin Dansı',
+      'Güvercin Tünekleri',
+      'Albastı\'nın Bağı',
+      'Zelve Yarığı',
       'Uçhisar',
     ],
     areasEn: [
@@ -2250,6 +2253,9 @@ const levels = <LevelDef>[
       'The Red Valley',
       'The Rock Church',
       'The Dance of the Fairies',
+      'The Dove Roosts',
+      'Albastı\'s Vineyard',
+      'The Zelve Rift',
       'Uçhisar',
     ],
     whispers: [
@@ -2262,6 +2268,9 @@ const levels = <LevelDef>[
       'Bu kilise kayanın içine oyulmuş. Duvardaki tasvirlerin gözleri kazınmış: kimi bakışlarından korkulmuş der, kimi kazınan boyayı şifa diye içmişler der.',
       'Ay doğunca tepelerde ışıklar dolaşır. Çobanlar onlara peri halkası der; üstüne basan göğe çıkar, inip inmeyeceğini kimse bilmez.',
       'Uçhisar\'ın tepesinden bütün vadi görünür. Kandilciler yerin altına indi: Derinkuyu\'ya, devlerin sürüldüğü yere.',
+      'Güvercin tünekleri. İki yol var: aşağıda Kandilci dolaşır, yukarıda güvercinler tüner. Güvercin koşanı ele verir; parmak ucunda yürü.',
+      'Albastı\'nın bağı. Kızıl saçlı gölge ışığını ister. Kavanozunu ört, demir nalın yanına sığın: demire giremez.',
+      'Zelve yarığı. Yarıklar derindir; çıkıntılardan sarkan iplere tutun, salın, bırak.',
     ],
     whispersEn: [
       'The ancients called this land Katpatuka; some say it means "the land of beautiful horses". But before the horses, there were fairies.',
@@ -2273,6 +2282,9 @@ const levels = <LevelDef>[
       'This church was carved inside the rock. The eyes of the figures on the walls have been scraped away: some say people feared their gaze, others that they drank the scraped paint as a cure.',
       'When the moon rises, lights wander on the summits. Shepherds call them fairy rings; whoever steps on one rises to the sky, and no one knows if they come down again.',
       'From the summit of Uçhisar the whole valley lies open. The Lamplighters have gone down beneath the earth: to Derinkuyu, where the giants were driven.',
+      'The dove roosts. There are two ways: below, a Lamplighter wanders; above, the doves roost. A dove gives away whoever runs; walk on tiptoe.',
+      'Albastı\'s vineyard. The red-haired shade wants your light. Cover your jar and shelter beside the iron horseshoe: she cannot enter iron.',
+      'The Zelve rift. The rifts are deep; hold on to the ropes hanging from the ledges, swing, and let go.',
     ],
     memories: [
       'Hatıra · Ustam perdeye peri çizmezdi. "Periler gölge bırakmaz, o yüzden onları perdede göremezsin."',
