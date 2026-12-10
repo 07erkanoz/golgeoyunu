@@ -1207,9 +1207,9 @@ void main() {
       'tufanın eşiğinde iple yukarı rafa',
       GolgeGame.new,
       (game) async {
-        final p = await place(game, 4, 331, 14);
+        final p = await place(game, 4, 571, 14);
         run(game, 0.3);
-        swingAcross(game, p, jumpFrom: 333.6, release: 0.8, goal: 343);
+        swingAcross(game, p, jumpFrom: 573.6, release: 0.8, goal: 583);
         expect(p.isDead, isFalse);
         expect(p.position.y, lessThan(12 * kTile));
       },

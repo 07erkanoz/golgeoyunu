@@ -90,6 +90,9 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     4: (WhisperPlace.yazi, null),
     5: (WhisperPlace.agac, 137),
     6: (WhisperPlace.yazi, null),
+    7: (WhisperPlace.agac, 321),
+    8: (WhisperPlace.agac, 400),
+    9: (WhisperPlace.agac, 484),
   },
   5: {
     0: (WhisperPlace.yazi, null),

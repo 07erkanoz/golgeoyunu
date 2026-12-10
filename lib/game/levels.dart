@@ -1690,6 +1690,9 @@ const levels = <LevelDef>[
       'Rüzgârlı Sırt',
       'Akori: Nuh\'un Bağı',
       'Aziz Hakob Manastırı',
+      'Buz Gölü',
+      'Kurtların Ovası',
+      'Ayaz Ata\'nın Sarayı',
       'Tufanın Eşiği',
     ],
     areasEn: [
@@ -1700,6 +1703,9 @@ const levels = <LevelDef>[
       'The Windy Ridge',
       'Akori: Noah\'s Vineyard',
       'The Monastery of Saint Hakob',
+      'The Frozen Lake',
+      'The Wolves\' Plain',
+      'Ayaz Ata\'s Palace',
       'The Threshold of the Flood',
     ],
     whispers: [
@@ -1710,6 +1716,9 @@ const levels = <LevelDef>[
       'Yukarıda, buzun içinde, tahtadan bir gövde uyuyor.',
       'Akori\'de derler ki Nuh gemiden inince ilk asmayı buraya dikmiş. Asmalar donmuş, kökleri hâlâ sıcak.',
       'Aziz Hakob\'un manastırı. Çanı rüzgârda inler; yanından koşarsan çalar ve Kandilciler sese gelir.',
+      'Buz Gölü. İnce buzda durma, çatlar. Sağlam buzda dur, sarkıtların çatırtısını dinle; düşünce koş.',
+      'Kurtların Ovası. Karşıdaki kurt kokunu alır, sana gelir. Ama ağırdır: ince buz onu taşımaz. Kıyıda bekle. Öbür kurttan yüksek kayalara çık; ateşböceğinden korkar.',
+      'Ayaz Ata\'nın sarayı. Kışın efendisi buzdan tavanını kurmuş. Zemin kaygandır; çan hızlı geçeni ele verir, Kandilci sese gelir.',
     ],
     whispersEn: [
       'A monk once set out for the summit. Every morning he woke again at the mountain\'s foot.',
@@ -1719,6 +1728,9 @@ const levels = <LevelDef>[
       'Up above, inside the ice, a body made of wood is sleeping.',
       'In Akori they say Noah, stepping from the Ark, planted the first vine here. The vines are frozen; their roots are still warm.',
       'The monastery of Saint Hakob. Its bell moans in the wind; run past it and it rings, and the Lamplighters come to its voice.',
+      'The Frozen Lake. Do not stand on thin ice; it cracks. Stand on solid ice and listen for the icicles; when they fall, run.',
+      'The Wolves\' Plain. The wolf across the lake catches your scent and comes for you. But it is heavy: the thin ice will not hold it. Wait on the shore. Climb the high rocks to escape the other wolf; it fears the firefly.',
+      'Ayaz Ata\'s palace. The lord of winter has raised a roof of ice. The floor is slippery; the bell gives away whoever hurries, and the Lamplighter comes to its sound.',
     ],
     memories: [
       'Hatıra · Kışın ustam perdeye kar yağdırırdı: kandilin önüne un serperdi. Karı ilk orada gördüm.',

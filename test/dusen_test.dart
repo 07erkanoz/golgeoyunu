@@ -21,7 +21,10 @@ Future<(FallingIcicle, Player)> _kur(GolgeGame game) async {
     g.removeFromParent();
   }
   await game.ready();
-  final ice = game.world.children.whereType<FallingIcicle>().first;
+  // Manastırın sarkıtları (en soldaki); Buz Gölü'nde de sarkıt var.
+  final ice = game.world.children.whereType<FallingIcicle>().reduce(
+    (a, b) => a.position.x < b.position.x ? a : b,
+  );
   final p = game.player!;
   final col = (ice.position.x / kTile).floor();
   var row = (ice.position.y / kTile).floor() + 1;
