@@ -55,9 +55,9 @@ FOREST = {'kMapOtuken'}
 SHADOW_STONES = {
     'kMapYerebatan': [(380, 13)],
     'kMapKarYolu': [(320, 15)],
-    'kMapErgenekon': [(225, 34)],
+    'kMapErgenekon': [(425, 34)],
 }
-SHADOW_PLATES = {'kMapErgenekon': [(216, 34)]}
+SHADOW_PLATES = {'kMapErgenekon': [(416, 34)]}
 SHADOW_TETHER = 12
 
 

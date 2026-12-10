@@ -108,13 +108,13 @@ void main() {
     'bacayı tıkayan sandık ateşin üstünde tutuşup yanar',
     GolgeGame.new,
     (game) async {
-      await place(game, level, 296, 34);
+      await place(game, level, 496, 34);
       final vent = game.world.children.whereType<FireVent>().firstWhere(
         (v) =>
-            (v.position.x / kTile).floor() == 305 &&
+            (v.position.x / kTile).floor() == 505 &&
             (v.position.y / kTile).round() == 23,
       );
-      final crate = nearest<Crate>(game, 307 * kTile);
+      final crate = nearest<Crate>(game, 507 * kTile);
       crate.position.setValues(
         vent.position.x - Crate.side / 2,
         23 * kTile - Crate.side,
@@ -131,10 +131,10 @@ void main() {
     'sisli çayır kanatsız: çukur kenarından adacığa, adacıktan karşıya',
     GolgeGame.new,
     (game) async {
-      final p = await place(game, level, 153, 34);
+      final p = await place(game, level, 353, 34);
       expect(p.hasWings, isFalse);
       keys(game).right = true;
-      for (var i = 0; i < 60 * 20 && p.center.x < 213 * kTile; i++) {
+      for (var i = 0; i < 60 * 20 && p.center.x < 413 * kTile; i++) {
         // Önündeki zemin boşsa (çukur) kenardan zıpla.
         final ahead = game.level.solid(
           ((p.position.x + Player.w + 6) / kTile).floor(),
@@ -152,7 +152,7 @@ void main() {
       keys(game)
         ..right = false
         ..jump = false;
-      expect(p.center.x, greaterThan(212 * kTile));
+      expect(p.center.x, greaterThan(412 * kTile));
     },
   );
 
@@ -160,9 +160,9 @@ void main() {
     'Nevruz: örste demire üç kez vurulunca kapı açılır',
     GolgeGame.new,
     (game) async {
-      await place(game, level, 316, 6);
+      await place(game, level, 516, 6);
       final anvil = game.world.children.whereType<NevruzAnvil>().single;
-      final gate = nearest<Gate>(game, 322 * kTile);
+      final gate = nearest<Gate>(game, 522 * kTile);
       expect(gate.solid, isTrue);
       for (var i = 0; i < 3; i++) {
         anvil.use();
@@ -177,8 +177,8 @@ void main() {
     'demir dağın içi: kat kat, bacaları bekleyerek akkor demirden önce çıkılır',
     GolgeGame.new,
     (game) async {
-      final p = await place(game, level, 297, 34);
-      // Katlar ve açıklıkları (sağ: 309-310, sol: 300-301).
+      final p = await place(game, level, 497, 34);
+      // Katlar ve açıklıkları (sağ: 509-510, sol: 500-501).
       const floors = [
         (31, true),
         (27, false),
@@ -203,7 +203,7 @@ void main() {
       var floorY = 35 * kTile.toDouble();
       for (final (row, right) in floors) {
         // Açıklıktaki zincirin altına yürü (bacaları bekleyerek).
-        final chain = (right ? 310.5 : 300.5) * kTile;
+        final chain = (right ? 510.5 : 500.5) * kTile;
         var lastX = p.center.x;
         var hold = 0;
         for (var i = 0; i < 60 * 25; i++) {
@@ -298,15 +298,15 @@ void main() {
       }
       // Koridora çık.
       keys(game).right = true;
-      for (var i = 0; i < 60 * 3 && p.center.x < 313 * kTile; i++) {
-        keys(game).jump = p.onGround && p.center.x > 309 * kTile;
+      for (var i = 0; i < 60 * 3 && p.center.x < 513 * kTile; i++) {
+        keys(game).jump = p.onGround && p.center.x > 509 * kTile;
         game.update(_dt);
       }
       keys(game)
         ..right = false
         ..jump = false;
       expect(p.isDead, isFalse, reason: '${p.deathCause}');
-      expect(p.center.x, greaterThan(312 * kTile));
+      expect(p.center.x, greaterThan(512 * kTile));
     },
   );
 }
