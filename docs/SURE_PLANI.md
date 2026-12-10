@@ -83,3 +83,4 @@ Bacaları, Derinkuyu, Erlik, Ergenekon, Ülgen'in Kapısı, Yerebatan.
 | V · Ağrı | Buz Gölü, Kurtların Ovası, Ayaz Ata'nın Sarayı (tools/agri_uzatma.py, test/agri_uzatma_test.dart, önizleme docs/agri_uzatma.png) | 374 → 614 | 1,6 → 2,6 dk |
 | VI · Nuh'un Gemisi | Fıçı Güvertesi, Kuzgunun Nöbeti, Güvercinin Dalı (tools/gemi_uzatma.py, test/gemi_uzatma_test.dart, önizleme docs/gemi_uzatma.png) | 424 → 624 | 1,6 → 2,3 dk |
 | IX · Kar Yolu | Donmuş Çağlayan, Kervan Köprüsü, Kale Kapısı (tools/kar_yolu_uzatma.py, test/kar_yolu_uzatma_test.dart, önizleme docs/kar_yolu_uzatma.png) | 400 → 620 | 1,6 → 2,5 dk |
+| XIII · Derinkuyu | Karanlık Galeri, Rüzgâr Bacası, Yeraltı Pazarı (tools/derinkuyu_uzatma.py, test/derinkuyu_uzatma_test.dart, önizleme docs/derinkuyu_uzatma.png) | 362 → 582 | 1,6 → 2,5 dk |

@@ -2299,6 +2299,9 @@ const levels = <LevelDef>[
       'Derin Kuyu',
       'Devlerin Kapısı',
       'Yukarıya',
+      'Karanlık Galeri',
+      'Rüzgâr Bacası',
+      'Yeraltı Pazarı',
     ],
     areasEn: [
       'The Cellar',
@@ -2308,6 +2311,9 @@ const levels = <LevelDef>[
       'The Deep Well',
       'The Giants\' Gate',
       'Upward',
+      'The Dark Gallery',
+      'The Wind Shaft',
+      'The Underground Market',
     ],
     whispers: [
       'Yerin altında bir şehir var; ne zaman kazıldığını kimse bilmez. Kimi Friglere der, kimi daha eskilere. Bugün kimse onu hatırlamıyor.',
@@ -2318,6 +2324,9 @@ const levels = <LevelDef>[
       'Kuyunun suyu en dipten gelir. Dipteki vanayı çeviren, suyu yukarı çağırır.',
       'Peri Padişahı devleri yeraltına sürmüştü. Derinkuyu\'nun en dibinde hâlâ uyurlar; uykuları ışığı yer. Ateşböceklerini sakla, onlar senin nefesin.',
       'Kuyunun en dibinde taşın arasından kökler sarkıyor. Yukarıdan reçine ve yaprak kokusu geliyor; bu kokuyu hiç bilmiyordun.',
+      'Karanlık galeri. Burada karanlık ışığı yer; ateşböceklerin birer birer söner. Yolda yenilerini topla, gözlere aldırma.',
+      'Rüzgâr bacası. Şehir buradan nefes alır. Taşın altından geç, bacanın alevini kolla; sonra rüzgâra yaslan, seni yukarı taşır.',
+      'Yeraltı pazarı. Kandilci tezgâhların arasında dolaşır. Gölgede bekle; kol tezgâhın üstünde, sandığı basamak yap.',
     ],
     whispersEn: [
       'There is a city beneath the earth; no one knows when it was dug. Some say the Phrygians, some say older still. Today no one remembers it.',
@@ -2328,6 +2337,9 @@ const levels = <LevelDef>[
       'The well\'s water comes from the very bottom. Whoever turns the valve below calls the water up.',
       'The Fairy King drove the giants underground. At the very bottom of Derinkuyu they sleep still, and their sleep devours light. Guard your fireflies; they are your breath.',
       'At the very bottom of the well, roots hang between the stones. From above comes a smell of resin and leaves, a smell you have never known.',
+      'The dark gallery. Here the dark eats the light; your fireflies die out one by one. Gather new ones along the way, and pay no heed to the eyes.',
+      'The wind shaft. The city breathes through here. Pass beneath the stone, watch the flame of the flue; then lean on the wind, and it will carry you up.',
+      'The underground market. A Lamplighter wanders between the stalls. Wait in the shadow; the lever is on the stall, so make the crate your step.',
     ],
     memories: [
       'Hatıra · Ustam bir gece yerin altında bir şehir olduğunu anlattı. İnanmadım. "İnanmadığın her yer, bir gün seni bekler."',

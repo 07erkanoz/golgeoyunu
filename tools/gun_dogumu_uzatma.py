@@ -58,7 +58,7 @@ def build() -> list[list[str]]:
     fill(52, 16, 58, 19)
     # Taşın sağ yüzünde zincir: ayna çevrilmeden inen geri tırmanır
     # (taşla kapı arasında sıkışmasın).
-    fill(59, 16, 59, 19, "|")
+    fill(59, 15, 59, 19, "|")
     put(55, 3, "j"); put(55, 15, "m")
     # Taşın üstünde alçak korkuluk: ayna başta sola bakarken huzme burada
     # kesilir (öğret kesimini boydan boya geçmesin).
