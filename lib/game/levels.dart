@@ -1770,6 +1770,9 @@ const levels = <LevelDef>[
       'Yalpalayan Ambar',
       'Ambar Kuyusu',
       'Güverte',
+      'Fıçı Güvertesi',
+      'Kuzgunun Nöbeti',
+      'Güvercinin Dalı',
     ],
     areasEn: [
       'The Lions\' Hold',
@@ -1779,6 +1782,9 @@ const levels = <LevelDef>[
       'The Rolling Hold',
       'The Hold Shaft',
       'The Deck',
+      'The Barrel Deck',
+      'The Raven\'s Watch',
+      'The Dove\'s Branch',
     ],
     whispers: [
       'Bu gemi aylarca karanlık sularda sürüklendi. İçinde hiç sönmeyen bir ışık vardı.',
@@ -1790,6 +1796,9 @@ const levels = <LevelDef>[
       'Işık burada değil. Kandilciler onu güneşin doğduğu dağa, Nemrut\'a taşımış.',
       'Anadolu\'da anlatılır: tufanda gemiyi bir fare deldi, su doldu; yılan deliği kuyruğuyla tıkadı. Sen de bir sandıkla tıka; ardına sığın, suya doğru it.',
       'Gemi dalgada yalpalar; bağı kopmuş fıçılar ambarda bir o yana bir bu yana yuvarlanır. Yığınların üstünde bekle, fıçı geçince koş.',
+      'Fırtına güverteyi de vurur. Fıçılar yük kulelerinin arasında gider gelir: kulede bekle, geçince koş.',
+      'Nuh önce kuzgunu saldı; kuzgun dönmedi. Kuzgunlar şimdi güvertede nöbet tutar, koşanı görünce bağırır. Parmak ucunda yürü.',
+      'Sonra güvercini saldı; güvercin gagasında bir zeytin dalıyla döndü. Direğe çık, serendeki kolu çek: yol açılır.',
     ],
     whispersEn: [
       'This ark drifted for months on dark waters. Inside it was a light that never went out.',
@@ -1801,6 +1810,9 @@ const levels = <LevelDef>[
       'The light is not here. The Lamplighters have carried it to the mountain where the sun rises: Nemrut.',
       'They tell it in Anatolia: in the Flood a mouse gnawed a hole in the ark and the water poured in; the snake plugged the hole with its tail. Plug it with a crate: hide behind it and push it toward the water.',
       'The ark rolls on the waves; barrels torn loose roll from side to side in the hold. Wait on top of the stacks, and run when a barrel has passed.',
+      'The storm strikes the deck as well. Barrels roll between the cargo towers: wait on a tower, and run when one has passed.',
+      'First Noah sent out the raven; the raven did not return. Now the ravens keep watch on the deck and cry out at anyone who runs. Walk on tiptoe.',
+      'Then he sent out the dove; it came back with an olive branch in its beak. Climb the mast and pull the lever on the yard: the way will open.',
     ],
     memories: [
       'Hatıra · Tufan sahnesinde ustam perdeyi yavaşça sallardı. "Su da bir gölgedir, en büyüğü."',
@@ -1822,6 +1834,9 @@ const levels = <LevelDef>[
       (278, 289, 26, 1.6),
       (293, 304, 26, 3.2),
       (308, 314, 26, 0.8),
+      (417, 428, 8, 0.0),
+      (432, 443, 8, 1.6),
+      (447, 458, 8, 3.2),
     ],
   ),
   LevelDef(

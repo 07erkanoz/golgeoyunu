@@ -105,6 +105,9 @@ const whisperPlan = <int, Map<int, (WhisperPlace, int?)>>{
     // Uzatma (elle eklendi): Delikli ve Yalpalayan Ambar'ın ağaçları.
     7: (WhisperPlace.agac, 178),
     8: (WhisperPlace.agac, 255),
+    9: (WhisperPlace.agac, 400),
+    10: (WhisperPlace.agac, 476),
+    11: (WhisperPlace.agac, 546),
   },
   6: {
     0: (WhisperPlace.yazi, null),
