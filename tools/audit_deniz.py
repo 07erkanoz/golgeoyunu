@@ -7,10 +7,10 @@ ve kabarcık sütunlarıdır. Bir nefes yerinden ötekine en kısa su yolu,
 dolu nefesin yettiği yoldan uzun olmamalı (pay bırakılarak). Akıntıya
 karşı yol daha pahalı sayılır.
 
-Kullanım: python3 tools/generate_maps.py && python3 tools/audit_deniz.py
+Kullanım: python3 tools/audit_deniz.py (harita ve deniz verisi lib/game/maps.dart'tan
+okunur)
 """
 import heapq
-import json
 import re
 import sys
 
@@ -23,8 +23,30 @@ def load():
     src = open('lib/game/maps.dart').read()
     m = re.search(r"const kMapDeniz = <String>\[(.*?)\n\];", src, re.S)
     rows = [r.replace("\\$", "$") for r in re.findall(r"'(.*?)',", m.group(1))]
-    data = json.load(open('build/deniz.json'))
+    data = {
+        'surface': int(re.search(r"const kDenizSurface = (\d+);", src).group(1)),
+        'air': _tuples(_const(src, 'kDenizAir')),
+        'vents': _tuples(_const(src, 'kDenizVents')),
+        'turtle': _tuples(_const(src, 'kDenizTurtle')),
+        'currents': [_tuples(b) for b in
+                     re.findall(r"\[([^\[\]]*)\]", _const(src, 'kDenizCurrents'))],
+        'akAna': _tuples(_const(src, 'kDenizAkAna'))[0],
+        'jellies': _tuples(_const(src, 'kDenizJellies')),
+        'anglers': _tuples(_const(src, 'kDenizAnglers')),
+        'clams': _tuples(_const(src, 'kDenizClams')),
+    }
     return rows, data
+
+
+def _const(src, name):
+    """maps.dart'taki `const name = ...;` tanımının sağ yanı."""
+    m = re.search(r"const %s = (?:<[^=]*?>)?(.*?);\n" % name, src, re.S)
+    return m.group(1)
+
+
+def _tuples(text):
+    return [tuple(int(x) for x in t.split(','))
+            for t in re.findall(r"\(([-\d,\s]+)\)", text)]
 
 
 def main():
@@ -52,6 +74,14 @@ def main():
         while rr > 0 and water(c, rr):
             vent.add((c, rr))
             rr -= 1
+    # İnci midyeleri (deniz_koy.dart PearlClam): sütunda verilen satırdan
+    # aşağı ilk kayanın üstünde durur; incisine dokunan Sâye'nin nefesi dolar.
+    for c, r in d['clams']:
+        rr = r
+        while rr < H and not solid(c, rr):
+            rr += 1
+        if water(c, rr - 1):
+            vent.add((c, rr - 1))
     # Akıntı hücreleri (yol boyunca, 1 kare yarıçap).
     current = set()
     for path in d['currents']:

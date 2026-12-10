@@ -1,3 +1,17 @@
+"""Bölüm haritalarının ilk üreticisi (ESKİ, yalnız başvuru için).
+
+27 Ekim 2026'dan beri asıl kaynak lib/game/maps.dart'tır: bölümler orada tek
+seferlik ekleme betikleriyle (yerebatan_ders, agri_sirt, nemrut_yamac,
+kar_yolu_damlar, peri_kizil_vadi, erlik_kopru, deniz_koy,
+yerebatan_golge_kapisi...) ve elle düzenlenerek büyüdü. Bu betik o
+değişiklikleri bilmez; çıktısı maps.dart'ın üstüne yazılırsa yedi bölüm eski
+kısa hâline döner, öteki bölümlerdeki elle yapılan düzeltmeler kaybolur.
+
+Bu yüzden çıktı build/maps_uretilen.dart'a yazılır (karşılaştırmak, eski bir
+kesiti örnek almak için). Harita değişikliği maps.dart üzerinde yapılır.
+
+Kullanım: python3 tools/generate_maps.py
+"""
 import sys
 sys.path.insert(0, 'tools')
 from sections import rope_chasm
@@ -2047,6 +2061,6 @@ out.append('const kDenizAkAna = (%d, %d);' % D_AKANA)
 out.append('')
 import json, os
 os.makedirs('build', exist_ok=True)
-json.dump({'surface':DS,'air':D_AIR,'vents':D_VENTS,'turtle':D_TURTLE,'currents':D_CURRENTS,'akAna':D_AKANA,'jellies':D_JELLY,'anglers':D_ANGLER}, open('build/deniz.json','w'))
-open('lib/game/maps.dart', 'w').write('\n'.join(out))
+open('build/maps_uretilen.dart', 'w').write('\n'.join(out))
+print('build/maps_uretilen.dart yazıldı (lib/game/maps.dart değişmedi)')
 print('magnet', sk.magnets, 'palandöken', len(pal_surface), 'çığ', len(cig_surface))

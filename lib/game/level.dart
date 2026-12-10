@@ -9,7 +9,7 @@ const double kTile = 32;
 
 /// Bir bölüm haritasının çözümlenmiş hâli: hücre sorguları ve özel noktalar.
 ///
-/// Harita gösterimi (haritalar tools/generate_maps.py ile üretilir):
+/// Harita gösterimi (haritalar lib/game/maps.dart içindedir):
 /// - Zemin: `#` kaya, `=` tahta, `|` tırmanılan zincir/sarmaşık, `^` diken,
 ///   `w` su, `~` ve `I` saklanılan gölge, `r` rüzgâr akımı, `D` damla.
 /// - Oyuncu ve yol: `P` başlangıç, `E` çıkış, `K` kontrol noktası, `B` Hüdhüd

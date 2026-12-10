@@ -1,4 +1,6 @@
-// Bu dosya tools/generate_maps.py ile üretilir; elle düzenleme.
+// Bölüm haritalarının asıl kaynağı bu dosyadır. İlk hâli
+// tools/generate_maps.py ile üretildi; o betik artık buraya yazmaz
+// (başındaki açıklamaya bakın). Değişiklik burada yapılır.
 // Gösterim: lib/game/level.dart başındaki açıklamaya bakın.
 
 const kMapYerebatan = <String>[
@@ -4795,7 +4797,7 @@ const kSkiCig = <double>[
 /// Palandöken Manyetik Tepe sütun aralıkları (ilk, son).
 const kSkiPalandokenMagnet = <(int, int)>[(1052, 1079)];
 
-// Ak Ana'nın Denizi: suyun içindekiler (tools/generate_maps.py).
+// Ak Ana'nın Denizi: suyun içindekiler (tools/audit_deniz.py buradan okur).
 const kDenizSurface = 6;
 const kDenizAir = <(int, int, int, int)>[
   (246, 5, 254, 9),
