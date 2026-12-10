@@ -2398,13 +2398,16 @@ const levels = <LevelDef>[
     gokboruHelp: true,
     cameos: [('erTostuk', 20, 27)],
     // Kıl Köprü: yeraltı ırmağının üstünde, ortada dinlenme kayası.
-    hairBridges: [(257, 271, 31), (274, 288, 31)],
+    hairBridges: [(257, 271, 31), (274, 288, 31), (465, 478, 31), (481, 495, 31), (498, 513, 31)],
     areas: [
       'Kara Kapı',
       'Mürekkep Köprüler',
       'Körmös Mağarası',
       'Kut Zindanı',
       'Kıl Köprü',
+      'Ağu Irmağı',
+      'Kara Zindan',
+      'Ölüler Köprüsü',
       'Çalkuyruk Kuyusu',
     ],
     areasEn: [
@@ -2413,6 +2416,9 @@ const levels = <LevelDef>[
       'The Cave of the Körmös',
       'The Dungeon of Kut',
       'The Hair Bridge',
+      'The Poison River',
+      'The Black Dungeon',
+      'The Bridge of the Dead',
       'Çalkuyruk\'s Well',
     ],
     whispers: [
@@ -2425,6 +2431,9 @@ const levels = <LevelDef>[
       'Kavanozun parladıkça yolun aydınlanır; ama karanlıkta seni daha uzaktan görürler.',
       'Kuyunun dibinde bir at bekliyor: Er Töştük\'ün atı Çalkuyruk.',
       'Yukarıda bir aralık. Ötesinde ışık var, ama bu kez senin ışığın.',
+      'Ağu Irmağı. Tahtalar sık sık değişir: biri ışıkta durur, öbürü karanlıkta. Kavanozunu aç, ört; Körmösler açık kavanozu bekler.',
+      'Kara Zindan. İki kut daha kafeste. Biri yalnız ışıkta görünen basamakların ucunda, öbürü zincirin tepesinde.',
+      'Ölüler Köprüsü. Ruhlar bu kıllardan geçer; ağır basan ırmağa düşer. Parmak ucunda yürü, köprü durulunca devam et.',
     ],
     whispersEn: [
       'Below even Derinkuyu: Erlik\'s realm. Wings will not open here; beneath the earth there is no sky.',
@@ -2436,6 +2445,9 @@ const levels = <LevelDef>[
       'The brighter your jar, the brighter your path; but in the dark they see you from farther away.',
       'A horse waits at the bottom of the well: Çalkuyruk, Er Töştük\'s horse.',
       'An opening above. Beyond it there is light, but this time it is your own.',
+      'The Poison River. The planks keep changing: one holds in light, the other in darkness. Open your jar, cover it; the Körmös wait for an open jar.',
+      'The Black Dungeon. Two more kuts are caged. One waits at the end of steps that appear only in light, the other at the top of the chain.',
+      'The Bridge of the Dead. Souls cross on these hairs; whoever weighs too much falls into the river. Walk on tiptoe, and go on once the bridge is still.',
     ],
     memories: [
       'Hatıra · Bir atın gölgesini perdeye ilk kez çizdiğimde ustam güldü: "Atın gölgesi bile seni taşır, Sâye."',
