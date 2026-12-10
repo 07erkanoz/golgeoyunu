@@ -1,19 +1,39 @@
 # Gölge Oyunu
 
-İstanbul'da geçen, hikâyeli, karanlık bir 2D platform oyunu prototipi (Flutter + Flame).
+İstanbul'dan başlayıp Kaf'a, Anadolu'nun dağlarına, Ötüken'e ve Konya'ya uzanan,
+hikâyeli, karanlık bir 2D platform oyunu (Flutter + Flame). 21 bölüm.
 
 ## Hikâye
 
-İstanbul, 1660. Şehir üç gündür yanıyor. Kandilciler Loncası küllerin arasından
-şehrin bütün ışığını topluyor ve gölge oyunu ustası Hayali Usta'yı kaçırıyor.
-Elinde ateşböceği kavanozu taşıyan küçük çırağı, ak kuşun peşinden ustasını
-aramaya çıkıyor. Ayrıntılı kurgu: [docs/KURGU.md](docs/KURGU.md).
+İstanbul, 1660. Şehir yanıyor. Kandilciler Loncası bütün ışığı topluyor, gölge
+oyunu ustası Hayali Usta'yı kaçırıp kandilini söndürüyor. Perdeden bir gölge
+düşüyor: Sâye. Elinde ateşböceği kavanozuyla, rehber kuş Hüdhüd'ün peşinden
+ustasını aramaya çıkıyor; yol onu Kaf'tan Ağrı'ya, Nemrut'a, Kapadokya'ya,
+Ötüken'e ve Konya'ya götürüyor. Ayrıntılı kurgu: [docs/KURGU.md](docs/KURGU.md).
 
 | Bölüm | Mekân | Öne çıkanlar |
 |---|---|---|
 | I · Yerebatan | Yerebatan Sarnıcı | Kandilci iskelesi, kemer üstü yol, sandık-kol-kapı, yarasa galerisi, karşı ağırlıklı asansör, Karabasan kovalamacası |
 | II · Kule | Haliç kayalıklarından Galata Kulesi'ne | Hareketli ve kopan kayalar, kargalar, çatı Kandilcisi, asansör, Gözcü, Hezarfen'in kanatları |
 | III · Gökyolu | Bulutlar | Kanatlarla süzülme, rüzgâr akımları, hareketli adalar, Gözcü |
+| IV · Kaf | Kaf Dağı, dünyanın kıyısı | Zümrüt Köprü, Kandilcilerin Gök Karakolu, Gölge Köprüsü, Rüzgârın Sırtı, Hayret Vadisi, Simurg'un Tüyleri, Otuz Kuş, Simurg'un Ayna Salonu |
+| V · Ağrı | Ağrı Dağı, Bayezid | Dağın Eteği, İplerin Geçidi, Terk Edilmiş Ağıl, Buz Mağarası, Rüzgârlı Sırt, Akori: Nuh'un Bağı, Aziz Hakob Manastırı, Tufanın Eşiği |
+| VI · Nuh'un Gemisi | Ağrı Dağı | Aslanların Ambarı, Eşini Bekleyenler, Kandillerin Ambarı, Delikli Ambar, Yalpalayan Ambar, Ambar Kuyusu, Güverte |
+| VII · Nemrut | Nemrut Dağı, Kâhta | Bilinmeyen Dağ, Batı Terası, Deprem Yarığı, Kartalın Gözü, Tümülüs, Doğuya Geçit |
+| VIII · Gün Doğumu | Nemrut Dağı, Doğu Terası | Tören Yolu, Terasın Kapısı, Doğu Terası, Şafağın Gölgeleri, Düşmüş Başlar, Güneşin Doğduğu Yer |
+| IX · Kar Yolu | Palandöken'in eteği, Erzurum | Kervan Yolu, Kurtların Ormanı, Donmuş Göl, Erzurum Damları, Terk Edilmiş Han, Ejder'in Eteği |
+| X · Palandöken | Palandöken Dağı (kayak) | Çoban Kulübesi, Ejder'in Sırtı, Kandil Balonları, Manyetik Tepe, Ejder'in Sıçrayışı, Erzurum'a İniş |
+| XI · Çığ | Küçük Ejder Yamacı (kayak) | Ejder Uyanıyor, Beyaz Nefes, Kırık Sırt, Son Atlayış, Sığınak |
+| XII · Peri Bacaları | Kapadokya | Muşkara, Peri Bacaları, Güvercinlik Vadisi, Kızıl Vadi, Kaya Kilisesi, Perilerin Dansı, Uçhisar |
+| XIII · Derinkuyu | Kapadokya, yeraltı şehri | Mahzen, Ahırlar, Şapel, Havalandırma Bacası, Derin Kuyu, Devlerin Kapısı, Yukarıya |
+| XIV · Ötüken Ormanı | Ötüken Yış, kutlu orman | Orman Eşiği, Kam'ın Korusu, Ak Geyik, Geyiğin Yolu, Kara Bataklık, Ulu Dallar, Hayat Ağacı |
+| XV · Ak Ana'nın Denizi | İlk Su (su altı) | Köklerin Ucu, Yunus Koyu, Batık Gemi, Yosun Ormanı, Denizanası Mağaraları, Akıntı Koridorları, Kişi'nin Taşı, Karanlık Dip |
+| XVI · Erlik'in Katı | Yerin altı | Kara Kapı, Mürekkep Köprüler, Körmös Mağarası, Kut Zindanı, Kıl Köprü, Çalkuyruk Kuyusu |
+| XVII · Ergenekon | Ergenekon vadisi | Kıyan Boğazı, Demir Dağın Dibi, Akan Demir, Sisli Çayır, Asena'nın Mağarası, İkinci Damar, Demir Dağın İçi |
+| XVIII · Göğün Katları | Ötüken, göğün katları | Bulut Kapısı, Ay Katı, Yıldız Katı, Yel Katı, Kuş Yolu |
+| XIX · Ülgen'in Kapısı | Göğün en yüksek katları (uçuş) | Gün Katı, Şimşek Katı, Ülgen'in Kapısı |
+| XX · Şeb-i Arûs | Konya, Şubat 1661 | Konya Ovası, Eski Höyük, İkonion Kapısı, Alâeddin Tepesi, Karatay Medresesi, İnce Minare, Şems'in Kuyusu, Dergâh Avlusu, Semâhane, Kubbe-i Hadrâ |
+| XXI · Yeşil Kubbe | Konya, Yeşil Kubbe | Türbe Avlusu, Kandiller Koridoru, Kubbenin Kaburgaları, Ustanın Kandili |
 
 Oyun Türkçe ve İngilizce (*Shadow Play*) oynanabilir; dil ana menüden ya da
 ayarlardan seçilir.
@@ -49,9 +69,9 @@ kaynak yok). Menü müziği: *Turkish Maqam Soundscape*, vjgalaxy (Pixabay).
 | Esc | Ayarlar / duraklat |
 | F11 | Tam ekran (masaüstü) |
 
-## Ak kuş
+## Hüdhüd
 
-Ak kuş bölümdeki önemli yerlere (zincir, sandık, kol…) sırayla uçup seni
+Hüdhüd bölümdeki önemli yerlere (zincir, sandık, kol…) sırayla uçup seni
 bekler. Yolunu kaybedersen ona bak.
 
 ## Kandilci'yi geçmenin yolları

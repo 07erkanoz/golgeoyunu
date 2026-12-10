@@ -393,12 +393,24 @@ void paintErlikTile(Canvas c, Level lv, int col, int row, double x, double y) {
       final wx = x + dx;
       p.lineTo(wx, y + 0.5 + (_hash(wx.round(), 64) - 0.5) * 1.4);
     }
+    // Basılabilir yüzey karanlıkta da seçilsin (telefonda 1 piksellik
+    // kenar kayboluyordu): altında soluk bir ışık şeridi, kenar biraz
+    // kalın. Bölümün karanlığı değişmez, yalnız zeminin sınırı okunur.
+    c.drawRect(
+      Rect.fromLTWH(x, y + 1, t, 4),
+      Paint()
+        ..shader = Gradient.linear(
+          Offset(x, y + 1),
+          Offset(x, y + 5),
+          [_rim.withValues(alpha: 0.16), _rim.withValues(alpha: 0)],
+        ),
+    );
     c.drawPath(
       p,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = _rim.withValues(alpha: 0.4),
+        ..strokeWidth = 1.5
+        ..color = _rim.withValues(alpha: 0.62),
     );
   }
 }
