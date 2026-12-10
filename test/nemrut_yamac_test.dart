@@ -18,7 +18,7 @@ void main() {
       game.cinematic = false;
       final rocks = game.world.children
           .whereType<CrumbleRock>()
-          .where((r) => r.x > 204 * kTile && r.x < 264 * kTile)
+          .where((r) => r.x > 444 * kTile && r.x < 504 * kTile)
           .toList();
       expect(rocks.length, 11);
       final first = rocks.reduce((a, b) => a.x < b.x ? a : b);
@@ -33,7 +33,7 @@ void main() {
       expect(fell, isTrue, reason: 'basılan taş kayar');
       // Sâye yamacın dibindeki zemine (uçuruma düşüp yeniden doğmasın).
       p.position.setFrom(
-        Level.standOn(Vector2(206 * kTile, 19 * kTile), Player.w, Player.h),
+        Level.standOn(Vector2(446 * kTile, 19 * kTile), Player.w, Player.h),
       );
       p.velocity.setZero();
       for (var i = 0; i < 60 * 8 && !first.active; i++) {

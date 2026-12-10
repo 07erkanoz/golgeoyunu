@@ -76,3 +76,4 @@ Bacaları, Derinkuyu, Erlik, Ergenekon, Ülgen'in Kapısı, Yerebatan.
 | VIII · Gün Doğumu | Güneş Aynaları, Gözcülerin Yolu, Sarsılan Yamaç (tools/gun_dogumu_uzatma.py, test/gun_dogumu_uzatma_test.dart, önizleme docs/gun_dogumu_uzatma.png) | 350 → 600 | 1,3 → 2,2 dk |
 
 | IV · Kaf | Talep, Marifet ve İstiğna vadileri (Attar; tools/kaf_uzatma.py, test/kaf_uzatma_test.dart, önizleme docs/kaf_uzatma.png) | 381 → 621 | 1,4 → 2,3 dk |
+| VII · Nemrut | Vasiyet Duvarı, Aslanlar Yolu, Fırtına Sırtı (tools/nemrut_uzatma.py, test/nemrut_uzatma_test.dart, önizleme docs/nemrut_uzatma.png) | 390 → 630 | 1,5 → 2,4 dk |
