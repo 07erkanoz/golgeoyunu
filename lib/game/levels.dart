@@ -2025,6 +2025,9 @@ const levels = <LevelDef>[
       'Donmuş Göl',
       'Erzurum Damları',
       'Terk Edilmiş Han',
+      'Donmuş Çağlayan',
+      'Kervan Köprüsü',
+      'Kale Kapısı',
       'Ejder\'in Eteği',
     ],
     areasEn: [
@@ -2033,6 +2036,9 @@ const levels = <LevelDef>[
       'The Frozen Lake',
       'The Rooftops of Erzurum',
       'The Abandoned Inn',
+      'The Frozen Falls',
+      'The Caravan Bridge',
+      'The Castle Gate',
       'The Foot of the Dragon',
     ],
     whispers: [
@@ -2044,6 +2050,9 @@ const levels = <LevelDef>[
       'Kervanlar burada geceyi geçirirdi. Şimdi hanın ocağı Kandilcilerin fenerleriyle yanıyor.',
       'Yukarıda iki tepe var: Büyük Ejder ve Küçük Ejder. Derler ki kışın zirvelerde ejderler uyur.',
       'Dağdan inmenin tek yolu kaymak. Rüzgâra değil, kara güven.',
+      'Donmuş çağlayan. Buz basamaklar kaygandır, ayağını sağlam bas. Tepedeki ince buzda durma: koş.',
+      'Kervan köprüsü. Tahtalar çürük ama seni taşır; Kandilciyi taşımaz. Karşıdaki nöbetçiyi ateşböceğiyle köprüye çağır.',
+      'Erzurum kalesinin kapısı. Kandilci kolun başında bekler. Ateşböceği sal; ışığa dalınca kola koş.',
     ],
     whispersEn: [
       'They call this mountain Palandöken: its slopes are so steep that the caravans\' pack saddles slipped off and fell.',
@@ -2054,6 +2063,9 @@ const levels = <LevelDef>[
       'Caravans once spent the night here. Now the inn\'s hearth burns with the Lamplighters\' lanterns.',
       'Above are two peaks: the Great Dragon and the Little Dragon. They say dragons sleep on the summits in winter.',
       'The only way down the mountain is to slide. Trust the snow, not the wind.',
+      'The frozen falls. The ice steps are slippery; tread firmly. Do not stop on the thin ice at the top: run.',
+      'The caravan bridge. The planks are rotten, but they hold you; they will not hold a Lamplighter. Call the guard on the far side onto the bridge with a firefly.',
+      'The gate of Erzurum castle. A Lamplighter waits by the lever. Release a firefly; when he goes after the light, run for the lever.',
     ],
     memories: [
       'Hatıra · Kışın ustam kervan tasvirlerini oynatırdı. Develerin boynundaki çanları ağzıyla çalardı.',
