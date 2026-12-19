@@ -151,7 +151,8 @@ jobs:
           path: GolgeOyunu-linux-x64.tar.gz
 
   # Testler derlemeyi beklemez, yanında dört parça hâlinde aynı anda koşar:
-  # bütün testler ve bölüm denetimi; fizik 120 Hz; fizik 144 Hz; görsel
+  # bütün testler ve bölüm denetimi; fizik ve hareket ölçümü 120 Hz ve
+  # 144 Hz (bazı kaymalar yalnız yüksek kare hızında görünür); görsel
   # regresyon (bölüm ve perde karelerinin kayıtlı hâliyle farkı). Biri
   # kırılırsa çalışma kırmızı görünür (sürüm yine yayımlanır: deneme
   # sürümleri).
@@ -176,12 +177,12 @@ jobs:
       - name: Bölüm denetimi (varılamayan yer, sıkışma, kapalı kapı)
         if: matrix.part == 'tum'
         run: python3 tools/audit.py
-      - name: Fizik testleri (120 Hz)
+      - name: Fizik ve hareket ölçümü testleri (120 Hz)
         if: matrix.part == 'hz120'
-        run: flutter test test/physics_test.dart --dart-define=HZ=120
-      - name: Fizik testleri (144 Hz)
+        run: flutter test test/physics_test.dart test/hareket --dart-define=HZ=120
+      - name: Fizik ve hareket ölçümü testleri (144 Hz)
         if: matrix.part == 'hz144'
-        run: flutter test test/physics_test.dart --dart-define=HZ=144
+        run: flutter test test/physics_test.dart test/hareket --dart-define=HZ=144
       - name: Görsel regresyon (test/golden)
         if: matrix.part == 'gorsel'
         run: flutter test --tags golden

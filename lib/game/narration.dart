@@ -48,13 +48,23 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     GameAudio.instance.speak(
       _lines[index],
       interrupt: true,
-      onStart: (d) {
-        // Ses geç başladıysa (yükleme) satır o kadar uzar: sesin bittiği
-        // an satır başından sayılır.
-        if (_lineIndex == index && inCinematic) _lineVoice = _lineT + d;
-      },
+      onStart: (d) => _voiceStarted(index, d),
     );
   }
+
+  /// Satırın sesi şimdi başladı, [seconds] sürecek. Ses geç başladıysa
+  /// (yükleme) satır o kadar uzar: sesin bittiği an satır başından sayılır.
+  void _voiceStarted(int index, double seconds) {
+    if (_lineIndex == index && inCinematic) _lineVoice = _lineT + seconds;
+  }
+
+  /// Testler: o anki satırın sesi şimdi başlamış gibi (ses motoru testte
+  /// çalmaz).
+  void debugVoiceStarted(double seconds) => _voiceStarted(_lineIndex, seconds);
+
+  /// Perde sahnesinin zaman ekseni: satır sırası + satır içindeki oran.
+  double get sceneProgress =>
+      _lineIndex + (_lineT / (_lineIn + _hold + _lineOut));
 
   List<String> _lines = const [];
   int _lineIndex = 0;
@@ -844,7 +854,7 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       if (scene != null) {
         // Perde: satırlar altında, son satır (başlık) perdenin üstüne düşen
         // bir gölge yazı olarak.
-        final progress = _lineIndex + (_lineT / (_lineIn + _hold + _lineOut));
+        final progress = sceneProgress;
         // Açılışta oyunun adını ateşböcekleri yazar (levha asılmaz).
         final opening = scene == PerdeScene.prologue;
         if (opening) PerdePainter.openingTitle = S.of('gameTitle');

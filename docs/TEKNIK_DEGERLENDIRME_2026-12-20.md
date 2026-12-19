@@ -337,3 +337,35 @@ Her adım `aaa-realism-persistence` döngüsüyle yürütülür: hipotez → tek
   - seed'siz `Random()` listesi
   - `pubspec.yaml`'da `shaders:` yok
 - Diğer bulgular kod okumasına dayanıyor ama **çalıştırılarak gözlenmedi**: oyun bu değerlendirmede açılmadı, kare yakalanmadı. Bu yüzden §3 ve §4'teki piksel büyüklükleri tahmindir; Katman 2 testleri yazıldığında gerçek değerlerle değiştirilmelidir.
+
+---
+
+## Ek B: ölçülen hareket değerleri (test/hareket)
+
+§3 ve §4'teki tahminler `test/hareket/hareket_test.dart` ile ölçüldü. Değerler piksel cinsinden ve kare başına.
+- **Kayma:** yerdeki ayak ucunun bir karede yatayda kayması.
+- **Poz:** bir eklemin gövdeye göre tek karede sıçraması (ikinci fark).
+- **Gövde:** gövdenin kendisinin tek karede sıçraması.
+
+Eşikler 60 Hz için: kayma 0,5 px, poz 5 px, gövde 8 px. Eşiği aşan değerler **kalın**.
+
+| Senaryo | 60 Hz kayma / poz / gövde | 144 Hz kayma / poz / gövde | Rapor kimliği |
+|---|---|---|---|
+| Sabit koşu (kontrol) | 0,03 / 2,87 / 0,00 | 0,06 / 1,60 / 0,00 | — |
+| Kalkış | **1,03** / 3,03 / 0,25 | **0,76** / 1,54 / 0,04 | F1 |
+| Ani duruş | **0,53** / 1,96 / 0,36 | **0,23** / 1,02 / 0,06 | F3 |
+| Dönüş | **1,23** / 2,81 / 0,47 | **0,84** / 1,51 / 0,08 | F4 |
+| Parmak ucundan koşuya | **0,52** / 2,82 / 0,25 | **0,30** / 1,40 / 0,04 | F1/F2 |
+| Koşarken zıplayıp iniş | 0,05 / **10,20** / 4,89 | **2,28** / **7,58** / 1,70 | F9 + yeni |
+| Sarmaşığa tutunup tırmanma | **1,40** / **13,33** / **16,35** | **0,89** / **11,37** / **17,10** | T6 |
+| Kenara tutunup çıkma | **2,15** / **13,07** / **19,11** | **0,92** / **12,17** / **18,50** | T4 |
+| Denizde yüzme ve kulaç | — / **11,27** / 0,63 | — / **11,64** / 0,11 | T1 |
+| Perde zamanı (geri sarma) | 0,062 satır | 0,062 satır | P1 |
+
+**Yeni bulgu:** 120 ve 144 Hz'te zıplayıp inişte ayak tek karede 2,3–2,6 px kayıyor. 60 Hz'te bu yok (0,05).
+
+Bilinen hatalar testte `_bilinen` tablosunda bugünkü değerleriyle duruyor:
+- Bir değer bugünküne göre %10'dan fazla kötüleşirse test kırılır.
+- Bir hata düzelirse test "DÜZELDİ" yazar; o satır tablodan silinir.
+
+CI bu testleri 60 Hz'te (`tum`), 120 Hz'te ve 144 Hz'te koşar.
