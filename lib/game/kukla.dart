@@ -633,6 +633,23 @@ class SayeKukla {
         ]
       : const [];
 
+  /// Başlıca eklemler (ayak merkezine göre, bakış yönünde +x): hareket
+  /// ölçümü testleri sıçramayı ve kaymayı bunlardan okur.
+  Map<String, V> get joints => _bones.length > _ftB
+      ? {
+          'bas': _bones[_head](const V(940, 465)),
+          'kalca': _bones[_torso](_hip0),
+          'el': _bones[_foF](_hF),
+          'arkaEl': _bones[_foB](_hF + _backArm),
+          'diz': _bones[_shF](_legK + _nearLeg),
+          'arkaDiz': _bones[_shB](_legK + _backLeg),
+          'topuk': _bones[_ftF](_heel + _nearLeg),
+          'parmak': _bones[_ftF](_toe + _nearLeg),
+          'arkaTopuk': _bones[_ftB](_heel + _backLeg),
+          'arkaParmak': _bones[_ftB](_toe + _backLeg),
+        }
+      : const {};
+
   static double _approach(double v, double to, double dt, double secs) =>
       v + (to - v) * (1 - math.exp(-dt / secs));
 

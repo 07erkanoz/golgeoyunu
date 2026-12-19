@@ -2455,6 +2455,13 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   /// Testler için: son çizimde ayakların dünyadaki yeri.
   final debugFeet = <Vector2>[];
 
+  /// Testler için: kuklanın başlıca eklemlerinin son çizimdeki dünya yeri
+  /// (gövde dönüşleri dahil). Yalnız [debugTrackJoints] açıkken doldurulur.
+  final debugJoints = <String, Vector2>{};
+
+  /// Hareket ölçümü testleri açar; oyunda kapalı (kare başı ayırma olmasın).
+  static bool debugTrackJoints = false;
+
   // ------------------------------------------------------- yeni Sâye (A1)
   // Deneme: Yerebatan'da Sâye A1 çiziminden yapılmış kukla olarak çizilir
   // (kukla.dart). Kuklanın pozu olmayan hâllerde (yüzme, kayak, ip, ölüm,
@@ -3126,6 +3133,24 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
               position.y + h + s.dy * ksy,
             ),
         ]);
+      if (debugTrackJoints) {
+        final turns = _kuklaTurns(_kukla).toList().reversed.toList();
+        debugJoints
+          ..clear()
+          ..addAll({
+            for (final MapEntry(:key, :value) in _kukla.joints.entries)
+              key: () {
+                var q = value;
+                for (final (pivot, angle) in turns) {
+                  q = pivot + rot(q - pivot, angle);
+                }
+                return Vector2(
+                  position.x + w / 2 + q.dx * ksx * facing,
+                  position.y + h + q.dy * ksy,
+                );
+              }(),
+          });
+      }
       if (ski) {
         // Havada kayaklar ayaklarla birlikte kalkar (dizler karna toplanır).
         drawSkis(canvas, Offset(w / 2, h - _kukla.skiLift * ksy), 34);
