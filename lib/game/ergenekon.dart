@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 
 import 'audio.dart';
+import 'game_rng.dart';
 import 'entities.dart';
 import 'golge_game.dart';
 import 'konya.dart';
@@ -720,7 +721,7 @@ class Bellows extends PositionComponent
   final int order;
   IronVein? vein;
   double _press = 0;
-  double _t = math.Random().nextDouble() * 4;
+  double _t = GameRng.nextDouble() * 4;
 
   /// Ritimli damarda basılan körük boşalır, dolması bu kadar sürer.
   static const double refill = 0.8;

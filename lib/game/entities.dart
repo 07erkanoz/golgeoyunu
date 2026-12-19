@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'feedback.dart';
 import 'shadow_decoy.dart';
 import 'audio.dart';
+import 'game_rng.dart';
 import 'golge_game.dart';
 import 'levels.dart';
 import 'legends.dart';
@@ -914,7 +915,7 @@ class Bird extends PositionComponent with HasGameReference<GolgeGame> {
   final _to = Vector2.zero();
   double _flyT = 0;
   double _flyDur = 1;
-  double _t = math.Random().nextDouble() * 5;
+  double _t = GameRng.nextDouble() * 5;
   double _alpha = 1;
   int _look = 1;
 
@@ -1151,7 +1152,7 @@ class FireflySwarm extends PositionComponent with HasGameReference<GolgeGame> {
   /// (Ötüken: orman ateşböceğiyle dolu; geyiğin yolu hiç kilitlenmesin).
   final double? regrow;
 
-  double _t = math.Random().nextDouble() * 9;
+  double _t = GameRng.nextDouble() * 9;
   bool _taken = false;
   double _gone = 0;
 
@@ -1213,7 +1214,7 @@ class MemoryShard extends PositionComponent with HasGameReference<GolgeGame> {
     : super(position: cell + Vector2.all(kTile / 2), priority: 18);
 
   final int index;
-  double _t = math.Random().nextDouble() * 6;
+  double _t = GameRng.nextDouble() * 6;
   bool _taken = false;
   double _burst = 0;
 

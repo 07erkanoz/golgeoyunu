@@ -1,0 +1,4 @@
+# Test etiketleri. golden: görsel regresyon (test/golden), kayıtları Linux'ta
+# üretildiği için ayrı koşar: `flutter test --tags golden`.
+tags:
+  golden:

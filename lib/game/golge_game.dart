@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart' show KeyEventResult;
 
 import 'atmosphere.dart';
 import 'audio.dart';
+import 'game_rng.dart';
 import 'cistern_water.dart';
 import 'frame_meter.dart';
 import 'anlatim_plani.dart';
@@ -232,7 +233,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// Kayak kamerasının açılması (0 yakın) ve dikey izleyişi.
   double _skiOpen = 0;
   double _skiCamY = double.nan;
-  final _rnd = math.Random();
+  final _rnd = GameRng.create();
   int _devStop = 0;
 
   /// Kavanozdaki ateşböcekleri: salınınca azalır, zamanla yenilenir.
@@ -359,15 +360,22 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   @override
   Color backgroundColor() => kInk;
 
+  /// Görsel ve çizim varlıkları. Oyun beklemez (gelene dek kod çizimi
+  /// kullanılır); görsel testler bekler ki kare, yüklemenin ne kadar
+  /// sürdüğüne bağlı olmasın.
+  static Future<void> loadArt() => Future.wait([
+    NemrutImages.load(),
+    GiantPuppet.load(),
+    ShadowArt.load(),
+    YerebatanPerdeArt.load(),
+    TasvirImages.load(),
+    SayeKukla.load(),
+  ]);
+
   @override
   Future<void> onLoad() async {
-    // Nemrut görselleri arka planda yüklenir; gelene dek kod çizimi kullanılır.
-    NemrutImages.load();
-    GiantPuppet.load();
-    ShadowArt.load();
-    YerebatanPerdeArt.load();
-    TasvirImages.load();
-    SayeKukla.load();
+    // Görseller arka planda yüklenir; gelene dek kod çizimi kullanılır.
+    loadArt();
     camera.viewfinder.anchor = Anchor.center;
     camera.backdrop = Backdrop();
     effects = ScreenEffects();

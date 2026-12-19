@@ -65,7 +65,8 @@ jobs:
       - run: flutter pub get
 
       - name: Testler
-        run: flutter test
+        # Görsel kayıtlar Linux'ta üretilir; macOS'ta yazı farkı çıkar.
+        run: flutter test --exclude-tags golden
 
       - name: API anahtarı
         env:

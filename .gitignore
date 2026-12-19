@@ -49,3 +49,6 @@ app.*.map.json
 
 # Yerel Claude Code ayarları
 .claude/
+
+# Görsel testlerin başarısız kareleri (fark görüntüleri)
+test/golden/failures/

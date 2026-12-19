@@ -150,8 +150,9 @@ jobs:
           retention-days: 1
           path: GolgeOyunu-linux-x64.tar.gz
 
-  # Testler derlemeyi beklemez, yanında üç parça hâlinde aynı anda koşar:
-  # bütün testler ve bölüm denetimi; fizik 120 Hz; fizik 144 Hz. Biri
+  # Testler derlemeyi beklemez, yanında dört parça hâlinde aynı anda koşar:
+  # bütün testler ve bölüm denetimi; fizik 120 Hz; fizik 144 Hz; görsel
+  # regresyon (bölüm ve perde karelerinin kayıtlı hâliyle farkı). Biri
   # kırılırsa çalışma kırmızı görünür (sürüm yine yayımlanır: deneme
   # sürümleri).
   tests:
@@ -159,7 +160,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tum, hz120, hz144]
+        part: [tum, hz120, hz144, gorsel]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -171,7 +172,7 @@ jobs:
         run: flutter pub get
       - name: Testler
         if: matrix.part == 'tum'
-        run: flutter test
+        run: flutter test --exclude-tags golden
       - name: Bölüm denetimi (varılamayan yer, sıkışma, kapalı kapı)
         if: matrix.part == 'tum'
         run: python3 tools/audit.py
@@ -181,6 +182,16 @@ jobs:
       - name: Fizik testleri (144 Hz)
         if: matrix.part == 'hz144'
         run: flutter test test/physics_test.dart --dart-define=HZ=144
+      - name: Görsel regresyon (test/golden)
+        if: matrix.part == 'gorsel'
+        run: flutter test --tags golden
+      # Fark görüntüleri: hangi karenin neden kırıldığı indirilip bakılır.
+      - uses: actions/upload-artifact@v4
+        if: matrix.part == 'gorsel' && failure()
+        with:
+          name: gorsel-farklar
+          retention-days: 7
+          path: test/golden/failures/
 
   # Sürüm Windows ve Android bitince yayımlanır; Linux paketi hazır olunca
   # aynı sürüme eklenir (Linux'un paket indirmesi takılırsa ötekiler beklemez).

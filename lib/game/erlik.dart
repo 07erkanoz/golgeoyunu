@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import 'audio.dart';
+import 'game_rng.dart';
 import 'entities.dart';
 import 'golge_game.dart';
 import 'level.dart';
@@ -39,7 +40,7 @@ class Kormos extends PositionComponent with HasGameReference<GolgeGame> {
   static const double drift = 46;
   static const double chase = 84;
 
-  double _t = math.Random().nextDouble() * 6;
+  double _t = GameRng.nextDouble() * 6;
   double reach = 0;
   bool hunting = false;
   int facing = 1;
@@ -181,7 +182,7 @@ class KutCage extends PositionComponent
 
   bool freed = false;
   double _open = 0;
-  double _t = math.Random().nextDouble() * 5;
+  double _t = GameRng.nextDouble() * 5;
 
   /// Kutun kavanoza uçuşu (0-1).
   double _fly = 1;
