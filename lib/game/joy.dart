@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 
 import 'audio.dart';
+import 'game_rng.dart';
 import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
@@ -776,7 +777,7 @@ class UmayBirds extends PositionComponent with HasGameReference<GolgeGame> {
     }
   }
 
-  static final _rnd = math.Random();
+  final _rnd = GameRng.create();
 
   @override
   void render(Canvas canvas) {

@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/painting.dart';
 
 import 'audio.dart';
+import 'game_rng.dart';
 import 'entities.dart';
 import 'feedback.dart' show LinkPulse;
 import 'golge_game.dart';
@@ -367,7 +368,7 @@ class InkPlank extends Deck {
   bool laid = false;
   double _after = 0;
   double _show = 0;
-  double _t = math.Random().nextDouble() * 5;
+  double _t = GameRng.nextDouble() * 5;
 
   @override
   bool get active => laid;

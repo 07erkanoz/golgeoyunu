@@ -9,6 +9,7 @@ import 'ark_animals.dart';
 import 'cistern_water.dart';
 import 'feedback.dart';
 import 'audio.dart';
+import 'game_rng.dart';
 import 'creatures.dart';
 import 'entities.dart';
 import 'golge_game.dart';
@@ -49,7 +50,7 @@ class PhasePlank extends Deck {
   final bool cold;
   bool _on = false;
   double _show = 0;
-  double _t = math.Random().nextDouble() * 5;
+  double _t = GameRng.nextDouble() * 5;
 
   @override
   bool get active => _on;

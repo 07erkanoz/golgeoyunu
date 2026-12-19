@@ -17,6 +17,7 @@ import 'doku_nemrut.dart';
 import 'doku_otuken.dart';
 import 'doku_kule.dart';
 import 'audio.dart';
+import 'game_rng.dart';
 import 'fairy_chimney.dart';
 import 'golge_game.dart';
 import 'levels.dart';
@@ -49,7 +50,7 @@ class Backdrop extends Component with HasGameReference<GolgeGame> {
 
   /// Ormanda ara ara bir kuş öter (uzakta ya da yakında).
   double _birdT = 3;
-  final _birdRnd = math.Random();
+  final _birdRnd = GameRng.create();
 
   @override
   void update(double dt) {
@@ -917,7 +918,7 @@ class ScreenEffects extends Component with HasGameReference<GolgeGame> {
   double _fadeSpeed = 1;
   VoidCallback? _onFaded;
   double _t = 0;
-  final _rnd = math.Random();
+  final _rnd = GameRng.create();
   final _grain = Float32List(2 * 260);
 
   // Kar ve tipi tanelerinin rüzgârla biriken kayması (piksel). Hız esintiyle

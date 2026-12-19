@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 
 import 'audio.dart';
+import 'game_rng.dart';
 import 'entities.dart';
 import 'golge_game.dart';
 import 'level.dart';
@@ -1132,7 +1133,7 @@ class SimurgFeather extends PositionComponent
     : super(position: cell + Vector2.all(kTile / 2), priority: 19);
 
   bool taken = false;
-  double _t = math.Random().nextDouble() * 5;
+  double _t = GameRng.nextDouble() * 5;
   double _gone = 0;
 
   @override

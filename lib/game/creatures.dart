@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 
 import 'ark_animals.dart';
 import 'audio.dart';
+import 'game_rng.dart';
 import 'entities.dart';
 import 'golge_game.dart';
 import 'level.dart';
@@ -24,7 +25,7 @@ class BatRoost extends PositionComponent with HasGameReference<GolgeGame> {
   BatRoost(Vector2 cell)
     : super(position: Vector2(cell.x + kTile / 2, cell.y + 2), priority: 23);
 
-  final _rnd = math.Random();
+  final _rnd = GameRng.create();
   late final List<_Bat> _bats = List.generate(6, (i) {
     return _Bat(
       Offset((i - 2.5) * 6 + _rnd.nextDouble() * 3, _rnd.nextDouble() * 4),
@@ -199,7 +200,7 @@ class Crow extends PositionComponent with HasGameReference<GolgeGame> {
       );
 
   bool _flying = false;
-  double _t = math.Random().nextDouble() * 4;
+  double _t = GameRng.nextDouble() * 4;
   double _flyT = 0;
   int _look = -1;
   Offset _vel = Offset.zero;
