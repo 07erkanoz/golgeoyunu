@@ -9,9 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/palette.dart';
-import 'package:golge/game/post_fx.dart';
 import 'package:golge/game/player.dart';
-import 'package:golge/settings.dart';
 
 Future<double> _frame(GolgeGame game) async {
   final sw = Stopwatch()..start();
@@ -24,7 +22,6 @@ Future<double> _frame(GolgeGame game) async {
 }
 
 void main() {
-  PostFx.maxRatio = 1;
   const only = String.fromEnvironment('YER');
   for (final (lv, col, ad) in [
     (0, 28.0, 'yerebatan'),
@@ -41,7 +38,6 @@ void main() {
       ('-isik', true, true, 'light'),
       ('-yakin', true, true, 'near'),
       ('-yansi', true, true, 'reflect'),
-      ('-isima', true, true, 'glow'),
     ]) {
       testWithGame<GolgeGame>('$ad $tag', GolgeGame.new, (game) async {
         Cartoon.on = cartoon;
@@ -50,7 +46,6 @@ void main() {
         Realism.debugNoLight = off == 'light';
         Realism.debugNoNear = off == 'near';
         Realism.debugNoReflect = off == 'reflect';
-        Settings.glow = off != 'glow';
         game.onGameResize(Vector2(1280, 720));
         game.debugLoadLevel(lv);
         await game.ready();
