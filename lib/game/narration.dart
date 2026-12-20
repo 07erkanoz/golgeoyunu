@@ -11,6 +11,7 @@ import 'creatures.dart';
 import 'golge_game.dart';
 import 'palette.dart';
 import 'perde.dart';
+import 'perde_sesleri.dart';
 import 'strings.dart';
 
 /// Hikâye katmanı: siyah ekranda akan sinematik satırlar, bölüm başlıkları,
@@ -63,8 +64,40 @@ class Narration extends Component with HasGameReference<GolgeGame> {
   void debugVoiceStarted(double seconds) => _voiceStarted(_lineIndex, seconds);
 
   /// Perde sahnesinin zaman ekseni: satır sırası + satır içindeki oran.
-  double get sceneProgress =>
-      _lineIndex + (_lineT / (_lineIn + _hold + _lineOut));
+  /// Oran hiç geri gitmez: ses geç başlayıp satırı uzatırsa kalan kısım
+  /// kalan süreye yayılır; atlanınca kalan kısım kapanışta hızla oynar.
+  double get sceneProgress => _lineIndex + _lineFrac;
+
+  /// Satır atlanınca kapanırken o satırın sesleri çalmaz.
+  bool _cuesQuiet = false;
+
+  /// Testler: perdede çalan her efekt sesi.
+  void Function(String sound)? debugOnCue;
+
+  /// Sahnenin [u0]'dan şimdiye geçtiği olayların sesleri.
+  void _playCues(double u0, double t0) {
+    final scene = _scene;
+    if (scene == null || _cuesQuiet) return;
+    for (final c in perdeCuesBetween(scene, u0, sceneProgress, t0, _sceneT)) {
+      debugOnCue?.call(c.sound);
+      GameAudio.instance.play(
+        c.sound,
+        volume: c.volume,
+        pan: c.pan,
+        minGapMs: 0,
+      );
+    }
+  }
+
+  /// Satır içindeki oran (0 → 1), kare kare ilerletilir.
+  double _lineFrac = 0;
+
+  void _advanceFrac(double dt) {
+    final rest = _lineIn + _hold + _lineOut - _lineT;
+    _lineFrac = rest <= 0
+        ? 1
+        : math.min(1, _lineFrac + dt * (1 - _lineFrac) / (rest + dt));
+  }
 
   List<String> _lines = const [];
   int _lineIndex = 0;
@@ -167,6 +200,8 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     GameAudio.instance.perde(_scene != null);
     _lineIndex = 0;
     _lineT = 0;
+    _lineFrac = 0;
+    _cuesQuiet = false;
     _backdrop = instantBlack ? 1 : 0;
     _onCinematicDone = onDone;
     _whisper = null;
@@ -186,6 +221,7 @@ class Narration extends Component with HasGameReference<GolgeGame> {
   void skipAll() {
     if (!inCinematic || !skippable) return;
     GameAudio.instance.stopVoice(clearQueue: true);
+    _cuesQuiet = true;
     _lineIndex = _lines.length - 1;
     _lineVoice = 0;
     _lineT = _lineIn + _hold;
@@ -196,6 +232,7 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     if (!inCinematic || !skippable) return;
     // Satır geçilince sesi de susar.
     GameAudio.instance.stopVoice(clearQueue: true);
+    _cuesQuiet = true;
     _lineVoice = 0;
     final fadeOutStart = _lineIn + _hold;
     _lineT = _lineT < fadeOutStart
@@ -490,10 +527,15 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     }
     if (inCinematic) {
       _backdrop = math.min(1, _backdrop + dt / 1.5);
+      final u0 = sceneProgress, t0 = _sceneT;
       _lineT += dt;
       _sceneT += dt;
+      _advanceFrac(dt);
+      _playCues(u0, t0);
       if (_lineT > _lineIn + _hold + _lineOut) {
         _lineT = 0;
+        _lineFrac = 0;
+        _cuesQuiet = false;
         _lineIndex++;
         _speakLine();
         if (_lineIndex >= _lines.length) {

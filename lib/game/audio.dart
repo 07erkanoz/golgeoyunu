@@ -143,6 +143,11 @@ class GameAudio {
   /// Bu ses yüklendi mi.
   bool has(String name) => _src.containsKey(name);
 
+  /// [name] çalınabilir bir efekt adı mı (varyasyonlu adlar dahil).
+  static bool isEffect(String name) =>
+      _effects.contains(name) ||
+      (_variants.containsKey(name) && _effects.contains('${name}_1'));
+
   /// Menünün ve açılış perdesinin ilk duyulan efektleri: ses motoru
   /// bunları ilk yükler.
   static const introEffects = [

@@ -337,10 +337,15 @@ class PerdePainter {
       );
     }
 
-    // Kandilin titreşimi ve sahneye göre perdenin aydınlığı.
-    final flicker =
-        0.92 + 0.05 * math.sin(time * 7.3) + 0.03 * math.sin(time * 13.1 + 1.7);
-    final lamp = (bridge != null ? 1.0 : _lampFor(scene, progress)) * flicker;
+    // Kandilin titreşimi ve sahneye göre perdenin aydınlığı. Titreme
+    // gürültüden (periyodik sinüs göze batıyordu); satır aralarında kandil
+    // bir an kısılır, perde boş kalmaz, sahne nefes alır.
+    final flicker = lampFlicker(time);
+    final lamp =
+        (bridge != null
+            ? 1.0
+            : _lampFor(scene, progress) * _lineDip(scene, progress)) *
+        flicker;
 
     // Oda: perdenin ışığı yere ve tavana vurur.
     canvas.drawRect(
@@ -476,6 +481,36 @@ class PerdePainter {
 
     _frame(canvas, r, lamp);
     if (layered) canvas.restore();
+  }
+
+  /// Kandil alevinin titremesi (ortalama ~0,92): iki katlı değer gürültüsü,
+  /// ara sıra küçük bir sönüş.
+  static double lampFlicker(double time) =>
+      0.86 +
+      0.07 * _noise1(time * 5.3) +
+      0.05 * _noise1(time * 15.7 + 3.1) -
+      0.04 * math.pow(_noise1(time * 1.3 + 7.7), 6).toDouble();
+
+  /// 1B değer gürültüsü, 0..1.
+  static double _noise1(double x) {
+    final i = x.floorToDouble();
+    final f = x - i;
+    double h(double n) {
+      final v = math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - v.floorToDouble();
+    }
+
+    final t = f * f * (3 - 2 * f);
+    return h(i) * (1 - t) + h(i + 1) * t;
+  }
+
+  /// Satır geçişinde kandilin kısılması (1 = tam): satır sınırında 0,86.
+  /// Açılış ve son perdenin kendi kandil eğrisi var.
+  static double _lineDip(PerdeScene scene, double u) {
+    if (scene == PerdeScene.prologue || scene == PerdeScene.epilogue) return 1;
+    final f = u - u.floorToDouble();
+    final d = math.min(f, 1 - f);
+    return 1 - 0.14 * (1 - _ease(d / 0.09));
   }
 
   static double _lampFor(PerdeScene scene, double u) {
@@ -2393,8 +2428,7 @@ class PerdePainter {
   ) {
     final w = size.width;
     final r = Rect.fromLTWH(w * 0.06, w * 0.11, w * 0.88, w * 0.88 * 0.62);
-    final flicker =
-        0.9 + 0.06 * math.sin(time * 7.3) + 0.04 * math.sin(time * 13.1 + 1.7);
+    final flicker = lampFlicker(time) + 0.06;
     // Perdenin ışığı çevreye vurur.
     canvas.drawCircle(
       r.center,

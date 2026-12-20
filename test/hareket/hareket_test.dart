@@ -282,14 +282,9 @@ void _perdeZamani() {
       }
       // ignore: avoid_print
       print('perde zamanı en çok ${geri.toStringAsFixed(3)} geri gitti');
-      // P1 (bilinen): ses geç başlayınca satır uzar, oran küçülür; sahne
-      // ~0,06 satır geri sarılır (60 Hz). Düzelince 0 olmalı.
-      const bilinen = 0.075;
-      if (geri <= 1e-9) {
-        // ignore: avoid_print
-        print('DÜZELDİ: perde zamanı geri gitmiyor; bilinen sınırı kaldırın.');
-      }
-      expect(geri, lessThanOrEqualTo(bilinen));
+      // P1: ses geç başlayınca satır uzar; kalan kısım kalan süreye yayılır,
+      // sahne geri sarılmaz.
+      expect(geri, lessThanOrEqualTo(1e-9));
     },
   );
 }
