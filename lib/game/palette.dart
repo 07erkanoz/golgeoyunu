@@ -73,6 +73,10 @@ class SoftEdge {
 Color lerpColor(int a, int b, double t) =>
     Color.lerp(Color(a), Color(b), t.clamp(0.0, 1.0))!;
 
+/// [glowDot]'un fırçası: her çağrıda yeni Paint tahsis edilmesin (çizim
+/// eşzamanlı, paylaşmak güvenli).
+final _glowDotPaint = Paint();
+
 /// Yumuşak ışık lekesi. Bulanıklık filtresi yerine radyal degrade kullanır:
 /// görüntü aynı, ama dahili ekran kartlarında çok daha ucuz.
 void glowDot(
@@ -86,7 +90,7 @@ void glowDot(
   canvas.drawCircle(
     c,
     radius,
-    Paint()
+    _glowDotPaint
       ..shader = ui.Gradient.radial(
         c,
         radius,
