@@ -23,6 +23,7 @@ import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/levels.dart';
 import 'package:golge/game/palette.dart';
+import 'package:golge/game/post_fx.dart';
 import 'package:golge/game/perde.dart';
 import 'package:golge/game/player.dart';
 import 'package:golge/settings.dart';
@@ -66,6 +67,8 @@ Future<ui.Image> _shot(void Function(ui.Canvas canvas) draw) {
 const _placesPerLevel = 2;
 
 void main() {
+  // Işımanın sahne resmi ekran yoğunluğuna bağlı olmasın.
+  PostFx.maxRatio = 1;
   setUpAll(GolgeGame.loadArt);
 
   group('bölüm', () {

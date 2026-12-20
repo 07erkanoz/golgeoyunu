@@ -23,6 +23,10 @@ class Settings {
   /// dahili ekran kartları için. Varsayılan yüksek.
   static bool lowGraphics = false;
 
+  /// Işıma (son işlem): parlak ışıklar çevresine taşar, sisli havada hale
+  /// bırakır. Düşük grafikte her zaman kapalı. Varsayılan açık.
+  static bool glow = true;
+
   /// Yüksek yenileme hızı (Android, 90/120 Hz ve üstü ekranlarda): açıkken
   /// telefonun en yüksek hızı istenir (daha akıcı, pil biraz daha çabuk
   /// biter). Oyunun fiziği 120 ve 144 Hz'de de sınanır.
@@ -167,6 +171,7 @@ class Settings {
     if (p != null) {
       fullscreen = _read(() => p.getBool('fullscreen')) ?? fullscreen;
       lowGraphics = _read(() => p.getBool('low_graphics')) ?? lowGraphics;
+      glow = _read(() => p.getBool('glow')) ?? glow;
       touchGestures = _read(() => p.getBool('touch_gestures')) ?? touchGestures;
       calmEffects = _read(() => p.getBool('calm_effects')) ?? calmEffects;
       leftHanded = _read(() => p.getBool('left_handed')) ?? leftHanded;
@@ -263,6 +268,7 @@ class Settings {
       await p.setDouble('effects', effects);
       await p.setBool('fullscreen', fullscreen);
       await p.setBool('low_graphics', lowGraphics);
+      await p.setBool('glow', glow);
       await p.setBool('touch_gestures', touchGestures);
       await p.setBool('calm_effects', calmEffects);
       await p.setBool('left_handed', leftHanded);

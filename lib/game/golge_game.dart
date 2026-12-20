@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flame/post_process.dart';
 import 'package:flutter/foundation.dart' show ValueNotifier, debugPrint;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
@@ -53,6 +54,7 @@ import 'narration.dart';
 import 'perde.dart';
 import 'persist.dart';
 import 'palette.dart';
+import 'post_fx.dart';
 import 'player.dart';
 import 'konya.dart';
 import 'kukla.dart';
@@ -217,6 +219,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     }
     return t;
   }
+
   double _lookAhead = 0;
 
   /// Yumuşatılmış yakınlık (boyut değişiminde kamera sıçramaz).
@@ -381,6 +384,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     effects = ScreenEffects();
     narration = Narration();
     camera.viewport.addAll([effects, narration]);
+    // Işıma: dünyanın parlak yerleri çevresine taşar (post_fx.dart).
+    camera.add(PostProcessComponent(postProcess: PostFx()));
     frameMeter.attach();
     pacer.apply();
     _enterMenu();
@@ -2277,8 +2282,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     // Eller doluysa Karagöz ile utangaç gölge yine ateşböceği verir;
     // kendiliğinden gelen gölge oyunu (boş durunca) vermez.
     if (!secretSeen(name)) {
-      if (shadowSecrets.contains(name) &&
-          shadowCharges < maxShadowCharges) {
+      if (shadowSecrets.contains(name) && shadowCharges < maxShadowCharges) {
         gainShadowCharge();
       } else if (name != 'golgeOyunu') {
         gainFirefly();
