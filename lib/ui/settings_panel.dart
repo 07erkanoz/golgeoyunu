@@ -178,12 +178,6 @@ class _SettingsPanelState extends State<SettingsPanel> {
         (v) => Settings.lowGraphics = v,
       ),
     ),
-    _switch(
-      S.of('fogTrial'),
-      Settings.fogTrial,
-      (v) => Settings.fogTrial = v,
-      note: Settings.lowGraphics ? S.of('lightDepthLow') : null,
-    ),
     // Yüksek yenileme hızı: Android'de 90/120 Hz istenir; masaüstünde
     // kapalıyken kareler 60 dolayında sınırlanır (açıkken ekranın hızı).
     if (defaultTargetPlatform == TargetPlatform.android ||

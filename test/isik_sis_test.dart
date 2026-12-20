@@ -6,13 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/game_rng.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/light_fog.dart';
-import 'package:golge/settings.dart';
 
-// Deneme: ışıkta sis. Varsayılan kapalı; açıkken bölümler hatasız çizilir.
+// Işıkta sis: ışık yokken hiçbir şey çizmez; bölümler sisle hatasız çizilir.
 void main() {
   setUpAll(GolgeGame.loadArt);
-
-  test('varsayılan kapalı', () => expect(Settings.fogTrial, isFalse));
 
   test('karanlıkta (ışık yokken) hiçbir şey çizmez', () {
     final rec = ui.PictureRecorder();
@@ -34,8 +31,6 @@ void main() {
         return GolgeGame();
       },
       (game) async {
-        Settings.fogTrial = true;
-        addTearDown(() => Settings.fogTrial = false);
         game.onGameResize(Vector2(1280, 720));
         await GolgeGame.loadArt();
         game.debugLoadLevel(n);
