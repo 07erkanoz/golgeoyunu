@@ -446,7 +446,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
     }
     canvas.restore();
     _halos(canvas);
-    if (Settings.fogTrial) _fog(canvas);
+    _fog(canvas);
   }
 
   /// Sâye'nin ışığı (sis için; renk halesi listesine girmez).
@@ -454,7 +454,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
 
   final _fogLights = <(Offset, double, double, Color)>[];
 
-  /// Deneme: ışığın içinde sis ve toz.
+  /// Işığın içinde sis.
   void _fog(Canvas canvas) {
     _fogLights.clear();
     final pl = _playerLight;

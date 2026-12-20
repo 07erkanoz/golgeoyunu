@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 
-/// Işığın içinde görünen sis (deneme). Havada yatay uzanan ince sis
+/// Işığın içinde görünen sis. Havada yatay uzanan ince sis
 /// tülleri dünyaya bağlıdır ve rüzgârla yavaşça süzülür; yalnız ışığın
 /// düştüğü yerde seçilir, karanlıkta görünmez.
 ///
