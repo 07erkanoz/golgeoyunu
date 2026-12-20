@@ -128,7 +128,6 @@ class _Rig {
   double tilt = 0;
   double spin = 0;
   double dist = 0;
-  double bob = 0;
 }
 
 class PerdePainter {
@@ -682,10 +681,6 @@ class PerdePainter {
   static Paint _holePaint(double a) =>
       Paint()..color = _hole.withValues(alpha: 0.95 * a);
 
-  /// Deneme: yeni perde hareketi (ataletli kukla, derinliğe göre
-  /// bulanıklık). Ayarlardan açılır; varsayılan kapalı.
-  static bool trial = false;
-
   /// Çubuklu tasvirlerin hareket durumu (tohuma göre).
   static final _rigs = <double, _Rig>{};
 
@@ -694,34 +689,40 @@ class PerdePainter {
   /// yalnız hafif bir soluk. Döner: (dikey kayma, eğilme açısı).
   static (double, double) _rig(double seed, Offset feet, double time) {
     final r = _rigs.putIfAbsent(seed, _Rig.new);
-    final dt = time - r.time;
-    if (dt == 0) return (r.bob, r.tilt);
-    if (r.time < 0 || dt < 0 || dt > 0.2) {
-      // Yeni ya da kopuk: hareketsiz başlar (tek kare çizimi belirlenimli).
+    // Saat karenin saati: aynı karede aynı tasvirin yankı ve iz kopyaları
+    // (başka zamanla çizilen) durumu bozmasın; karede bir kez ilerler.
+    final now = _time;
+    final dt = now - r.time;
+    if (dt != 0) {
+      if (r.time < 0 || dt < 0 || dt > 0.2) {
+        // Yeni ya da kopuk: hareketsiz başlar (tek kare çizimi belirlenimli).
+        r
+          ..vx = 0
+          ..tilt = 0
+          ..spin = 0
+          ..dist = 0;
+      } else {
+        final dx = feet.dx - r.feet.dx;
+        r.vx += (dx / dt - r.vx) * math.min(1.0, dt * 10);
+        final target = (r.vx * 0.0009).clamp(-0.16, 0.16);
+        // Az sönümlü yay: durunca bir iki kez salınır.
+        r.spin += ((target - r.tilt) * 90 - r.spin * 9) * dt;
+        r.tilt += r.spin * dt;
+        r.dist += dx.abs();
+      }
       r
-        ..vx = 0
-        ..tilt = 0
-        ..spin = 0
-        ..dist = 0;
-    } else {
-      final dx = feet.dx - r.feet.dx;
-      r.vx += (dx / dt - r.vx) * math.min(1.0, dt * 10);
-      final target = (r.vx * 0.0009).clamp(-0.16, 0.16);
-      // Az sönümlü yay: durunca bir iki kez salınır.
-      r.spin += ((target - r.tilt) * 90 - r.spin * 9) * dt;
-      r.tilt += r.spin * dt;
-      r.dist += dx.abs();
+        ..time = now
+        ..feet = feet;
     }
-    r
-      ..time = time
-      ..feet = feet;
+    // Soluk ve sallantı bu çizimin kendi saatiyle (yankı kopyaları kendi
+    // anında); eğilme ve adım karenin durumundan.
     final moving = (r.vx.abs() / 60).clamp(0.0, 1.0);
     final idle = 1 - moving;
-    r.bob =
+    final bob =
         -(math.sin(r.dist * math.pi / 30)).abs() * 2.4 * moving +
         math.sin(time * 1.7 + seed) * 1.2 * idle;
     final sway = math.sin(time * 1.1 + seed * 2) * 0.025 * idle;
-    return (r.bob, r.tilt + sway);
+    return (bob, r.tilt + sway);
   }
 
   /// Tasvirin tutulduğu çubuk ve hafif sallantısı: [draw] ayak noktasına göre.
@@ -739,14 +740,9 @@ class PerdePainter {
     if (a <= 0.01) return;
     final ink = _inkPaint(a);
     canvas.save();
-    if (trial) {
-      final (bob, tilt) = _rig(seed, feet, time);
-      canvas.translate(feet.dx, feet.dy + bob);
-      canvas.rotate(tilt);
-    } else {
-      canvas.translate(feet.dx, feet.dy + math.sin(time * 1.7 + seed) * 1.2);
-      canvas.rotate(math.sin(time * 1.1 + seed * 2) * 0.025);
-    }
+    final (bob, tilt) = _rig(seed, feet, time);
+    canvas.translate(feet.dx, feet.dy + bob);
+    canvas.rotate(tilt);
     canvas.scale(flip ? -scale : scale, scale);
     draw(ink, _holePaint(a));
     if (rod) {

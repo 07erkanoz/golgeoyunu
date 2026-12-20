@@ -1,5 +1,4 @@
-// Deneme perde hareketi (ataletli kukla, yarı gölge): açıkken sahneler
-// hatasız çizilir ve tek kare çizimi belirlenimlidir (görsel testler için).
+// Perde hareketi (ataletli kukla, yarı gölge): sahneler hatasız çizilir ve tek kare çizimi belirlenimlidir (görsel testler için).
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -26,10 +25,8 @@ Future<Uint8List> _kare(PerdeScene scene, double time, double u) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(GolgeGame.loadArt);
-  tearDown(() => PerdePainter.trial = false);
 
-  test('deneme açıkken her sahne hatasız oynar', () async {
-    PerdePainter.trial = true;
+  test('her sahne hatasız oynar', () async {
     for (final scene in PerdeScene.values) {
       for (var i = 0; i < 90; i += 6) {
         final t = i / 60;
@@ -39,7 +36,6 @@ void main() {
   });
 
   test('tek kare çizimi önceki karelere bağlı değil', () async {
-    PerdePainter.trial = true;
     final once = await _kare(PerdeScene.galata, 50, 2.3);
     // Arada başka kareler (kukla hareket eder, yay kurulur).
     for (var i = 1; i <= 30; i++) {
