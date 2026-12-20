@@ -27,6 +27,7 @@ import '../settings.dart';
 import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
+import 'light_fog.dart';
 
 /// Dünyanın üstüne serilen karanlık. Işık kaynakları (kavanoz, fener, çıkış,
 /// hatıralar, ateşböcekleri) bu örtüde delik açar; gerisi karanlıkta kalır.
@@ -434,15 +435,44 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
     }
     // Sâye'nin kendi ışığı en son: yanındaki sütunu o aydınlatır.
     final p = game.player;
+    _playerLight = null;
     if (p != null && p.isMounted && !p.isDead) {
       // Görünen ışık kavanozun çizildiği yerden çıkar (sallanırken de).
       final (_, radius) = p.light;
       _occluded(canvas, p.lightVisual.toOffset(), radius);
+      _playerLight = (p.lightVisual.toOffset(), radius);
       // Yol gösteren gölge karanlıkta da seçilsin.
       if (p.shadowGuiding) _light(canvas, p.guideGlow.toOffset(), 80, 0.6);
     }
     canvas.restore();
     _halos(canvas);
+    if (Settings.fogTrial) _fog(canvas);
+  }
+
+  /// Sâye'nin ışığı (sis için; renk halesi listesine girmez).
+  (Offset, double)? _playerLight;
+
+  final _fogLights = <(Offset, double, double, Color)>[];
+
+  /// Deneme: ışığın içinde sis ve toz.
+  void _fog(Canvas canvas) {
+    _fogLights.clear();
+    final pl = _playerLight;
+    if (pl != null) {
+      _fogLights.add((pl.$1, pl.$2, 0.9, const Color(0xFFFFD9A0)));
+    }
+    for (final (c, r, s, t) in _lit) {
+      _fogLights.add((c, r, s, t.color));
+    }
+    final lv = game.level;
+    LightFog.paint(
+      canvas,
+      _fogLights,
+      _clock,
+      _view,
+      (o) => lv.solid((o.dx / kTile).floor(), (o.dy / kTile).floor()),
+      k: 1 - game.lightning,
+    );
   }
 
   /// Işığın rengi: karanlığı yaran her ışık üstüne kendi renginde yumuşak bir
