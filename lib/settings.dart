@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'game/levels.dart';
 import 'game/palette.dart';
+import 'game/perde.dart' show PerdePainter;
 import 'game/strings.dart';
 
 /// Oyuncu ayarları: ses seviyeleri, dil ve tam ekran. Cihazda saklanır.
@@ -22,6 +23,10 @@ class Settings {
   /// Düşük grafik: sis, film greni, titreme ve ağır ışık katmanı kapalı;
   /// dahili ekran kartları için. Varsayılan yüksek.
   static bool lowGraphics = false;
+
+  /// Deneme: yeni perde hareketi (ataletli kukla, yarı gölge). Varsayılan
+  /// kapalı; telefonda denenip beğenilirse açılır.
+  static bool perdeTrial = false;
 
   /// Yüksek yenileme hızı (Android, 90/120 Hz ve üstü ekranlarda): açıkken
   /// telefonun en yüksek hızı istenir (daha akıcı, pil biraz daha çabuk
@@ -167,6 +172,8 @@ class Settings {
     if (p != null) {
       fullscreen = _read(() => p.getBool('fullscreen')) ?? fullscreen;
       lowGraphics = _read(() => p.getBool('low_graphics')) ?? lowGraphics;
+      perdeTrial = _read(() => p.getBool('perde_trial')) ?? perdeTrial;
+      PerdePainter.trial = perdeTrial;
       touchGestures = _read(() => p.getBool('touch_gestures')) ?? touchGestures;
       calmEffects = _read(() => p.getBool('calm_effects')) ?? calmEffects;
       leftHanded = _read(() => p.getBool('left_handed')) ?? leftHanded;
@@ -263,6 +270,7 @@ class Settings {
       await p.setDouble('effects', effects);
       await p.setBool('fullscreen', fullscreen);
       await p.setBool('low_graphics', lowGraphics);
+      await p.setBool('perde_trial', perdeTrial);
       await p.setBool('touch_gestures', touchGestures);
       await p.setBool('calm_effects', calmEffects);
       await p.setBool('left_handed', leftHanded);
