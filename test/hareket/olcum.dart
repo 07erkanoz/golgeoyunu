@@ -21,6 +21,7 @@ const kZeminPayi = 0.6;
 /// `--dart-define=TANI=true`: eşiği aşan her kare yazılır.
 const _tani = bool.fromEnvironment('TANI');
 const _taniEsik = int.fromEnvironment('TANI_ESIK', defaultValue: 4);
+const _taniKayma = 0.5;
 
 const kAyakUclari = ['topuk', 'parmak', 'arkaTopuk', 'arkaParmak'];
 
@@ -131,6 +132,14 @@ class Izleyici {
           continue;
         }
         final kayma = (b.x - a.x).abs();
+        if (_tani && kayma > _taniKayma) {
+          // ignore: avoid_print
+          print(
+            'TANI kayma kare $k $u ${kayma.toStringAsFixed(2)} $_durum '
+            'x ${a.x.toStringAsFixed(1)}→${b.x.toStringAsFixed(1)} '
+            'hız ${p.velocity.x.toStringAsFixed(0)}',
+          );
+        }
         olcum.kaymalar.add(kayma);
         if (kayma > olcum.kaymaMaks) {
           olcum.enKotuKayma = Olay(k, u, kayma, _durum);

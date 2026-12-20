@@ -355,6 +355,10 @@ class _Pose {
 
   _Pose lerp(_Pose o, double t) {
     double l(double a, double b) => a + (b - a) * t;
+    // Kol açıları IK'dan gelir ve ±π'de farklı sarılmış olabilir: doğrusal
+    // karışım kolu uzun yoldan (neredeyse tam tur) döndürür.
+    double a(double a, double b) =>
+        a + math.atan2(math.sin(b - a), math.cos(b - a)) * t;
     return _Pose(
       hip: V.lerp(hip, o.hip, t)!,
       lean: l(lean, o.lean),
@@ -363,10 +367,10 @@ class _Pose {
       pF: l(pF, o.pF),
       fB: V.lerp(fB, o.fB, t)!,
       pB: l(pB, o.pB),
-      sf: l(sf, o.sf),
-      ef: l(ef, o.ef),
-      sb: l(sb, o.sb),
-      eb: l(eb, o.eb),
+      sf: a(sf, o.sf),
+      ef: a(ef, o.ef),
+      sb: a(sb, o.sb),
+      eb: a(eb, o.eb),
     );
   }
 }
@@ -604,6 +608,15 @@ class SayeKukla {
   _Pose? _from;
   _Pose? _shown;
 
+  // Ayak kilidi: [_ground]'un bastığını söylediği ayak, son çizilen yerinden
+  // gövdenin ilerlediği kadar geri gider; adım boyu ya da evre değişse de
+  // (kalkış, dönüş, iniş karışımı) yerde kaymaz. Analitik yerle fark
+  // ayak havadayken kapanır.
+  KuklaInput? _mainIn;
+  bool _plantF = false, _plantB = false, _landing = false;
+  bool _wasPlantF = false, _wasPlantB = false;
+  double _lockF = 0, _lockB = 0;
+
   /// Yürüyüşün adım boyu için yavaşlamada yumuşatılmış hız.
   double _gaitV = 0;
 
@@ -716,6 +729,67 @@ class SayeKukla {
     return (ankle, p);
   }
 
+  void _lockFeet(_Pose pose, KuklaInput i, double dt) {
+    final shown = _shown;
+    final ground = i.mode == KuklaMode.ground && shown != null;
+    final adv = i.forward * (1 - i.iceGlide) * dt;
+    final relax = math.exp(-dt / 0.08);
+    // Dururken kalan fark yavaşça kapanır (ayaklar dinlenme yerine döner).
+    final rest = math.exp(-dt / 0.3);
+    // Yerde sabit kalan bilek değil temas noktası: basarken topuk, sonra
+    // ayak parmak ucuna yuvarlanır.
+    double contact(V ankle, double pitch, double now) =>
+        ankle.dx + rot((now < 0 ? _heel : _toe) - _legA, pitch).dx * k;
+    double lock(
+      bool plant,
+      bool was,
+      V? prev,
+      double prevP,
+      V x,
+      double p,
+      double off,
+    ) {
+      if (ground && plant && was && prev != null) {
+        final o = contact(prev, prevP, p) - adv - contact(x, p, p);
+        return i.forward.abs() < 1 ? o * rest : o.clamp(-4.0, 4.0);
+      }
+      return off * relax;
+    }
+
+    // İnişte havadan yere karışım sürerken yürüyüş evresi havada dese de
+    // tabanı yere değen ayak basıyor sayılır (yoksa yerde ileri sürüklenir).
+    if (ground && _landing && _blendT < _blendDur) {
+      bool sole(V ankle, double p) =>
+          ankle.dy +
+              math.max(rot(_heel - _legA, p).dy, rot(_toe - _legA, p).dy) * k >
+          -0.7;
+      _plantF = _plantF || sole(pose.fF, pose.pF);
+      _plantB = _plantB || sole(pose.fB, pose.pB);
+    }
+    _lockF = lock(
+      _plantF,
+      _wasPlantF,
+      shown?.fF,
+      shown?.pF ?? 0,
+      pose.fF,
+      pose.pF,
+      _lockF,
+    );
+    _lockB = lock(
+      _plantB,
+      _wasPlantB,
+      shown?.fB,
+      shown?.pB ?? 0,
+      pose.fB,
+      pose.pB,
+      _lockB,
+    );
+    _wasPlantF = _plantF && ground;
+    _wasPlantB = _plantB && ground;
+    if (_lockF.abs() > 1e-4) pose.fF = pose.fF + V(_lockF, 0);
+    if (_lockB.abs() > 1e-4) pose.fB = pose.fB + V(_lockB, 0);
+  }
+
   _Pose _ground(KuklaInput i, double dt) {
     final v = i.forward.abs() * (1 - i.iceGlide);
     // Yavaş giderken de belirgin yürüyüş (perdede ağır yürüyüş): adım
@@ -764,6 +838,11 @@ class SayeKukla {
     // Geri geri yürüyüşte evre tersine akar.
     _q = (_q + cad * dt * (i.forward < 0 ? -1 : 1)) % 1.0;
     final q = _q, qB = (q + 0.5) % 1.0;
+    if (identical(i, _mainIn)) {
+      final gait = i.iceGlide < 0.001 && e > 0.02;
+      _plantF = gait && q < stance;
+      _plantB = gait && qB < stance;
+    }
     final fF = _gaitFoot(
       q,
       _nearLeg,
@@ -1068,8 +1147,8 @@ class SayeKukla {
 
   /// Kenara çıkarken omuz tutunma noktasının hemen yanından geçer; el o
   /// kadar yaklaşamaz, hedef omzun içinden geçerken kol tek karede döner.
-  /// Hedef omza en az bu kadar uzak kalsın diye avuç kenarın üstünde ileri
-  /// kayar (omuz geçtikçe bir çember boyunca, kesintisiz).
+  /// Hedef omza en az bu kadar uzak kalsın diye öne kayar (omuz geçtikçe
+  /// bir çember boyunca, kesintisiz).
   V _reachable(V shoulder, V hand) {
     final m = (_upper - _fore).abs() * k + 2.5;
     final dy = hand.dy - shoulder.dy;
@@ -1368,7 +1447,7 @@ class SayeKukla {
       }
       final travel = (cycle - 1.05) / 0.95;
       final y = top + step * 1.05 * (1 - sm(travel));
-      return (lineX(y) - span * math.sin(math.pi * travel), y);
+      return (lineX(y) + span * math.sin(math.pi * travel), y);
     }
 
     final load = math.sin(2 * math.pi * (phase - 0.18));
@@ -1381,18 +1460,10 @@ class SayeKukla {
     final (bx, by) = contact(1, -33.8, 2.6);
     final (fx, fy) = contact(0.53, -13.3, 3.1);
     final (rx, ry) = contact(1.53, -13.3, 2.4);
-    final (sf, ef) = _armTo(
-      _shoulder(hip, lean, V.zero),
-      V(hx + 0.48, hy),
-      lean,
-      1,
-    );
-    final (sb, eb) = _armTo(
-      _shoulder(hip, lean, _backArm),
-      V(bx - 0.36, by),
-      lean,
-      1,
-    );
+    final shF = _shoulder(hip, lean, V.zero);
+    final shB = _shoulder(hip, lean, _backArm);
+    final (sf, ef) = _armTo(shF, _reachable(shF, V(hx + 0.48, hy)), lean, 1);
+    final (sb, eb) = _armTo(shB, _reachable(shB, V(bx - 0.36, by)), lean, 1);
     return _Pose(
       hip: hip,
       lean: lean,
@@ -1572,6 +1643,8 @@ class SayeKukla {
   void step(double dt, KuklaInput i) {
     if (!ready || dt <= 0) return;
     _time += dt;
+    _mainIn = i;
+    _plantF = _plantB = false;
     if (i.mode == KuklaMode.vine &&
         i.naturalMotion &&
         _mode != KuklaMode.vine) {
@@ -1599,6 +1672,7 @@ class SayeKukla {
       KuklaMode.glide => _glide(i),
     };
     if (i.mode != _mode) {
+      _landing = i.mode == KuklaMode.ground;
       if (_shown != null) {
         _from = _shown;
         _blendT = 0;
@@ -1635,6 +1709,7 @@ class SayeKukla {
     final pose = _from == null || _blendT >= _blendDur
         ? target
         : _from!.lerp(target, sm(_blendT / _blendDur));
+    _lockFeet(pose, i, dt);
     final ahead = i.ledgeAhead;
     final pushTarget = i.pushTarget;
     if (pushTarget != null && i.mode == KuklaMode.ground) {
