@@ -115,6 +115,10 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   int _lastHalfStep = 0;
   double _landDip = 0;
 
+  /// Tutunurken fizik konumu kenara/sarmaşığa tek karede oturur; çizim
+  /// eski yerden başlayıp kısa sürede yetişir (yalnız görüntü).
+  final _snapOff = Vector2.zero();
+
   // Çizim için ikincil hareket (oynanışı etkilemez): havaya geçiş, düşüşe
   // dönüş, gövde eğimi, kavanozun ve atkının gecikmeli salınımı.
   double _air = 0;
@@ -155,6 +159,14 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   /// Sudan hızla çıkınca havada atılan takla (çizim; radyan ve hız).
   double _flip = 0;
   double _flipRate = 0;
+
+  /// Takla yarıda kesildi: dönüş durur, kalan açı (-π, π] aralığına alınır
+  /// ve en kısa yoldan sıfıra söner.
+  void _endFlip() {
+    _flipRate = 0;
+    _flip = math.atan2(math.sin(_flip), math.cos(_flip));
+  }
+
   double _waterExitT = 0;
   double _iceGlide = 0;
 
@@ -172,7 +184,18 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
 
   /// Çırpışın evresi ve gövdenin açısı (çizim): 0 dik, π/2 yatay.
   double _kick = 0;
-  double _swimPitch = 0.2;
+  double _swimPitch = 0;
+
+  /// Kulaç yokken kolların ağır ağır çırpışının evresi (0-1). Kulaç bitince
+  /// 0'dan (kulacın son pozu) sürer: çizim kulaçla çırpış arasında atlamaz.
+  double _idleStroke = 0;
+
+  /// Bu karede yüzeyden sudan çıkış hamlesi yapıldı: suda olma bilgisi
+  /// ancak sonraki karede düşer; kukla bu karede yüzüş değil sıçrayış çizer.
+  bool _leapFrame = false;
+
+  /// Kukla yüzüş pozunda mı.
+  bool get _swimPose => swimming && !isDead && !_leapFrame;
 
   /// Yüzüşün çizimdeki ağırlığı (0: suda dikey durup çırpınma, 1: süzülüş).
   double _swimGlide = 0;
@@ -218,10 +241,15 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   void update(double dt) {
     super.update(dt);
     dt = math.min(dt, 1 / 30);
+    _leapFrame = false;
     _anim += dt;
     _stateTime += dt;
     _shieldS = approach(_shieldS, hidden || crouching ? 1 : 0, dt, 0.06);
     _landDip = math.max(0, _landDip - dt);
+    if (!_snapOff.isZero()) {
+      _snapOff.scale(math.exp(-dt / 0.06));
+      if (_snapOff.length2 < 0.01) _snapOff.setZero();
+    }
     _waterExitT = math.max(0, _waterExitT - dt);
     _stretchT = math.max(0, _stretchT - dt);
     _updateJarTrail(dt);
@@ -336,13 +364,25 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     if (lurePressed && state != PlayerState.climbUp) {
       game.releaseFirefly(light.$1, facing);
     }
-    // Sudan sıçrayışın taklası: bir tur döner, yere ya da suya değince biter.
+    // Sudan sıçrayışın taklası: bir tur döner. Yere ya da suya erken
+    // değerse kalan açı tek karede sıfırlanmaz, en kısa yoldan kapanır.
     if (_flipRate != 0) {
       _flip += _flipRate * dt;
-      if (_flip.abs() >= 2 * math.pi || onGround || isDead) {
+      if (_flip.abs() >= 2 * math.pi) {
         _flip = 0;
         _flipRate = 0;
+      } else if (onGround || isDead || swimming) {
+        _endFlip();
       }
+    } else if (_flip != 0) {
+      _flip *= math.exp(-dt / 0.07);
+      if (_flip.abs() < 0.003) _flip = 0;
+    }
+    // Sudan çıkınca yüzüşün yatıklığı da tek karede değil, kısa sürede
+    // dikleşir; suya yeniden girişte eski açıdan değil dikten başlar.
+    if (!swimming && _swimPitch != 0) {
+      _swimPitch *= math.exp(-dt / 0.08);
+      if (_swimPitch.abs() < 0.003) _swimPitch = 0;
     }
     if (!isDead && game.skiSurface == null && !swimming) _checkHazards();
     inShadow = level.rectHits(
@@ -657,8 +697,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       iy /= len;
       if (ix.abs() > 0.2) facing = ix.sign.toInt();
     }
-    _flip = 0;
-    _flipRate = 0;
+    if (_flipRate != 0) _endFlip();
     dolphinBoost = math.max(0, dolphinBoost - dt);
     // Su yüzünde: başı dışarıda süzülür (nefes alır); yukarı basmak onu
     // sudan çıkarmaz, kulaç burada sudan çıkış hamlesidir. Aşağı basan
@@ -682,6 +721,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
             ((float - center.y) * 6 - velocity.y) * math.min(1, dt * 8);
         if (stroke) {
           velocity.y = -560;
+          _leapFrame = true;
+          if (_stroke < 1) _idleStroke = 0;
           _stroke = 1;
           stroke = false;
           GameAudio.instance.play('splash', volume: 0.4, minGapMs: 300);
@@ -702,6 +743,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     if (_stroke < 1) {
       final before = _stroke;
       _stroke = math.min(1, _stroke + dt / strokeTime);
+      if (_stroke >= 1) _idleStroke = 0;
       // İtiş: kolların çekişinde az, bacakların açılışında çok.
       double push(double t) =>
           0.2 * _ramp(t, 0.02, 0.36) + 0.8 * _ramp(t, 0.38, 0.62);
@@ -741,6 +783,9 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     // Çizim: hızlandıkça gövde gidiş yönüne yatar; dururken dikleşir.
     final v = velocity.length;
     _kick += dt * (2.2 + v / 35);
+    if (_stroke >= 1) {
+      _idleStroke = (_idleStroke + dt * (2.2 + v / 35) * 0.18) % 1.0;
+    }
     _swimGlide = approach(
       _swimGlide,
       ((v - 18) / 55).clamp(0.0, 1.0),
@@ -1044,10 +1089,12 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         ..kick((velocity.x * d * 0.03 + velocity.y * 0.012).clamp(-4.0, 6.0));
       velocity.setZero();
       onGround = false;
+      final old = position.clone();
       position.setValues(
         d > 0 ? c * kTile - w : (c + 1) * kTile,
         r * kTile + 3,
       );
+      _snapOff.add(old - position);
       return;
     }
   }
@@ -1125,7 +1172,9 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
 
   void _enterVine() {
     final col = (center.x / kTile).floor();
+    final oldX = position.x;
     position.x = col * kTile + kTile / 2 - w / 2;
+    _snapOff.x += oldX - position.x;
     velocity.setZero();
     crouching = false;
     _setState(PlayerState.vine);
@@ -2459,6 +2508,9 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   /// (gövde dönüşleri dahil). Yalnız [debugTrackJoints] açıkken doldurulur.
   final debugJoints = <String, Vector2>{};
 
+  /// Testler için: gövdenin görünen merkezi (tutunma ofseti dahil).
+  Vector2 get debugVisualCenter => center + _snapOff;
+
   /// Hareket ölçümü testleri açar; oyunda kapalı (kare başı ayırma olmasın).
   static bool debugTrackJoints = false;
 
@@ -2506,7 +2558,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     final theme = level.def.theme;
     final i = _kuklaIn
       ..mode = switch (state) {
-        _ when swimming && !isDead => KuklaMode.swim,
+        _ when _swimPose => KuklaMode.swim,
         PlayerState.hang => KuklaMode.hang,
         PlayerState.swing => KuklaMode.swing,
         PlayerState.climbUp => KuklaMode.climbUp,
@@ -2517,7 +2569,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         _ => onGround ? KuklaMode.ground : KuklaMode.air,
       }
       ..forward =
-          (swimming
+          (_swimPose
               ? velocity.length
               : (isDead || skiing || game.onHorse ? 0 : velocity.x * facing)) /
           _kuklaVisScale
@@ -2538,9 +2590,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       ..pull = state == PlayerState.hang
           ? 0.25 * math.sin(math.pi * (_stateTime / 0.3).clamp(0.0, 1.0))
           : (state == PlayerState.climbUp ? 0.65 : 0.0)
-      ..stroke = swimming
-          ? (_stroke < 1 ? _stroke : (_kick * 0.18) % 1.0)
-          : null
+      ..stroke = swimming ? (_stroke < 1 ? _stroke : _idleStroke) : null
       ..worldY = position.y + h
       ..naturalMotion = true
       ..ledgeContact = state == PlayerState.hang || state == PlayerState.climbUp
@@ -2774,11 +2824,12 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     if (state == PlayerState.swing) {
       yield (_ropeGrip, -_swingBody.value * facing);
     }
-    if (swimming && !isDead) {
+    if (!isDead && (swimming || _swimPitch != 0)) {
       yield (const Offset(0, -14), _swimPitch);
-    } else if (_flip != 0) {
+    }
+    if (_flip != 0) {
       yield (const Offset(0, -14), _flip);
-    } else if (_wingOpen > 0.01 && !isDead && !onGround) {
+    } else if (!swimming && _wingOpen > 0.01 && !isDead && !onGround) {
       final forward = (velocity.x * facing / 205.0).clamp(0.0, 1.0);
       yield (const Offset(0, -14), (0.13 + 0.23 * forward) * _wingOpen);
     }
@@ -3086,6 +3137,17 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   bool get _toon => Cartoon.saye;
 
   void _renderBody(Canvas canvas, {bool riding = false}) {
+    if (_snapOff.isZero()) {
+      _renderBody0(canvas, riding: riding);
+      return;
+    }
+    canvas.save();
+    canvas.translate(_snapOff.x, _snapOff.y);
+    _renderBody0(canvas, riding: riding);
+    canvas.restore();
+  }
+
+  void _renderBody0(Canvas canvas, {bool riding = false}) {
     final ski = skiing && !isDead;
     if (ski) {
       canvas.save();
@@ -3120,18 +3182,16 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         j = pivot + rot(j - pivot, angle);
       }
       final (ksx, ksy) = _kuklaScale;
+      final ox = position.x + _snapOff.x, oy = position.y + _snapOff.y;
       _jarWorld = Vector2(
-        position.x + w / 2 + j.dx * ksx * facing,
-        position.y + h + j.dy * ksy,
+        ox + w / 2 + j.dx * ksx * facing,
+        oy + h + j.dy * ksy,
       );
       debugFeet
         ..clear()
         ..addAll([
           for (final s in _kukla.soles)
-            Vector2(
-              position.x + w / 2 + s.dx * ksx * facing,
-              position.y + h + s.dy * ksy,
-            ),
+            Vector2(ox + w / 2 + s.dx * ksx * facing, oy + h + s.dy * ksy),
         ]);
       if (debugTrackJoints) {
         final turns = _kuklaTurns(_kukla).toList().reversed.toList();
@@ -3145,8 +3205,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
                   q = pivot + rot(q - pivot, angle);
                 }
                 return Vector2(
-                  position.x + w / 2 + q.dx * ksx * facing,
-                  position.y + h + q.dy * ksy,
+                  ox + w / 2 + q.dx * ksx * facing,
+                  oy + h + q.dy * ksy,
                 );
               }(),
           });
