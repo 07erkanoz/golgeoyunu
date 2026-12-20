@@ -774,7 +774,7 @@ abstract final class _Acilis {
       faceLeft: true,
       a: a1,
       glow: glow,
-      blur: PerdePainter.trial ? 7 * (1 - in1) : 0,
+      blur: 7 * (1 - in1),
     );
     _guardShadow(
       canvas,
@@ -785,7 +785,7 @@ abstract final class _Acilis {
       faceLeft: u > 2.6,
       a: a2,
       glow: 0.3,
-      blur: PerdePainter.trial ? 7 * (1 - in2) : 0,
+      blur: 7 * (1 - in2),
     );
 
     // Kandilin ışığı bir iplik gibi Kandilcinin fenerine akar (tasvirlerin
