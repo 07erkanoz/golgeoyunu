@@ -603,6 +603,18 @@ class SayeKukla {
   KuklaMode? _mode;
   _Pose? _from;
   _Pose? _shown;
+
+  /// Yürüyüşün adım boyu için yavaşlamada yumuşatılmış hız.
+  double _gaitV = 0;
+
+  /// Havadaki pozun yumuşatılmış dikey hızı.
+  double _airVy = 0;
+
+  /// Yüzüşün yumuşatılmış hızı (poz karışımı için).
+  double _swimSpeed = 0;
+
+  /// Önceki karenin kulaç evresi (yalnız suda).
+  double? _lastStroke;
   double _blendT = 1;
   double _blendDur = 0.1;
 
@@ -734,7 +746,13 @@ class SayeKukla {
     final st0 = i.naturalMotion
         ? 0.62 - 0.32 * run + 0.026 * kk + 0.04 * _push
         : 0.58 - 0.28 * run;
-    final g = i.longStride ? gBase * e : math.min(gBase, v * st0 / 0.85) * e;
+    // Adım boyu yavaşlamayı kısa bir gecikmeyle izler: duvara çarpınca hız
+    // tek karede sıfırlansa da havadaki ayak geri fırlamaz. Hızlanırken
+    // gecikmez (basan ayak hızla aynı akmalı).
+    _gaitV = v >= _gaitV ? v : _approach(_gaitV, v, dt, 0.06);
+    final g = i.longStride
+        ? gBase * e
+        : math.min(gBase, _gaitV * st0 / 0.85) * e;
     // Kısa adımda ayak da az kalkar.
     final size = gBase > 0 ? (g / gBase).clamp(0.0, 1.0) : 0.0;
     var cad = 0.0;
@@ -960,11 +978,11 @@ class SayeKukla {
     // dizleri sarar), düşüş (bacaklar inişe açılır, kollar dengede yukarıda).
     // Kalça yerinde kalır: dizler toplanınca ayaklar yükselir, beden
     // kutunun içinde aşağı inmez.
-    final rise = sm((-i.vy / 580).clamp(0.0, 1.0) * 1.5);
+    final rise = sm((-_airVy / 580).clamp(0.0, 1.0) * 1.5);
     final tuck = i.naturalMotion
-        ? sm(1 - (i.vy.abs() / 370).clamp(0.0, 1.0))
-        : 1 - (i.vy.abs() / 380).clamp(0.0, 1.0);
-    final fall = sm(((i.vy - 120) / 520).clamp(0.0, 1.0));
+        ? sm(1 - (_airVy.abs() / 370).clamp(0.0, 1.0))
+        : 1 - (_airVy.abs() / 380).clamp(0.0, 1.0);
+    final fall = sm(((_airVy - 120) / 520).clamp(0.0, 1.0));
     final fwd = (i.forward.abs() / 160).clamp(0.0, 1.0);
     final fl = math.sin(_time * 7.2) * fall;
     final rest = math.max(0.0, 1 - rise - tuck - fall);
@@ -1007,7 +1025,8 @@ class SayeKukla {
     if (exit <= 0) return pose;
     // Sudan çıkarken yukarı uzayıp bacakları geriden toplar; havadaki
     // normal poza yumuşakça döner. Takla, varsa ayrı dönüşte uygulanır.
-    final launch = sm(exit);
+    // İlk 0,06 sn'de devreye girer: havadaki poza tek karede geçilmesin.
+    final launch = sm(exit) * sm((1 - exit) / 0.18);
     final trail = launch * _legLen;
     pose
       ..lean = pose.lean * (1 - launch) + 0.10 * launch
@@ -1047,16 +1066,56 @@ class SayeKukla {
   double _angleMix(double from, double to, double t) =>
       from + math.atan2(math.sin(to - from), math.cos(to - from)) * t;
 
+  /// Kenara çıkarken omuz tutunma noktasının hemen yanından geçer; el o
+  /// kadar yaklaşamaz, hedef omzun içinden geçerken kol tek karede döner.
+  /// Hedef omza en az bu kadar uzak kalsın diye avuç kenarın üstünde ileri
+  /// kayar (omuz geçtikçe bir çember boyunca, kesintisiz).
+  V _reachable(V shoulder, V hand) {
+    final m = (_upper - _fore).abs() * k + 2.5;
+    final dy = hand.dy - shoulder.dy;
+    if (dy.abs() >= m) return hand;
+    final minX = shoulder.dx + math.sqrt(m * m - dy * dy);
+    return hand.dx >= minX ? hand : V(minX, hand.dy);
+  }
+
+  /// Dirsek yönü geriden öne dönerken (-1 → 1) ara değerler [_armTo]'da
+  /// tutarlı bir çözüm vermez: hedef üst kol boyundayken ön kol tek karede
+  /// ters döner. Burada omuz açısı düz kol yönünden geçer, dirseğin iç açısı
+  /// aynalanarak açılıp kapanır: el bir an kalkar, kesintisiz yeniden konar.
+  (double, double) _armBend(V shoulder, V hand, double lean, double bend) {
+    if (bend <= -1 || bend >= 1) return _armTo(shoulder, hand, lean, bend);
+    final l1 = _upper * k, l2 = _fore * k;
+    var d = hand - shoulder;
+    final dist = d.distance.clamp((l1 - l2).abs() + 0.01, l1 + l2 - 0.01);
+    d = d.distance < 1e-6 ? V(dist, 0) : d / d.distance * dist;
+    final alpha = math.acos(
+      ((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)).clamp(-1.0, 1.0),
+    );
+    final base = ang(d);
+    // Dirsek geride (-1) tam çözümün ön kol iç açısı.
+    final th0 = base - alpha;
+    final elbow0 = shoulder + V(math.cos(th0), math.sin(th0)) * l1;
+    final t2 = ang(shoulder + d - elbow0) - th0;
+    final phi0 = math.atan2(math.sin(t2), math.cos(t2));
+    final th = base + bend * alpha;
+    final th2 = th - bend * phi0;
+    final sf = th - ang(_eF - _sF) - lean;
+    final ef = th2 - ang(_hF - _eF) - lean - sf;
+    return (sf, ef);
+  }
+
   void _ledgeArms(_Pose pose, V edge, double weight, double bend) {
-    final (sf, ef) = _armTo(
-      _shoulder(pose.hip, pose.lean, V.zero),
-      edge + const V(1.15, 0.05),
+    final shF = _shoulder(pose.hip, pose.lean, V.zero);
+    final shB = _shoulder(pose.hip, pose.lean, _backArm);
+    final (sf, ef) = _armBend(
+      shF,
+      _reachable(shF, edge + const V(1.15, 0.05)),
       pose.lean,
       bend,
     );
-    final (sb, eb) = _armTo(
-      _shoulder(pose.hip, pose.lean, _backArm),
-      edge + const V(0.35, 0.25),
+    final (sb, eb) = _armBend(
+      shB,
+      _reachable(shB, edge + const V(0.35, 0.25)),
       pose.lean,
       bend,
     );
@@ -1386,7 +1445,7 @@ class SayeKukla {
   }
 
   _Pose _strokePose(KuklaInput i) {
-    final pace = (i.forward.abs() / 130).clamp(0.0, 1.0);
+    final pace = (_swimSpeed / 130).clamp(0.0, 1.0);
     final swim = sm(pace * 1.7);
     final phase = (i.stroke ?? (_time * (0.75 + 0.55 * pace))) % 1.0;
     final pull = sm(phase / 0.24) * (1 - sm((phase - 0.25) / 0.27));
@@ -1441,7 +1500,7 @@ class SayeKukla {
     // doğru suyu çekerken dizler karına çekilip geriye güçlüce teper.
     // Yerinde dururken su çiğner: kollar aşağıda yanlara kürek çeker,
     // bacaklar ağır ağır pedal çevirir, baş dik.
-    final pace = (i.forward.abs() / 145).clamp(0.0, 1.0);
+    final pace = (_swimSpeed / 145).clamp(0.0, 1.0);
     final tread = 1 - sm((pace * 1.6).clamp(0.0, 1.0));
     final ph = (i.stroke ?? (_time * (1.15 + 0.85 * pace))) % 1.0;
     final rad = 2 * math.pi * ph;
@@ -1521,6 +1580,13 @@ class SayeKukla {
       _climbed += (_prevWorldY! - i.worldY) / i.chainScale;
     }
     _prevWorldY = i.worldY;
+    // Yüzüş pozu hızla süzülüşe karışır; hız kıyıya çarpınca tek karede
+    // sıfırlansa da poz kısa sürede döner.
+    _swimSpeed = _approach(_swimSpeed, i.forward.abs(), dt, 0.12);
+    // Havadaki poz dikey hızı kısa bir gecikmeyle izler: zıplama tuşu
+    // bırakılınca hız tek karede kesilse de kollar düşmez. Havaya çıkışta
+    // gerçek hızdan başlar.
+    _airVy = i.mode == KuklaMode.air ? _approach(_airVy, i.vy, dt, 0.07) : i.vy;
     final target = switch (i.mode) {
       KuklaMode.ground => _ground(i, dt),
       KuklaMode.air => _air(i),
@@ -1549,6 +1615,22 @@ class SayeKukla {
       }
       _mode = i.mode;
     }
+    // Kulaç evresi tek karede atlarsa (yeni kulaç çırpışın ortasında ya da
+    // önceki kulacın sonunda başlar) poz son çizilenden kısa bir geçişle
+    // yeni evreye varır.
+    final stroke = i.mode == KuklaMode.swim ? i.stroke : null;
+    final lastStroke = _lastStroke;
+    if (stroke != null && lastStroke != null && _shown != null) {
+      final d = (stroke - lastStroke).abs();
+      // Kulaç ve çırpış saniyede en çok ~2 tur döner; bundan büyük adım
+      // bir atlamadır.
+      if (math.min(d, 1 - d) > dt * 3 + 0.03) {
+        _from = _shown;
+        _blendT = 0;
+        _blendDur = 0.16;
+      }
+    }
+    _lastStroke = stroke;
     _blendT += dt;
     final pose = _from == null || _blendT >= _blendDur
         ? target
@@ -1576,7 +1658,11 @@ class SayeKukla {
     } else if (i.ledgeContact) {
       final phase = i.mode == KuklaMode.climbUp ? i.climb : 0.0;
       final hold = 1 - sm((phase - 0.62) / 0.24);
-      _ledgeArms(pose, i.grip, hold, -1 + 2 * sm((phase - 0.20) / 0.45));
+      // Tutunduğu karede kollar havadaki yerinden kenara karışımla varır.
+      final grab = i.mode == KuklaMode.hang && _from != null
+          ? sm(_blendT / _blendDur)
+          : 1.0;
+      _ledgeArms(pose, i.grip, hold * grab, -1 + 2 * sm((phase - 0.08) / 0.70));
     } else if (i.mode == KuklaMode.swing) {
       final (sf, ef) = _armTo(
         _shoulder(pose.hip, pose.lean, V.zero),

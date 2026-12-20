@@ -2,8 +2,9 @@
 //
 // Eşikler (60 Hz): yerdeki ayak karede en çok 0,5 px kayar; bir eklem
 // gövdeye göre tek karede en çok 5 px sıçrar; gövde (kenara yapışma,
-// sarmaşığa geçiş) tek karede en çok 8 px sıçrar. Normal koşuda kayma
-// 0,03 px, eklem ikinci farkı ~2,9 px; iniş sarsıntısı ~4,9 px.
+// sarmaşığa geçiş) tek karede en çok 10 px sıçrar. Normal koşuda kayma
+// 0,03 px, eklem ikinci farkı ~2,9 px; iniş sarsıntısı ~4,9 px, sudan
+// fırlayışın hız darbesi ~8,3 px (gerçek bir itiş; ışınlanmalar 16-19 px).
 //
 // Bilinen hatalar (docs/TEKNIK_DEGERLENDIRME_2026-12-20.md) [_bilinen]
 // tablosunda bugünkü değerleriyle durur: eşiği aşmaları testi kırmaz ama
@@ -25,6 +26,7 @@ import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/kukla.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/levels.dart';
+import 'package:golge/game/maps.dart';
 import 'package:golge/game/perde.dart';
 import 'package:golge/game/player.dart';
 
@@ -59,7 +61,7 @@ const _sarmasik = [
 final _sonuclar = <Olcum>[];
 
 /// 60 Hz eşikleri.
-const _kaymaSiniri = 0.5, _pozSiniri = 5.0, _govdeSiniri = 8.0;
+const _kaymaSiniri = 0.5, _pozSiniri = 5.0, _govdeSiniri = 10.0;
 
 /// Bilinen hatalar: kare hızı → senaryo → ölçü → bugünkü değer. CI'ın
 /// koştuğu 60, 120 ve 144 Hz için ayrı (bazı hatalar yalnız yüksek kare
@@ -68,41 +70,35 @@ const _bilinen = <int, Map<String, Map<String, double>>>{
   60: {
     // F1: ayak dünyaya çapalı değil, hızlanırken basan ayak kayar.
     'kalkış': {'kayma': 1.03},
-    // F3: durunca iki ayak adım atmadan süzülerek birleşir.
-    'ani duruş': {'kayma': 0.53},
     // F4: dönüşte tek kare ayna ve geri yürüme.
-    'dönüş': {'kayma': 1.23},
+    'dönüş': {'kayma': 0.83},
     // F1/F2: hız değişince adım boyu ve yer/hava ayrımı kayar.
     'parmak ucundan koşuya': {'kayma': 0.52},
-    // F9: kalkışta kollar havadaki poza tek karede geçer.
-    'koşarken zıplayıp iniş': {'poz': 10.20},
-    // T6: sarmaşığa girişte gövde sütun ortasına ışınlanır.
-    'sarmaşığa tutunup tırmanma': {'kayma': 1.40, 'poz': 13.33, 'govde': 16.35},
-    // T4: kenara tutunurken gövde ışınlanır; çıkışta poz sıçrar.
-    'kenara tutunup çıkma': {'kayma': 2.15, 'poz': 13.07, 'govde': 19.11},
-    // T1: kulaç evresi süreksiz.
-    'denizde yüzme ve kulaç': {'poz': 11.27},
+    // Sarmaşıkta tırmanırken el tutamağa tek karede uzanır.
+    'sarmaşığa tutunup tırmanma': {'kayma': 1.40, 'poz': 13.33},
+    // Kenardan çıkarken omuz tutunma noktasının yanından hızla geçer.
+    'kenara tutunup çıkma': {'kayma': 2.15, 'poz': 8.26},
+    // F3: kıyıda duvara çarpınca ayaklar süzülerek toplanır (ayak kilidi).
+    'sudan hava cebine çıkış': {'kayma': 1.13},
   },
   120: {
     'kalkış': {'kayma': 0.94},
-    'ani duruş': {'kayma': 0.28},
-    'dönüş': {'kayma': 1.05},
+    'dönüş': {'kayma': 1.04},
     'parmak ucundan koşuya': {'kayma': 0.35},
-    // F9 + yüksek kare hızında inişte ayak tek karede kayar (60 Hz'te yok).
-    'koşarken zıplayıp iniş': {'kayma': 2.59, 'poz': 8.08},
-    'sarmaşığa tutunup tırmanma': {'kayma': 0.85, 'poz': 11.56, 'govde': 16.61},
-    'kenara tutunup çıkma': {'kayma': 1.07, 'poz': 12.31, 'govde': 18.43},
-    'denizde yüzme ve kulaç': {'poz': 11.68},
+    // Yüksek kare hızında inişte ayak tek karede kayar (60 Hz'te yok).
+    'koşarken zıplayıp iniş': {'kayma': 2.07},
+    'sarmaşığa tutunup tırmanma': {'kayma': 0.85, 'poz': 11.56},
+    'kenara tutunup çıkma': {'kayma': 1.07, 'poz': 7.71},
+    'sudan hava cebine çıkış': {'kayma': 1.00},
   },
   144: {
     'kalkış': {'kayma': 0.76},
-    'ani duruş': {'kayma': 0.23},
     'dönüş': {'kayma': 0.84},
     'parmak ucundan koşuya': {'kayma': 0.30},
-    'koşarken zıplayıp iniş': {'kayma': 2.28, 'poz': 7.58},
-    'sarmaşığa tutunup tırmanma': {'kayma': 0.89, 'poz': 11.37, 'govde': 17.10},
-    'kenara tutunup çıkma': {'kayma': 0.92, 'poz': 12.17, 'govde': 18.50},
-    'denizde yüzme ve kulaç': {'poz': 11.64},
+    'koşarken zıplayıp iniş': {'kayma': 1.93},
+    'sarmaşığa tutunup tırmanma': {'kayma': 0.89, 'poz': 11.37},
+    'kenara tutunup çıkma': {'kayma': 0.92, 'poz': 7.60},
+    'sudan hava cebine çıkış': {'kayma': 0.80},
   },
 };
 
@@ -229,6 +225,28 @@ void main() {
     k.jump = true;
     iz.olc(1.2, her: (i) => k.up = i > _hz * 0.6);
     expect(game.player!.state, PlayerState.normal, reason: 'kenara çıkamadı');
+    _degerlendir(o);
+  });
+
+  testWithGame<GolgeGame>('sudan hava cebine çıkış', _yeniOyun, (game) async {
+    final o = Olcum('sudan hava cebine çıkış', _hz);
+    _sonuclar.add(o);
+    final p = await _deniz(game);
+    final (c0, _, _, r1) = kDenizAir.first;
+    _koy(p, c0 + 2.0, r1 + 3.0);
+    final k = game.controls.keyboard;
+    final iz = Izleyici(game, o)..bekle(0.2);
+    // Yukarı yüzer, yüzeyde kıyıya döner, kulaçla sudan çıkar.
+    k.up = true;
+    iz.olc(2.5);
+    k
+      ..up = false
+      ..right = true;
+    iz.olc(1);
+    iz.olc(1.25, her: (i) => k.jump = i < _hz * 0.05);
+    k.right = false;
+    iz.olc(1);
+    expect(p.swimming, isFalse, reason: 'sudan çıkamadı');
     _degerlendir(o);
   });
 

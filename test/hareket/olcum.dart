@@ -18,6 +18,10 @@ import 'package:golge/game/player.dart';
 /// Yerdeki ayak ucu sayılmak için zemine en çok bu kadar yakın olmalı.
 const kZeminPayi = 0.6;
 
+/// `--dart-define=TANI=true`: eşiği aşan her kare yazılır.
+const _tani = bool.fromEnvironment('TANI');
+const _taniEsik = int.fromEnvironment('TANI_ESIK', defaultValue: 4);
+
 const kAyakUclari = ['topuk', 'parmak', 'arkaTopuk', 'arkaParmak'];
 
 class Olay {
@@ -113,7 +117,7 @@ class Izleyici {
     final j = {for (final e in p.debugJoints.entries) e.key: e.value.clone()};
     if (j.isEmpty) return;
     final k = olcum.kare++;
-    final govde = p.center.clone();
+    final govde = p.debugVisualCenter;
     final yerde = p.onGround && p.state == PlayerState.normal && !p.swimming;
     // Kayma: iki karede de yerdeyken zemine değen ayak ucu yerinde kalmalı.
     final onceki = _onceki;
@@ -144,6 +148,17 @@ class Izleyici {
         final a = _r[0][ad], b = _r[1][ad], c = _r[2][ad];
         if (a == null || b == null || c == null) continue;
         final d = (c - b * 2 + a).length;
+        if (_tani && d > _taniEsik) {
+          String f(Vector2 v) =>
+              '(${v.x.toStringAsFixed(1)},${v.y.toStringAsFixed(1)})';
+          // ignore: avoid_print
+          print(
+            'TANI kare $k $ad ${d.toStringAsFixed(2)} $_durum '
+            '${f(a)} ${f(b)} ${f(c)} '
+            'yön ${p.facing} hız ${p.velocity.x.toStringAsFixed(0)},'
+            '${p.velocity.y.toStringAsFixed(0)}',
+          );
+        }
         if (d > olcum.pozSicrama) {
           olcum.enKotuPoz = Olay(k, ad, d, _durum);
         }

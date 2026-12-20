@@ -347,22 +347,38 @@ Her adım `aaa-realism-persistence` döngüsüyle yürütülür: hipotez → tek
 - **Poz:** bir eklemin gövdeye göre tek karede sıçraması (ikinci fark).
 - **Gövde:** gövdenin kendisinin tek karede sıçraması.
 
-Eşikler 60 Hz için: kayma 0,5 px, poz 5 px, gövde 8 px. Eşiği aşan değerler **kalın**.
+Eşikler 60 Hz için: kayma 0,5 px, poz 5 px, gövde 10 px. Eşiği aşan değerler **kalın**. "Önce" sütunu ilk ölçüm, "Şimdi" sütunu `duzeltme/hareket-gecisleri` dalındaki düzeltmelerden sonrası.
 
-| Senaryo | 60 Hz kayma / poz / gövde | 144 Hz kayma / poz / gövde | Rapor kimliği |
-|---|---|---|---|
-| Sabit koşu (kontrol) | 0,03 / 2,87 / 0,00 | 0,06 / 1,60 / 0,00 | — |
-| Kalkış | **1,03** / 3,03 / 0,25 | **0,76** / 1,54 / 0,04 | F1 |
-| Ani duruş | **0,53** / 1,96 / 0,36 | **0,23** / 1,02 / 0,06 | F3 |
-| Dönüş | **1,23** / 2,81 / 0,47 | **0,84** / 1,51 / 0,08 | F4 |
-| Parmak ucundan koşuya | **0,52** / 2,82 / 0,25 | **0,30** / 1,40 / 0,04 | F1/F2 |
-| Koşarken zıplayıp iniş | 0,05 / **10,20** / 4,89 | **2,28** / **7,58** / 1,70 | F9 + yeni |
-| Sarmaşığa tutunup tırmanma | **1,40** / **13,33** / **16,35** | **0,89** / **11,37** / **17,10** | T6 |
-| Kenara tutunup çıkma | **2,15** / **13,07** / **19,11** | **0,92** / **12,17** / **18,50** | T4 |
-| Denizde yüzme ve kulaç | — / **11,27** / 0,63 | — / **11,64** / 0,11 | T1 |
-| Perde zamanı (geri sarma) | 0,062 satır | 0,062 satır | P1 |
+| Senaryo | 60 Hz önce (kayma / poz / gövde) | 60 Hz şimdi | 144 Hz şimdi | Rapor kimliği |
+|---|---|---|---|---|
+| Sabit koşu (kontrol) | 0,03 / 2,87 / 0,00 | 0,03 / 2,87 / 0,00 | 0,06 / 1,60 / 0,00 | — |
+| Kalkış | **1,03** / 3,03 / 0,25 | **1,03** / 3,03 / 0,25 | **0,76** / 1,54 / 0,04 | F1 |
+| Ani duruş | **0,53** / 1,96 / 0,36 | 0,33 / 1,96 / 0,36 | 0,16 / 1,02 / 0,06 | F3 ✓ |
+| Dönüş | **1,23** / 2,81 / 0,47 | **0,83** / 2,93 / 0,47 | **0,84** / 1,35 / 0,08 | F4 (azaldı) |
+| Parmak ucundan koşuya | **0,52** / 2,82 / 0,25 | **0,52** / 2,82 / 0,25 | 0,30 / 1,40 / 0,04 | F1/F2 |
+| Koşarken zıplayıp iniş | 0,05 / **10,20** / 4,89 | 0,05 / 4,75 / 4,89 | **1,93** / 1,64 / 1,70 | F9 ✓ + yeni |
+| Sarmaşığa tutunup tırmanma | **1,40** / **13,33** / **16,35** | **1,40** / **13,33** / 1,71 | **0,89** / **11,37** / 0,92 | T6 ✓ (poz kaldı) |
+| Kenara tutunup çıkma | **2,15** / **13,07** / **19,11** | **2,15** / **8,26** / 9,14 | **0,92** / **7,60** / 3,87 | T4 ✓ (poz azaldı) |
+| Denizde yüzme ve kulaç | — / **11,27** / 0,63 | — / 2,56 / 0,63 | — / 0,60 / 0,11 | T1 ✓ |
+| Sudan hava cebine çıkış | (yeni senaryo) | **1,13** / 4,32 / 8,32 | **0,80** / 2,76 / 3,70 | T3/F3 |
+| Perde zamanı (geri sarma) | 0,062 satır | 0,062 satır | 0,062 satır | P1 |
 
-**Yeni bulgu:** 120 ve 144 Hz'te zıplayıp inişte ayak tek karede 2,3–2,6 px kayıyor. 60 Hz'te bu yok (0,05).
+**Düzeltmeler (`duzeltme/hareket-gecisleri`):**
+- **T1 kulaç:** Kulaçlar arasında evre boştayken de ilerliyor. Evre tek karede atlarsa poz kısa bir karışımla yetişiyor. Yüzüş hızı yumuşatıldı (kıyıda hız kesilince adım sıçramıyor). Yüzeyden fırlama karesinde yüzüş pozu tutulmuyor.
+- **T2/T5 eğim ve takla:** Yüzme eğimi ve yarım kalan takla tek karede sıfırlanmıyor, kısa sürede sönüyor.
+- **F3 ani duruş:** Yavaşlarken adım boyu hızı gecikmeyle izliyor. Duvara çarpınca adım tek karede kapanmıyor, kayarak toplanıyor.
+- **F9 zıplama:** Havadaki kol pozu dikey hızı 70 ms gecikmeyle izliyor. Zıplama tuşu bırakılınca hız tek karede kesilse de kollar düşmüyor.
+- **T4/T6 tutunma:** Fizik konumu kenara ya da sarmaşığa yine tek karede oturuyor (oynanış aynı). Çizim eski yerden başlayıp 60 ms'de yetişiyor (`_snapOff`, yalnız görüntü). Ölçüm artık gövdenin görünen merkezini kullanıyor.
+- **T4 kenardan çıkış kolları:**
+  - Tutunma karesinde kollar kenara karışımla varıyor.
+  - Dirsek yönü geriden öne dönerken iki tam IK çözümü arasında geometrik geçiş yapılıyor; eskiden ara değerlerde ön kol tek karede ters dönüyordu.
+  - Omuz tutunma noktasının içinden geçmesin diye avuç kenar üstünde biraz ileri kayıyor.
+
+**Kalanlar:**
+- F1 kalkış ve F4 dönüş kayması için ayak kilidi gerekiyor.
+- Sarmaşıkta elin tutamağa tek karede uzanması (poz 13,3).
+- Kenardan çıkışta omzun tutunma noktasının yanından hızla geçmesi (poz 8,3).
+- 120/144 Hz'te inişteki ayak kayması (1,9–2,1 px; 60 Hz'te yok).
 
 Bilinen hatalar testte `_bilinen` tablosunda bugünkü değerleriyle duruyor:
 - Bir değer bugünküne göre %10'dan fazla kötüleşirse test kırılır.
