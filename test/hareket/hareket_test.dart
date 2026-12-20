@@ -68,37 +68,28 @@ const _kaymaSiniri = 0.5, _pozSiniri = 5.0, _govdeSiniri = 10.0;
 /// hızında görünür). Kimlikler docs/TEKNIK_DEGERLENDIRME_2026-12-20.md'de.
 const _bilinen = <int, Map<String, Map<String, double>>>{
   60: {
-    // F1: ayak dünyaya çapalı değil, hızlanırken basan ayak kayar.
-    'kalkış': {'kayma': 1.03},
-    // F4: dönüşte tek kare ayna ve geri yürüme.
-    'dönüş': {'kayma': 0.83},
-    // F1/F2: hız değişince adım boyu ve yer/hava ayrımı kayar.
-    'parmak ucundan koşuya': {'kayma': 0.52},
-    // Sarmaşıkta tırmanırken el tutamağa tek karede uzanır.
-    'sarmaşığa tutunup tırmanma': {'kayma': 1.40, 'poz': 13.33},
-    // Kenardan çıkarken omuz tutunma noktasının yanından hızla geçer.
-    'kenara tutunup çıkma': {'kayma': 2.15, 'poz': 8.26},
-    // F3: kıyıda duvara çarpınca ayaklar süzülerek toplanır (ayak kilidi).
-    'sudan hava cebine çıkış': {'kayma': 1.13},
+    // Sarmaşığa geçişin ilk karesinde ayak kayar; tırmanırken diz hızlı
+    // kalkar (120 Hz'te bütçe içinde).
+    'sarmaşığa tutunup tırmanma': {'kayma': 1.40, 'poz': 5.88},
+    // Kenardan çıkarken omuz tutunma noktasının yanından hızla geçer;
+    // çıkıştan sonra ayaklar kenarda toplanırken kayar.
+    'kenara tutunup çıkma': {'kayma': 1.98, 'poz': 8.15},
+    // Kıyıda koşarken tek karede ayak kayar.
+    'sudan hava cebine çıkış': {'kayma': 0.58},
   },
   120: {
-    'kalkış': {'kayma': 0.94},
-    'dönüş': {'kayma': 1.04},
-    'parmak ucundan koşuya': {'kayma': 0.35},
-    // Yüksek kare hızında inişte ayak tek karede kayar (60 Hz'te yok).
-    'koşarken zıplayıp iniş': {'kayma': 2.07},
-    'sarmaşığa tutunup tırmanma': {'kayma': 0.85, 'poz': 11.56},
-    'kenara tutunup çıkma': {'kayma': 1.07, 'poz': 7.71},
-    'sudan hava cebine çıkış': {'kayma': 1.00},
+    // Kalkışın ilk karesinde ayak kilidi henüz devrede değil.
+    'kalkış': {'kayma': 0.55},
+    'sarmaşığa tutunup tırmanma': {'kayma': 0.85},
+    'kenara tutunup çıkma': {'kayma': 1.08, 'poz': 7.69},
+    'sudan hava cebine çıkış': {'kayma': 1.32},
   },
   144: {
-    'kalkış': {'kayma': 0.76},
-    'dönüş': {'kayma': 0.84},
-    'parmak ucundan koşuya': {'kayma': 0.30},
-    'koşarken zıplayıp iniş': {'kayma': 1.93},
-    'sarmaşığa tutunup tırmanma': {'kayma': 0.89, 'poz': 11.37},
-    'kenara tutunup çıkma': {'kayma': 0.92, 'poz': 7.60},
-    'sudan hava cebine çıkış': {'kayma': 0.80},
+    'kalkış': {'kayma': 0.43},
+    'parmak ucundan koşuya': {'kayma': 0.28},
+    'sarmaşığa tutunup tırmanma': {'kayma': 0.61},
+    'kenara tutunup çıkma': {'kayma': 0.92, 'poz': 7.63},
+    'sudan hava cebine çıkış': {'kayma': 1.05},
   },
 };
 
