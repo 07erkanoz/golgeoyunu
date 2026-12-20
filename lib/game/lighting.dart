@@ -13,6 +13,7 @@ import 'mechanics.dart';
 import 'nemrut.dart';
 import 'palette.dart';
 import 'puzzles.dart';
+import 'realism.dart' show realismHere;
 import 'joy.dart';
 import 'kaf_vadi.dart';
 import 'umay.dart';
@@ -69,6 +70,45 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
 
   Rect _view = Rect.zero;
 
+  /// Bu karede karanlığı yaran ışıklar: renk halesi sonra bunlara çizilir.
+  final _lit = <(Offset, double, double, _Tint)>[];
+
+  /// Şu an ışığı çizilen bileşenin rengi (ışık döngüsünde atanır).
+  _Tint _tint = _Tint.none;
+
+  /// [_occluded] kendi taramalarını kaydetmesin diye.
+  bool _inOccluded = false;
+
+  /// Işık bileşenleri için saat (titreme).
+  double _clock = 0;
+
+  @override
+  void update(double dt) {
+    super.update(dt);
+    _clock += dt;
+  }
+
+  /// Alevin titremesi (ortalama ~1): iki katlı değer gürültüsü; her ışık
+  /// yerine göre ayrı evrede.
+  double _flicker(Offset c) {
+    final seed = c.dx * 0.0131 + c.dy * 0.0071;
+    return 0.93 +
+        0.09 * _noise1(_clock * 6.1 + seed * 17) +
+        0.05 * _noise1(_clock * 15.3 + seed * 29 + 4.2);
+  }
+
+  static double _noise1(double x) {
+    final i = x.floorToDouble();
+    final f = x - i;
+    double h(double n) {
+      final v = math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return v - v.floorToDouble();
+    }
+
+    final t = f * f * (3 - 2 * f);
+    return h(i) * (1 - t) + h(i + 1) * t;
+  }
+
   void _light(
     Canvas canvas,
     Offset c,
@@ -79,6 +119,15 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
     if (radius <= 0 || strength <= 0) return;
     // Ekran dışındaki ışıklar hiç çizilmez.
     if (!_view.overlaps(Rect.fromCircle(center: c, radius: radius))) return;
+    if (_tint.flame && shape == null) {
+      // Alev ışığı nefes alır: yarıçap ve güç gürültüyle titrer.
+      final f = _flicker(c);
+      radius *= f;
+      strength *= 0.6 + 0.4 * f;
+    }
+    if (!_inOccluded && _tint != _Tint.none) {
+      _lit.add((c, radius, strength, _tint));
+    }
     _cut.shader = ui.Gradient.radial(
       c,
       radius,
@@ -106,6 +155,16 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
   void _occluded(Canvas canvas, Offset c, double radius, [double s = 1]) {
     if (radius <= 0 || s <= 0) return;
     if (!_view.overlaps(Rect.fromCircle(center: c, radius: radius))) return;
+    if (_tint != _Tint.none) _lit.add((c, radius, s, _tint));
+    _inOccluded = true;
+    try {
+      _occludedCut(canvas, c, radius, s);
+    } finally {
+      _inOccluded = false;
+    }
+  }
+
+  void _occludedCut(Canvas canvas, Offset c, double radius, double s) {
     final shape = _visible(c, radius);
     if (shape == null) {
       // Hiçbir yerde kaya yok: düz daire (daha ucuz).
@@ -198,7 +257,10 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
     );
     _darkZones(canvas, rect);
 
+    _lit.clear();
+    final colored = !realismHere(game);
     for (final c in game.world.children) {
+      _tint = _tintFor(c, colored);
       switch (c) {
         case SeaLight s:
           _light(canvas, s.glowCenter, s.glowRadius, s.glowStrength);
@@ -360,6 +422,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           );
       }
     }
+    _tint = _Tint.none;
     // Ön plandaki sütunlar ve direkler ışığın önünde durur: üstlerine düşen
     // fener ve kandil ışığı geri örtülür, ışık arkalarından geçiyormuş gibi.
     final shade = Paint()
@@ -379,7 +442,65 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
       if (p.shadowGuiding) _light(canvas, p.guideGlow.toOffset(), 80, 0.6);
     }
     canvas.restore();
+    _halos(canvas);
   }
+
+  /// Işığın rengi: karanlığı yaran her ışık üstüne kendi renginde yumuşak bir
+  /// hale bırakır (alev ılık turuncu, fener soğuk, ateşböceği altın).
+  /// Karanlık örtü yalnız siler; renk buradan gelir.
+  void _halos(Canvas canvas) {
+    if (_lit.isEmpty) return;
+    final k = 1 - game.lightning;
+    for (final (c, r, s, t) in _lit) {
+      final a = (t.alpha * s * k).clamp(0.0, 0.5);
+      if (a <= 0.005) continue;
+      final hr = r * 0.7;
+      _halo.shader = ui.Gradient.radial(
+        c,
+        hr,
+        [
+          t.color.withValues(alpha: a),
+          t.color.withValues(alpha: a * 0.35),
+          t.color.withValues(alpha: 0),
+        ],
+        const [0, 0.35, 1],
+      );
+      canvas.drawCircle(c, hr, _halo);
+      if (t.flame) {
+        // Alevin çekirdeği: kaynağın hemen çevresinde sıcak bir parlama.
+        final cr = r * 0.16;
+        _halo.shader = ui.Gradient.radial(c, cr, [
+          const Color(0xFFFFE2B0).withValues(alpha: (a * 1.6).clamp(0, 0.6)),
+          const Color(0xFFFFB060).withValues(alpha: 0),
+        ]);
+        canvas.drawCircle(c, cr, _halo);
+      }
+    }
+  }
+
+  final _halo = Paint()..blendMode = BlendMode.plus;
+
+  /// Bileşenin ışık rengi. [colored] false ise (RealismLayer'ın fener ve
+  /// gözcü renklendirmesi olan sahneler) o ikisi atlanır.
+  static _Tint _tintFor(Component c, bool colored) => switch (c) {
+    Guard() => colored ? _Tint.lantern : _Tint.none,
+    Watcher() => colored ? _Tint.watch : _Tint.none,
+    FireVent() ||
+    CandleTray() ||
+    Chandelier() ||
+    GreatLamp() ||
+    LanternBalloon() ||
+    IronVein() ||
+    Anvil() ||
+    GolgehaneSahne() ||
+    KaragozSahne() ||
+    Gate() => _Tint.flame_,
+    FireflySwarm() ||
+    FireflyLure() ||
+    MemoryShard() ||
+    ExitPortal() => _Tint.firefly,
+    _ => _Tint.none,
+  };
 
   /// Düşük grafik: ara katman olmadan tek geçişte karanlık. Işık yalnızca
   /// oyuncunun çevresinden gelir.
@@ -543,4 +664,18 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
   final _glowLine = Paint()
     ..blendMode = BlendMode.plus
     ..strokeCap = StrokeCap.round;
+}
+
+/// Işığın rengi ve titremesi.
+enum _Tint {
+  none(Color(0x00000000), 0, false),
+  flame_(Color(0xFFFF9A48), 0.16, true),
+  lantern(Color(0xFF9FE3DA), 0.10, false),
+  watch(kWatch, 0.10, false),
+  firefly(Color(0xFFFFD27A), 0.08, false);
+
+  const _Tint(this.color, this.alpha, this.flame);
+  final Color color;
+  final double alpha;
+  final bool flame;
 }
