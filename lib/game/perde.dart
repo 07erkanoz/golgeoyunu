@@ -121,6 +121,16 @@ PerdeScene? interludeScene(int level) => switch (level) {
 /// Tasvirler 780×400'lük sanal bir sahnede çizilir (zemin y=350) ve perdenin
 /// boyuna ölçeklenir. Konumlar satır ilerleyişine ([progress]: 0, 1, 2…
 /// satır başları; aradaki değerler satırın içi) göre hesaplanır.
+class _Rig {
+  double time = -1;
+  Offset feet = Offset.zero;
+  double vx = 0;
+  double tilt = 0;
+  double spin = 0;
+  double dist = 0;
+  double bob = 0;
+}
+
 class PerdePainter {
   PerdePainter._();
 
@@ -672,6 +682,48 @@ class PerdePainter {
   static Paint _holePaint(double a) =>
       Paint()..color = _hole.withValues(alpha: 0.95 * a);
 
+  /// Deneme: yeni perde hareketi (ataletli kukla, derinliğe göre
+  /// bulanıklık). Ayarlardan açılır; varsayılan kapalı.
+  static bool trial = false;
+
+  /// Çubuklu tasvirlerin hareket durumu (tohuma göre).
+  static final _rigs = <double, _Rig>{};
+
+  /// Ataletli kukla: tasvir gidiş yönüne eğilir, durunca bir yay gibi
+  /// salınıp oturur; adım sallantısı katedilen yola bağlıdır, dururken
+  /// yalnız hafif bir soluk. Döner: (dikey kayma, eğilme açısı).
+  static (double, double) _rig(double seed, Offset feet, double time) {
+    final r = _rigs.putIfAbsent(seed, _Rig.new);
+    final dt = time - r.time;
+    if (dt == 0) return (r.bob, r.tilt);
+    if (r.time < 0 || dt < 0 || dt > 0.2) {
+      // Yeni ya da kopuk: hareketsiz başlar (tek kare çizimi belirlenimli).
+      r
+        ..vx = 0
+        ..tilt = 0
+        ..spin = 0
+        ..dist = 0;
+    } else {
+      final dx = feet.dx - r.feet.dx;
+      r.vx += (dx / dt - r.vx) * math.min(1.0, dt * 10);
+      final target = (r.vx * 0.0009).clamp(-0.16, 0.16);
+      // Az sönümlü yay: durunca bir iki kez salınır.
+      r.spin += ((target - r.tilt) * 90 - r.spin * 9) * dt;
+      r.tilt += r.spin * dt;
+      r.dist += dx.abs();
+    }
+    r
+      ..time = time
+      ..feet = feet;
+    final moving = (r.vx.abs() / 60).clamp(0.0, 1.0);
+    final idle = 1 - moving;
+    r.bob =
+        -(math.sin(r.dist * math.pi / 30)).abs() * 2.4 * moving +
+        math.sin(time * 1.7 + seed) * 1.2 * idle;
+    final sway = math.sin(time * 1.1 + seed * 2) * 0.025 * idle;
+    return (r.bob, r.tilt + sway);
+  }
+
   /// Tasvirin tutulduğu çubuk ve hafif sallantısı: [draw] ayak noktasına göre.
   static void _puppet(
     Canvas canvas,
@@ -687,8 +739,14 @@ class PerdePainter {
     if (a <= 0.01) return;
     final ink = _inkPaint(a);
     canvas.save();
-    canvas.translate(feet.dx, feet.dy + math.sin(time * 1.7 + seed) * 1.2);
-    canvas.rotate(math.sin(time * 1.1 + seed * 2) * 0.025);
+    if (trial) {
+      final (bob, tilt) = _rig(seed, feet, time);
+      canvas.translate(feet.dx, feet.dy + bob);
+      canvas.rotate(tilt);
+    } else {
+      canvas.translate(feet.dx, feet.dy + math.sin(time * 1.7 + seed) * 1.2);
+      canvas.rotate(math.sin(time * 1.1 + seed * 2) * 0.025);
+    }
     canvas.scale(flip ? -scale : scale, scale);
     draw(ink, _holePaint(a));
     if (rod) {

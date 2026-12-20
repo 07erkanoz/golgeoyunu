@@ -5,6 +5,7 @@ import '../game/audio.dart';
 import '../game/golge_game.dart';
 import '../game/hints.dart';
 import '../game/palette.dart';
+import '../game/perde.dart' show PerdePainter;
 import '../game/strings.dart';
 import '../display.dart';
 import '../settings.dart';
@@ -178,6 +179,10 @@ class _SettingsPanelState extends State<SettingsPanel> {
         (v) => Settings.lowGraphics = v,
       ),
     ),
+    _switch(S.of('perdeTrial'), Settings.perdeTrial, (v) {
+      Settings.perdeTrial = v;
+      PerdePainter.trial = v;
+    }),
     // Yüksek yenileme hızı: Android'de 90/120 Hz istenir; masaüstünde
     // kapalıyken kareler 60 dolayında sınırlanır (açıkken ekranın hızı).
     if (defaultTargetPlatform == TargetPlatform.android ||

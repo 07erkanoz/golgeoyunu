@@ -645,8 +645,9 @@ abstract final class _Acilis {
     }
 
     // Kandilciler: kandili alan sağdan, ustayı götüren soldan gelir;
-    // ikisi de sola çıkar, sağda Sâye ile kavanoz kalır. Kandile
-    // yaklaştıkça gölgeleri küçülüp koyulaşır.
+    // ikisi de sola çıkar, sağda Sâye ile kavanoz kalır. Önce kandilin
+    // dibindedirler (gölge büyük, soluk, yarı gölgeli); perdeye yaklaştıkça
+    // gölgeleri küçülür, koyulaşır ve netleşir.
     final in1 = ease(span(2.1, 2.42));
     final in2 = ease(span(2.16, 2.46));
     final out1 = ease(span(2.66, 3.0));
@@ -773,6 +774,7 @@ abstract final class _Acilis {
       faceLeft: true,
       a: a1,
       glow: glow,
+      blur: PerdePainter.trial ? 7 * (1 - in1) : 0,
     );
     _guardShadow(
       canvas,
@@ -783,6 +785,7 @@ abstract final class _Acilis {
       faceLeft: u > 2.6,
       a: a2,
       glow: 0.3,
+      blur: PerdePainter.trial ? 7 * (1 - in2) : 0,
     );
 
     // Kandilin ışığı bir iplik gibi Kandilcinin fenerine akar (tasvirlerin
@@ -1909,6 +1912,7 @@ abstract final class _Acilis {
     required bool faceLeft,
     double a = 1,
     double glow = 0.4,
+    double blur = 0,
   }) {
     final dir = faceLeft ? -1.0 : 1.0;
     final phase = (dir * x / s / illustratedGuardStride(0)) % 1.0;
@@ -1930,6 +1934,13 @@ abstract final class _Acilis {
         ]),
     );
     canvas.save();
+    // Kandile yakın (perdeden uzak) gölge yarı gölgeyle bulanık düşer.
+    if (blur > 0.05) {
+      canvas.saveLayer(
+        null,
+        Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+      );
+    }
     canvas.translate(x, y);
     canvas.scale(dir * s, s);
     if (ShadowArt.ready) {
@@ -1950,6 +1961,7 @@ abstract final class _Acilis {
         lampGlass: cold.withValues(alpha: 0.95 * a),
       );
     }
+    if (blur > 0.05) canvas.restore();
     canvas.restore();
     return lantern;
   }
