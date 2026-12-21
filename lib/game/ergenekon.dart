@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 import 'audio.dart';
 import 'game_rng.dart';
 import 'entities.dart';
+import 'flame_art.dart';
 import 'golge_game.dart';
 import 'konya.dart';
 import 'level.dart';
@@ -392,29 +393,20 @@ class IronVein extends Gate {
     for (var i = 0; i < 5; i++) {
       canvas.drawCircle(Offset(cx - 12 + i * 6.0, base - 3), 3.6, coal);
     }
-    final flame = Paint();
     final size = 0.6 + 0.5 * math.max(heat, melt) + 0.4 * _flash;
+    // Ocağın alevleri: kömürlerin arasından yükselen dört dil.
     for (var i = 0; i < 4; i++) {
-      final fx = cx - 9 + i * 6.0;
-      final ht = (14 + 6 * math.sin(_t * (7 + i) + i * 2)) * size;
-      flame.color = Color.lerp(
-        const Color(0xFFFF7A2A),
-        const Color(0xFFFFE0A0),
-        i.isEven ? 0.2 : 0.6,
-      )!.withValues(alpha: 0.9);
-      canvas.drawPath(
-        Path()
-          ..moveTo(fx - 4, base - 3)
-          ..quadraticBezierTo(
-            fx - 4,
-            base - ht * 0.6,
-            fx + math.sin(_t * 9 + i) * 2,
-            base - ht,
-          )
-          ..quadraticBezierTo(fx + 4, base - ht * 0.6, fx + 4, base - 3)
-          ..close(),
-        flame,
+      canvas.save();
+      canvas.translate(cx - 9 + i * 6.0, base - 3);
+      FlameArt.paint(
+        canvas,
+        _t + i * 0.7,
+        (18 + 4 * (i % 2)) * size,
+        9,
+        seed: i * 2.9,
+        sparks: i.isEven ? 1 : 0,
       );
+      canvas.restore();
     }
   }
 }

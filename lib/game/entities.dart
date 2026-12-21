@@ -13,6 +13,7 @@ import 'levels.dart';
 import 'legends.dart';
 import 'level.dart';
 import 'mechanics.dart';
+import 'flame_art.dart';
 import 'palette.dart';
 import 'persist.dart';
 import 'player.dart';
@@ -2017,18 +2018,13 @@ class Gate extends PositionComponent
       if (lit > 0) {
         final f = 0.85 + 0.15 * math.sin(_t * 13 + i * 2) * math.sin(_t * 5.3);
         glowDot(canvas, Offset(o.dx, o.dy - 5), 16, kWarmLight, 0.6 * lit * f);
-        canvas.drawPath(
-          Path()
-            ..moveTo(o.dx - 1.6, o.dy - 2.5)
-            ..quadraticBezierTo(
-              o.dx - 1.2,
-              o.dy - 6,
-              o.dx + math.sin(_t * 7 + i) * 0.6,
-              o.dy - 9 * f,
-            )
-            ..quadraticBezierTo(o.dx + 1.2, o.dy - 6, o.dx + 1.6, o.dy - 2.5)
-            ..close(),
-          Paint()..color = const Color(0xFFFFE0A0).withValues(alpha: lit),
+        FlameArt.candle(
+          canvas,
+          Offset(o.dx, o.dy - 2),
+          _t,
+          8,
+          lit: lit,
+          seed: i * 3.0,
         );
       }
     }

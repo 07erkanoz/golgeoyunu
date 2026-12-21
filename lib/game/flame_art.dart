@@ -23,6 +23,7 @@ class FlameArt {
     double w, {
     double grow = 1,
     double seed = 0,
+    int sparks = 6,
   }) {
     if (grow <= 0) return;
     // Boy hem tutuşmayla hem nefes alır gibi kendi kendine oynar.
@@ -83,7 +84,7 @@ class FlameArt {
 
     // Kıvılcımlar: hızlı yükselir, yana savrulur, söner.
     _fill.shader = null;
-    for (var i = 0; i < 6; i++) {
+    for (var i = 0; i < sparks; i++) {
       final period = 0.9 + (i % 3) * 0.25;
       final q = ((t * 0.8 + i * 0.173 + seed * 0.61) / period) % 1.0;
       final y = -hh * 0.3 - q * hh * 1.1;
@@ -96,7 +97,11 @@ class FlameArt {
         const Color(0xFFFF6A20),
         q,
       )!.withValues(alpha: 0.9 * a);
-      canvas.drawCircle(Offset(x, y), 1.1 * (1 - q * 0.5), _fill);
+      canvas.drawCircle(
+        Offset(x, y),
+        1.1 * math.min(1.0, w / 20) * (1 - q * 0.5),
+        _fill,
+      );
     }
 
     // Çekirdeğin sıcak parlaması (toplamalı, küçük).
@@ -126,6 +131,42 @@ class FlameArt {
     }
   }
 
+  /// Mum ve kandil alevi: küçük, sakin; iki dil (turuncu kabuk, akkor
+  /// çekirdek) ve dipte mavi. Avizede onlarca olabileceği için hafif.
+  /// [lit] 0..1 yanma (sönükken 0).
+  static void candle(
+    Canvas canvas,
+    Offset at,
+    double t,
+    double h, {
+    double lit = 1,
+    double seed = 0,
+  }) {
+    if (lit <= 0) return;
+    final hh = h * lit * (0.92 + 0.08 * _n(t * 4.3 + seed * 5));
+    final w = h * 0.42;
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    _tongue(canvas, t * 0.8, hh, w, seed, 0.6, const [
+      Color(0xFFFF9A38),
+      Color(0xE0FF7A26),
+      Color(0x00D04A18),
+    ], n: 5);
+    _tongue(canvas, t * 0.9, hh * 0.58, w * 0.55, seed + 2.3, 0.3, const [
+      Color(0xFFFFFAE8),
+      Color(0xF8FFE6A0),
+      Color(0x00FFD070),
+    ], n: 4);
+    _fill
+      ..color = const Color(0xFFFFFFFF)
+      ..shader = ui.Gradient.radial(Offset(0, -w * 0.15), w * 0.45, const [
+        Color(0x385A8CFF),
+        Color(0x005A8CFF),
+      ]);
+    canvas.drawCircle(Offset(0, -w * 0.1), w * 0.3, _fill);
+    canvas.restore();
+  }
+
   static void _tongue(
     Canvas canvas,
     double t,
@@ -133,9 +174,9 @@ class FlameArt {
     double w,
     double seed,
     double sway,
-    List<Color> colors,
-  ) {
-    const n = 9;
+    List<Color> colors, {
+    int n = 9,
+  }) {
     final left = <Offset>[];
     final right = <Offset>[];
     for (var i = 0; i <= n; i++) {

@@ -8,6 +8,7 @@ import 'audio.dart';
 import 'golge_game.dart';
 import 'level.dart';
 import 'mechanics.dart';
+import 'flame_art.dart';
 import 'palette.dart';
 import 'player.dart';
 
@@ -439,12 +440,8 @@ class CandleTray extends Deck {
         Rect.fromLTWH(x - 1.5, -7, 3, 7),
         Paint()..color = const Color(0xFFE8DCC4),
       );
-      final f = 1 + 0.25 * math.sin(_flick * 9 + x);
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, -10), width: 3 * f, height: 6 * f),
-        Paint()..color = kWarmLight,
-      );
       glowDot(canvas, Offset(x, -10), 12, kWarmLight, 0.35);
+      FlameArt.candle(canvas, Offset(x, -7), _flick, 9, seed: x + offset);
     }
   }
 }
@@ -464,6 +461,7 @@ class GreatLamp extends PositionComponent with HasGameReference<GolgeGame> {
   static const double halfWidth = 0.1;
   static const double mid = math.pi / 2;
   static const double sweep = 1.15;
+
   /// Konya'nın damları: saklanma yerleri (revaklar) yakın; huzme her
   /// geçişte siler, oyuncu ışığı uzaktayken revaktan revaka koşar.
   static const double period = 7.0;
