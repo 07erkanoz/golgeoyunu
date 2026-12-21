@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/golge_game.dart';
 import '../game/strings.dart';
 import '../settings.dart';
+import 'touch_layout.dart';
 
 /// Telefon ve tablet için ekran üstü kontroller.
 ///
@@ -48,141 +49,69 @@ class _TouchControlsState extends State<TouchControls> {
     return Opacity(opacity: Settings.touchOpacity, child: _buttons(context));
   }
 
-  Widget _buttons(BuildContext context) {
-    final t = widget.controls.touch;
-    final tr = !S.en;
-    // Boyut ayarı bütün düğmeleri ve aralarını büyütür; sol elle oynamada
-    // yönler sağa, eylemler sola geçer.
-    final k = Settings.touchScale;
-    final swap = Settings.leftHanded;
-    Positioned at({
-      required bool start,
-      required double side,
-      required double bottom,
-      required Widget child,
-    }) => start != swap
-        ? Positioned(left: side * k, bottom: bottom * k, child: child)
-        : Positioned(right: side * k, bottom: bottom * k, child: child);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 22, 18),
-        child: Stack(
-          children: [
-            // Yön.
-            at(
-              start: true,
-              side: 0,
-              bottom: 0,
-              child: Row(
-                children: [
-                  _Pad(
-                    icon: Icons.chevron_left_rounded,
-                    size: 84 * k,
-                    onChanged: (v) => t.left = v,
-                  ),
-                  SizedBox(width: 16 * k),
-                  _Pad(
-                    icon: Icons.chevron_right_rounded,
-                    size: 84 * k,
-                    onChanged: (v) => t.right = v,
-                  ),
-                ],
-              ),
-            ),
-            // Yönlerin üstünde: parmak ucu anahtarı.
-            at(
-              start: true,
-              side: 4,
-              bottom: 104,
+  Widget _buttons(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final layout = TouchLayout.of(context, box.biggest);
+      return Stack(
+        children: [
+          for (final b in TouchLayout.buttons)
+            _placed(
+              layout,
+              b,
+              // Yazı daireden geniş olabilir: ortalı kalsın diye pay.
+              extra: 24,
               child: _Pad(
-                icon: Icons.do_not_step,
-                label: tr ? 'parmak ucu' : 'tiptoe',
-                size: 52 * k,
-                active: _sneak,
-                onChanged: (v) {
-                  if (!v) return;
-                  setState(() => t.sneak = !t.sneak);
-                },
+                icon: b.icon,
+                label: b.label,
+                size: layout.diameter(b),
+                active: b == TouchButton.sneak && _sneak,
+                onChanged: (v) => _press(b, v),
               ),
             ),
-            // Eylemler: zıpla, tırman, çömel, ateşböceği.
-            at(
-              start: false,
-              side: 0,
-              bottom: 0,
-              child: SizedBox(
-                width: 210 * k,
-                height: 200 * k,
-                child: Stack(
-                  children: [
-                    at(
-                      start: false,
-                      side: 0,
-                      bottom: 0,
-                      child: _Pad(
-                        icon: Icons.arrow_upward_rounded,
-                        label: tr ? 'zıpla' : 'jump',
-                        size: 96 * k,
-                        onChanged: (v) => t.jump = v,
-                      ),
-                    ),
-                    at(
-                      start: false,
-                      side: 22,
-                      bottom: 118,
-                      child: _Pad(
-                        icon: Icons.keyboard_double_arrow_up_rounded,
-                        label: tr ? 'tırman' : 'climb',
-                        size: 56 * k,
-                        onChanged: (v) => t.up = v,
-                      ),
-                    ),
-                    at(
-                      start: false,
-                      side: 112,
-                      bottom: 8,
-                      child: _Pad(
-                        icon: Icons.keyboard_double_arrow_down_rounded,
-                        label: tr ? 'çömel' : 'crouch',
-                        size: 56 * k,
-                        onChanged: (v) => t.down = v,
-                      ),
-                    ),
-                    at(
-                      start: false,
-                      side: 112,
-                      bottom: 100,
-                      child: _Pad(
-                        icon: Icons.auto_awesome,
-                        label: tr ? 'ateşböceği' : 'firefly',
-                        size: 56 * k,
-                        onChanged: (v) {
-                          if (v) widget.controls.queueLure();
-                        },
-                      ),
-                    ),
-                    at(
-                      start: false,
-                      side: 112,
-                      bottom: 192,
-                      child: _Pad(
-                        icon: Icons.accessibility_new,
-                        label: tr ? 'gölge' : 'shadow',
-                        size: 56 * k,
-                        onChanged: (v) {
-                          if (v) widget.controls.queueShadow();
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+        ],
+      );
+    },
+  );
+
+  void _press(TouchButton b, bool v) {
+    final t = widget.controls.touch;
+    switch (b) {
+      case TouchButton.left:
+        t.left = v;
+      case TouchButton.right:
+        t.right = v;
+      case TouchButton.jump:
+        t.jump = v;
+      case TouchButton.up:
+        t.up = v;
+      case TouchButton.down:
+        t.down = v;
+      case TouchButton.sneak:
+        if (v) setState(() => t.sneak = !t.sneak);
+      case TouchButton.lure:
+        if (v) widget.controls.queueLure();
+      case TouchButton.shadow:
+        if (v) widget.controls.queueShadow();
+    }
   }
+}
+
+/// Düğmeyi [TouchLayout]'un söylediği yere koyar.
+Widget _placed(
+  TouchLayout layout,
+  TouchButton b, {
+  required Widget child,
+  double extra = 0,
+}) {
+  final d = layout.diameter(b);
+  final at = layout.center(b);
+  return Positioned(
+    key: ValueKey(b),
+    left: at.dx - d / 2 - extra,
+    top: at.dy - d / 2,
+    width: d + 2 * extra,
+    child: Center(heightFactor: 1, child: child),
+  );
 }
 
 class _Pad extends StatefulWidget {
@@ -268,7 +197,7 @@ class _PadState extends State<_Pad> {
 /// Düğmesiz kontrol (Limbo'nun mobil sürümü gibi): sol yarıda parmağı
 /// sürükleyerek yürü (yukarı: tırman/kol, aşağı: çömel), sağ yarıya dokunarak
 /// zıpla (basılı tut: yüksek zıplama, kanatla süzülme). Ateşböceği
-/// köşedeki ✨ simgesiyle salınır. Köşelerde yalnızca iki küçük silik simge kalır.
+/// ✨ simgesiyle salınır. Ekranda yalnızca üç küçük silik simge kalır.
 class _GestureControls extends StatefulWidget {
   const _GestureControls({required this.controls, this.hideHelp = false});
 
@@ -357,6 +286,7 @@ class _GestureControlsState extends State<_GestureControls> {
     final alpha = Settings.touchOpacity;
     return LayoutBuilder(
       builder: (context, box) {
+        final layout = TouchLayout.of(context, box.biggest);
         return Stack(
           children: [
             Positioned.fill(
@@ -397,39 +327,25 @@ class _GestureControlsState extends State<_GestureControls> {
                 child: _hint(Icons.touch_app_outlined, S.of('hintJump')),
               ),
             ),
-            // Köşelerdeki iki küçük simge: parmak ucu ve ateşböceği.
-            Positioned(
-              left: 18,
-              top: 62,
-              child: _CornerButton(
-                icon: Icons.do_not_step,
-                active: _sneak,
-                alpha: alpha,
-                onTap: () {
-                  setState(() => _t.sneak = !_t.sneak);
-                },
+            // Küçük simgeler: parmak ucu, ateşböceği, gölge. Telefonda
+            // köşelerde, geniş ekranda başparmağın yanında; oyuncu
+            // ayarlardan taşıyabilir.
+            for (final b in TouchLayout.buttons)
+              _placed(
+                layout,
+                b,
+                child: _CornerButton(
+                  icon: b.icon,
+                  size: layout.diameter(b),
+                  active: b == TouchButton.sneak && _sneak,
+                  alpha: alpha,
+                  onTap: switch (b) {
+                    TouchButton.lure => widget.controls.queueLure,
+                    TouchButton.shadow => widget.controls.queueShadow,
+                    _ => () => setState(() => _t.sneak = !_t.sneak),
+                  },
+                ),
               ),
-            ),
-            Positioned(
-              right: 64,
-              top: 10,
-              child: _CornerButton(
-                icon: Icons.auto_awesome,
-                alpha: alpha,
-                onTap: widget.controls.queueLure,
-              ),
-            ),
-            // Gölge: ateşböceğinin altında (üst sıra ipucu, "i" ve ayar
-            // simgeleriyle dolu; oraya konan düğmeye dokunuş "i"ye gidiyordu).
-            Positioned(
-              right: 64,
-              top: 62,
-              child: _CornerButton(
-                icon: Icons.accessibility_new,
-                alpha: alpha,
-                onTap: widget.controls.queueShadow,
-              ),
-            ),
           ],
         );
       },
@@ -496,12 +412,14 @@ class _CornerButton extends StatelessWidget {
     required this.icon,
     required this.onTap,
     required this.alpha,
+    required this.size,
     this.active = false,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final double alpha;
+  final double size;
   final bool active;
 
   @override
@@ -511,8 +429,8 @@ class _CornerButton extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => onTap(),
       child: Container(
-        width: 44,
-        height: 44,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: active
@@ -526,7 +444,7 @@ class _CornerButton extends StatelessWidget {
         ),
         child: Icon(
           icon,
-          size: 20,
+          size: size * 0.46,
           color: (active ? warm : Colors.white).withValues(alpha: 0.55 * alpha),
         ),
       ),

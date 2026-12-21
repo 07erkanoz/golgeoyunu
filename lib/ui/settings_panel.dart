@@ -9,6 +9,7 @@ import '../game/strings.dart';
 import '../display.dart';
 import '../settings.dart';
 import 'page_frame.dart';
+import 'touch_layout_editor.dart';
 
 /// Ayarlar: Esc ya da dişli simgesiyle açılan, Defter ve Hakkında ile aynı
 /// çerçevede sekmeli bir sayfa (Ses, Görüntü, Oyun, Kontroller, Lisanslar);
@@ -54,6 +55,9 @@ class _SettingsPanelState extends State<SettingsPanel> {
 
   double _k = 1;
 
+  /// Dokunmatik düğmeler yerleştiriliyor: sayfa çekilir, oyun görünür.
+  bool _placing = false;
+
   /// Yazı ölçeği: alçak ekranda (telefon) da okunur kalsın diye küçülmesi
   /// sınırlı (boşluklar _k ile küçülür).
   double get _f => _k < 0.92 ? 0.92 : _k;
@@ -82,6 +86,14 @@ class _SettingsPanelState extends State<SettingsPanel> {
 
   @override
   Widget build(BuildContext context) {
+    if (_placing) {
+      return TouchLayoutEditor(
+        onDone: () {
+          widget.onTouchChanged?.call();
+          setState(() => _placing = false);
+        },
+      );
+    }
     _k = (MediaQuery.sizeOf(context).height / 640).clamp(0.6, 1.0);
     if (!_tabs.contains(_tab)) _tab = _Tab.sound;
     return Material(
@@ -277,15 +289,26 @@ class _SettingsPanelState extends State<SettingsPanel> {
       min: 0.1,
       after: widget.onTouchChanged,
     ),
-    if (!Settings.touchGestures)
-      _slider(
-        S.of('touchScale'),
-        Settings.touchScale,
-        (v) => Settings.touchScale = v,
-        min: 0.75,
-        max: 1.4,
-        after: widget.onTouchChanged,
+    _slider(
+      S.of('touchScale'),
+      Settings.touchScale,
+      (v) => Settings.touchScale = v,
+      min: 0.75,
+      max: 1.4,
+      after: widget.onTouchChanged,
+    ),
+    _row(
+      S.of('touchLayout'),
+      OutlinedButton.icon(
+        onPressed: () => setState(() => _placing = true),
+        icon: const Icon(Icons.open_with_rounded, size: 18),
+        label: Text(S.of('touchLayoutEdit')),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _text,
+          side: const BorderSide(color: Color(0x55E0A15F)),
+        ),
       ),
+    ),
     _switch(S.of('leftHanded'), Settings.leftHanded, (v) {
       Settings.leftHanded = v;
       widget.onTouchChanged?.call();
