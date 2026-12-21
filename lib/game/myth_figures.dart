@@ -369,7 +369,7 @@ class MythFigures {
         final a = along(u) + Offset(tn.dy, -tn.dx) * 4;
         // Kökte aşağı-geri, uçta geriye uzanır.
         final ang = math.pi * (0.62 + 0.42 * s);
-        row = Path.combine(
+        row = _op(
           PathOperation.union,
           row,
           feather(a, ang, l0 + (l1 - l0) * s, w),
@@ -415,7 +415,7 @@ class MythFigures {
       final a = Offset(x, y - 1.5);
       final len = 11.0 + i * 1.2;
       final tip = a + dir * len;
-      tuft = Path.combine(
+      tuft = _op(
         PathOperation.union,
         tuft,
         Path()
@@ -659,7 +659,7 @@ class MythFigures {
       _unions.putIfAbsent(key, () {
         var p = base;
         for (final part in parts()) {
-          p = Path.combine(PathOperation.union, p, part);
+          p = _op(PathOperation.union, p, part);
         }
         return p;
       });
@@ -1005,17 +1005,17 @@ class MythFigures {
 
   /// Süzülen kuşun kanatları omuzlardan ayrı: gövde ortada sabit, kanatlar
   /// omuzların çevresinde döner ([a] > 0: kanatlar yukarı).
-  static final Path _gliderBody = Path.combine(
+  static final Path _gliderBody = _op(
     PathOperation.intersect,
     MythShapes.birdGlide,
     Path()..addRect(const Rect.fromLTRB(-9, -60, 9, 10)),
   );
-  static final Path _gliderLeft = Path.combine(
+  static final Path _gliderLeft = _op(
     PathOperation.intersect,
     MythShapes.birdGlide,
     Path()..addRect(const Rect.fromLTRB(-70, -60, -7, 10)),
   );
-  static final Path _gliderRight = Path.combine(
+  static final Path _gliderRight = _op(
     PathOperation.intersect,
     MythShapes.birdGlide,
     Path()..addRect(const Rect.fromLTRB(7, -60, 70, 10)),
@@ -1037,9 +1037,9 @@ class MythFigures {
   static Path _flapped(double a) {
     final l = _gliderLeft.transform(_turn(a, const Offset(-8, -24)));
     final r = _gliderRight.transform(_turn(-a, const Offset(8, -24)));
-    return Path.combine(
+    return _op(
       PathOperation.union,
-      Path.combine(PathOperation.union, _gliderBody, l),
+      _op(PathOperation.union, _gliderBody, l),
       r,
     );
   }
@@ -1306,6 +1306,23 @@ class MythFigures {
     ..close();
 
   static void ayazAta(Canvas c, double t) {
+    // Tipiye karşı bastonuna dayanmış, rüzgârla ağır ağır yalpalar: ayaklar
+    // ve baston ucu yerde kalır, gövde tepeden eğilir (yatay kayma).
+    final k = 0.035 * math.sin(t * 1.5) + 0.02 * math.sin(t * 3.7 + 1) - 0.015;
+    c.save();
+    c.transform(
+      Float64List.fromList([
+        1, 0, 0, 0, //
+        k, 1, 0, 0,
+        0, 0, 1, 0,
+        0, 0, 0, 1,
+      ]),
+    );
+    _ayazAtaBody(c, t);
+    c.restore();
+  }
+
+  static void _ayazAtaBody(Canvas c, double t) {
     final shape = ayazAtaSilhouette;
     _skyBody(
       c,
@@ -1408,8 +1425,8 @@ class MythFigures {
         Offset(-21.5, -30.5),
       ], true)
       ..addRect(const Rect.fromLTRB(-80, -31, 80, 10));
-    var body = Path.combine(PathOperation.intersect, kamSilhouette, keep);
-    void add(Path q) => body = Path.combine(PathOperation.union, body, q);
+    var body = _op(PathOperation.intersect, kamSilhouette, keep);
+    void add(Path q) => body = _op(PathOperation.union, body, q);
 
     // Sol kol: davulu kasnağının ardından tutar (el davulun arkasında).
     const drum = Offset(-27, -62);
@@ -1539,9 +1556,28 @@ class MythFigures {
       _capsule(hand, tip, 0.8, 0.8),
       Path()..addOval(Rect.fromCircle(center: tip, radius: 2)),
     ]) {
-      arm = Path.combine(PathOperation.union, arm, q);
+      arm = _op(PathOperation.union, arm, q);
     }
     _inkBody(c, arm, t, rim: fire);
+  }
+
+  /// Güvenli yol birleştirme. Path.combine bazı karelerde (çok küçük ya
+  /// da neredeyse çakışan parçalarda) başarısız olup hata fırlatabiliyor;
+  /// o zaman çizim yarıda kalır ve karanlık katmanı çizilmeyen kare
+  /// şimşek gibi parlar. Başarısız olursa birleşim yerine parçalar üst
+  /// üste konur (görünüşte fark yok), kesişim/fark için ilk yol döner.
+  static Path _op(PathOperation op, Path a, Path b) {
+    try {
+      return Path.combine(op, a, b);
+    } catch (_) {
+      if (op == PathOperation.union) {
+        return Path()
+          ..fillType = PathFillType.nonZero
+          ..addPath(a, Offset.zero)
+          ..addPath(b, Offset.zero);
+      }
+      return a;
+    }
   }
 
   /// İki ucu yuvarlak, kalınlığı uçtan uca değişen kol/bacak parçası.
@@ -1558,9 +1594,31 @@ class MythFigures {
       Path()..addOval(Rect.fromCircle(center: a, radius: ra)),
       Path()..addOval(Rect.fromCircle(center: b, radius: rb)),
     ]) {
-      p = Path.combine(PathOperation.union, p, o);
+      p = _op(PathOperation.union, p, o);
     }
     return p;
+  }
+
+  /// İki kemikli kolun dirseği: dirsek gövdeden dışarı ([side] yanına)
+  /// açılır (sarkık kolda dirsek içe kırılmasın).
+  static Offset _elbowOut(
+    Offset sh,
+    Offset hand,
+    double l1,
+    double l2,
+    double side,
+  ) {
+    final d = hand - sh;
+    final len = math.min(d.distance, l1 + l2 - 0.01);
+    final cosA = ((l1 * l1 + len * len - l2 * l2) / (2 * l1 * len)).clamp(
+      -1.0,
+      1.0,
+    );
+    final base = math.atan2(d.dy, d.dx);
+    final a = math.acos(cosA);
+    final e1 = sh + Offset(math.cos(base + a), math.sin(base + a)) * l1;
+    final e2 = sh + Offset(math.cos(base - a), math.sin(base - a)) * l1;
+    return (e1.dx - e2.dx) * side >= 0 ? e1 : e2;
   }
 
   /// İki kemikli kolun dirseği: omuzdan ele, dirsek aşağı düşen yanda.
@@ -1582,33 +1640,175 @@ class MythFigures {
 
   /// Albastı (Al Karısı): uzun, dağınık saçlı, kızıl ışıklı karanlık kadın;
   /// gözleri kor gibi yanar. Demirden korkar.
-  static void albasti(Canvas c, double t) {
-    final shape = albastiSilhouette;
+  /// [reach] verilmezse zamanla artar (Sâye'nin ardında beliren gölge);
+  /// [floating]: süzülen Albastı, belden aşağısı dumana karışır, saçları
+  /// geriye savrulur.
+  static void albasti(
+    Canvas c,
+    double t, {
+    double? reach,
+    bool floating = false,
+  }) {
     const red = Color(0xFFD8302A);
+    // Sâye kıpırdamadan durdukça omzunun üstünden yavaşça öne eğilir,
+    // öndeki elini ışığa uzatır; parmakları ağır ağır kıvrılıp açılır.
+    final u = ((t - 1.2) / 9).clamp(0.0, 1.0);
+    reach ??= u * u * (3 - 2 * u);
+    final breath = math.sin(t * 1.4);
+    final lean = 0.13 * reach + 0.012 * breath;
+    const hip = Offset(0, -50);
+    final m = _turn(lean, hip);
+
+    // Hazır siluetin öndeki kolu çıkarılır; bacaklar yerinde kalır, belden
+    // yukarısı eğilir.
+    final src = _op(
+      PathOperation.difference,
+      albastiSilhouette,
+      Path()..addRect(const Rect.fromLTRB(6.5, -63, 30, -30)),
+    );
+    final legs = _op(
+      PathOperation.intersect,
+      src,
+      Path()..addRect(const Rect.fromLTRB(-60, -54, 60, 10)),
+    );
+    final upper = _op(
+      PathOperation.intersect,
+      src,
+      Path()..addRect(const Rect.fromLTRB(-60, -140, 60, -47)),
+    );
+    // Kol (eğilmemiş koordinatta): sarkık duruştan ileri uzanmışa.
+    final sway = Offset(math.sin(t * 0.9) * 1.2, math.sin(t * 1.3) * 1.0);
+    final hand =
+        Offset.lerp(const Offset(9, -47), const Offset(31, -71), reach)! + sway;
+    const sh = Offset(1, -77);
+    final el = _elbowLow(sh, hand, 16, 15.5);
+    var arm = _capsule(sh, el, 2.8, 2.2);
+    for (final q in [
+      _capsule(el, hand, 2.2, 1.7),
+      Path()..addOval(Rect.fromCircle(center: hand, radius: 2)),
+      ..._claw(
+        hand,
+        math.atan2(hand.dy - el.dy, hand.dx - el.dx),
+        len: 6.5,
+        curl: 0.35 + 0.3 * math.sin(t * 1.7),
+        spread: 0.25 + 0.2 * reach,
+        width: 0.75,
+      ),
+    ]) {
+      arm = _op(PathOperation.union, arm, q);
+    }
+    final shape = _op(
+      PathOperation.union,
+      legs,
+      _op(PathOperation.union, upper, arm).transform(m),
+    );
+
+    c.save();
+    c.translate(hip.dx, hip.dy);
+    c.rotate(lean);
+    c.translate(-hip.dx, -hip.dy);
     // Saç telleri: ağır ağır, suyun içindeymiş gibi dalgalanır.
     final strand = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 1.1
       ..color = const Color(0xFF140A08);
-    for (var i = 0; i < 6; i++) {
-      final a = Offset(-12 - i * 1.6, -92 + i * 6);
-      final w = math.sin(t * 1.1 + i * 0.9) * 3;
-      c.drawPath(
-        Path()
-          ..moveTo(a.dx, a.dy)
-          ..cubicTo(
-            a.dx - 6,
-            a.dy + 4 + w,
-            a.dx - 10,
-            a.dy + 10 - w,
-            a.dx - 13 - i * 0.5,
-            a.dy + 16 + w,
-          ),
-        strand,
-      );
+    if (floating) {
+      // Süzülürken saç geriye savrulur: dipte kalın, uca doğru incelen
+      // tutamlar; ağır ağır dalgalanır.
+      final hair = Paint()..color = const Color(0xFF1A080A);
+      for (var i = 0; i < 6; i++) {
+        final a = Offset(-10 - i * 1.4, -97 + i * 5.0);
+        final len = 30.0 + 6 * math.sin(i * 2.3).abs();
+        final w = math.sin(t * 2.4 + i * 0.9) * 4;
+        final p0 = a;
+        final p1 = a + Offset(-len * 0.35, -4 + w);
+        final p2 = a + Offset(-len * 0.7, 2 - w);
+        final p3 = a + Offset(-len, 3 + i * 1.5 + w * 0.8);
+        Offset at(double u) {
+          final v = 1 - u;
+          return p0 * (v * v * v) +
+              p1 * (3 * v * v * u) +
+              p2 * (3 * v * u * u) +
+              p3 * (u * u * u);
+        }
+
+        final top = <Offset>[], bot = <Offset>[];
+        const n = 10;
+        for (var k = 0; k <= n; k++) {
+          final u = k / n;
+          final q = at(u);
+          final d = at(math.min(1, u + 0.05)) - at(math.max(0, u - 0.05));
+          final nn = Offset(-d.dy, d.dx) / math.max(0.001, d.distance);
+          final half = 2.6 * (1 - u) + 0.25;
+          top.add(q + nn * half);
+          bot.add(q - nn * half);
+        }
+        c.drawPath(Path()..addPolygon([...top, ...bot.reversed], true), hair);
+      }
+    } else {
+      for (var i = 0; i < 6; i++) {
+        final a = Offset(-12 - i * 1.6, -92 + i * 6);
+        final w = math.sin(t * 1.1 + i * 0.9) * 3;
+        c.drawPath(
+          Path()
+            ..moveTo(a.dx, a.dy)
+            ..cubicTo(
+              a.dx - 6,
+              a.dy + 4 + w,
+              a.dx - 10,
+              a.dy + 10 - w,
+              a.dx - 13 - i * 0.5,
+              a.dy + 16 + w,
+            ),
+          strand,
+        );
+      }
     }
-    _inkBody(c, shape, t, rim: red);
+    c.restore();
+    if (floating) {
+      // Belden aşağısı dumana karışır: beden ve duman tutamları tek
+      // katmanda çizilip aşağıya doğru silinir.
+      final layer = const Rect.fromLTRB(-80, -140, 80, 20);
+      c.saveLayer(layer, Paint());
+      _inkBody(c, shape, t, rim: red);
+      final smoke = Paint()..color = const Color(0xFF1A080A);
+      for (var i = 0; i < 6; i++) {
+        final x = -9 + i * 3.4 + math.sin(t * 2.3 + i) * 1.5;
+        final len = 22 + 10 * math.sin(i * 1.9 + 0.4).abs();
+        c.drawPath(
+          Path()
+            // Sivri başlı tutam: üstü bedenin içinde kalır, kesik görünmez.
+            ..moveTo(x, -64)
+            ..quadraticBezierTo(
+              x - 4 + math.sin(t * 3.1 + i) * 3,
+              -48 + len * 0.3,
+              x + math.sin(t * 2.5 + i * 2) * 5 - 8,
+              -46 + len,
+            )
+            ..quadraticBezierTo(x + 3, -48 + len * 0.3, x, -64)
+            ..close(),
+          smoke,
+        );
+      }
+      c.drawRect(
+        layer,
+        Paint()
+          ..blendMode = BlendMode.dstIn
+          ..shader = ui.Gradient.linear(
+            const Offset(0, -56),
+            const Offset(0, -18),
+            const [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
+          ),
+      );
+      c.restore();
+    } else {
+      _inkBody(c, shape, t, rim: red);
+    }
+    c.save();
+    c.translate(hip.dx, hip.dy);
+    c.rotate(lean);
+    c.translate(-hip.dx, -hip.dy);
     final glow = 0.75 + 0.25 * math.sin(t * 2.3);
     c.drawCircle(
       const Offset(0.5, -92),
@@ -1624,6 +1824,33 @@ class MythFigures {
       0.8,
       Paint()..color = const Color(0xFFFFD0B0).withValues(alpha: glow),
     );
+    c.restore();
+  }
+
+  /// Uzun, eklemli parmaklar: [dir] önkolun yönü, [curl] 0 düz · 1 içe
+  /// kıvrık, [spread] parmakların yelpaze açısı.
+  static List<Path> _claw(
+    Offset hand,
+    double dir, {
+    required double len,
+    required double curl,
+    required double spread,
+    required double width,
+    int n = 3,
+  }) {
+    final out = <Path>[];
+    for (var k = 0; k < n; k++) {
+      final f = n == 1 ? 0.0 : k / (n - 1) - 0.5;
+      final a0 = dir + f * spread * 2;
+      final a = hand + Offset(math.cos(a0), math.sin(a0)) * 1.2;
+      final b = a + Offset(math.cos(a0), math.sin(a0)) * len * 0.55;
+      final a1 = a0 + curl * 0.9;
+      final e = b + Offset(math.cos(a1), math.sin(a1)) * len * 0.45;
+      out
+        ..add(_capsule(a, b, width, width * 0.85))
+        ..add(_capsule(b, e, width * 0.85, width * 0.4));
+    }
+    return out;
   }
 
   // ---------------------------------------------------------- Erlik'in katı
@@ -1636,7 +1863,55 @@ class MythFigures {
     // Işığa doğru öne eğilir.
     c.translate(0, -2);
     c.rotate(0.18 * reach);
-    final shape = MythShapes.kam;
+    // Hazır siluetin sarkık kolları çıkarılır; yerlerine ağır ağır salınan,
+    // ışığı görünce ona uzanan eklemli kollar gelir.
+    final keep = Path()
+      ..addRect(const Rect.fromLTRB(-40, -140, 40, -85))
+      ..addPolygon(const [
+        Offset(-13.5, -85.5),
+        Offset(12.5, -85.5),
+        Offset(10, -55),
+        Offset(-12, -55),
+      ], true)
+      ..addRect(const Rect.fromLTRB(-12, -56, 10, 10));
+    var shape = _op(PathOperation.intersect, MythShapes.kam, keep);
+    for (final (sh, side, ph) in [
+      (const Offset(-13, -81), -1.0, 0.0),
+      (const Offset(11.5, -81), 1.0, 1.9),
+    ]) {
+      // Boşta: suda asılı gibi gevşek; uzanınca ikisi de ileri (+x),
+      // göğüs hizasına; uzaktaki kol gövdenin önünden geçer.
+      final idle =
+          Offset(side * 21, -50) +
+          Offset(math.sin(t * 0.9 + ph) * 3, math.sin(t * 1.3 + ph) * 2);
+      final grab =
+          (side > 0 ? const Offset(36, -76) : const Offset(27, -70)) +
+          Offset(math.sin(t * 5 + ph) * 1.5, math.sin(t * 4.2 + ph) * 1.5);
+      final hand = Offset.lerp(idle, grab, reach)!;
+      final el = side > 0 || reach > 0.5
+          ? _elbowLow(sh, hand, 17, 16)
+          : _elbowOut(sh, hand, 17, 16, side);
+      var arm = _capsule(sh, el, 3.6, 2.8);
+      for (final q in [
+        // Omuz başı: gövdeyle kolu yuvarlakça birleştirir.
+        Path()..addOval(
+          Rect.fromCircle(center: sh + Offset(-side, -1), radius: 4.6),
+        ),
+        _capsule(el, hand, 2.8, 2.1),
+        Path()..addOval(Rect.fromCircle(center: hand, radius: 2.5)),
+        ..._claw(
+          hand,
+          math.atan2(hand.dy - el.dy, hand.dx - el.dx),
+          len: 7,
+          curl: 0.3 + 0.35 * (0.5 + 0.5 * math.sin(t * (2 + 4 * reach) + ph)),
+          spread: 0.3 + 0.15 * reach,
+          width: 1,
+        ),
+      ]) {
+        arm = _op(PathOperation.union, arm, q);
+      }
+      shape = _op(PathOperation.union, shape, arm);
+    }
     final b = shape.getBounds();
     // Dış duman hâlesi.
     c.drawPath(
@@ -1653,19 +1928,21 @@ class MythFigures {
     final smoke = Paint();
     for (var i = 0; i < 7; i++) {
       final u = i / 6;
-      final x = -12 + u * 24 + math.sin(t * 2.1 + i) * 2.5;
+      final x = -9 + u * 18 + math.sin(t * 2.1 + i) * 2;
       final len = 26 + 14 * math.sin(i * 1.7 + 0.3).abs();
       smoke.color = const Color(0xFF2A1838).withValues(alpha: 0.9 * alpha);
       c.drawPath(
         Path()
-          ..moveTo(x - 4, -56)
+          // Sivri başlı tutam: üstü bedenin içinde kalır, belde kesik
+          // (etek gibi) bir kenar oluşmaz.
+          ..moveTo(x, -66)
           ..quadraticBezierTo(
-            x + math.sin(t * 3 + i) * 4,
-            -56 + len * 0.5,
+            x - 4 + math.sin(t * 3 + i) * 3,
+            -56 + len * 0.3,
             x + math.sin(t * 2.4 + i * 2) * 5,
             -56 + len,
           )
-          ..quadraticBezierTo(x + 2, -56 + len * 0.5, x + 4, -56)
+          ..quadraticBezierTo(x + 4, -56 + len * 0.3, x, -66)
           ..close(),
         smoke,
       );
@@ -1737,7 +2014,7 @@ class MythFigures {
           ),
         ),
       ]) {
-        out = Path.combine(PathOperation.union, out, p);
+        out = _op(PathOperation.union, out, p);
       }
       return out;
     }
@@ -1817,7 +2094,7 @@ class MythFigures {
     );
     var shape = parts.first;
     for (final p in parts.skip(1)) {
-      shape = Path.combine(PathOperation.union, shape, p);
+      shape = _op(PathOperation.union, shape, p);
     }
     return shape;
   }
@@ -1965,7 +2242,7 @@ class MythFigures {
     );
     _skyBody(
       c,
-      MythShapes.wolfStand,
+      asenaPose(t),
       t,
       top: const Color(0xFFF6F0E2),
       bottom: const Color(0xFFB8A888),
@@ -1974,7 +2251,98 @@ class MythFigures {
       alpha: alpha,
       stars: 20,
     );
-    _eyeGlow(c, const Offset(39, -84), const Color(0xFFFFF0C8), alpha);
+    _eyeGlow(c, _asenaHead(t).$2, const Color(0xFFFFF0C8), alpha);
+  }
+
+  /// Ayakta bekleyen kurdun soluğu, baş çevirişi ve kuyruğu. Hazır siluet
+  /// üç parçaya ayrılır: bacaklar yerinde kalır; gövde soluk aldıkça
+  /// hafifçe kabarır; baş boynun dibinden ağır ağır döner, ara sıra
+  /// kulak kabartır gibi kalkar. Arkasından sarkan gür kuyruk yavaşça
+  /// sallanır.
+  static Path asenaPose(double t) {
+    final src = MythShapes.wolfStand;
+    final breath = math.sin(t * 1.9);
+    // Baş: boyun çizgisinin üstünde kalan parça.
+    final headCut = Path()
+      ..addPolygon(const [
+        Offset(18, -140),
+        Offset(70, -140),
+        Offset(70, -60),
+        Offset(44, -64),
+        Offset(20, -76),
+      ], true);
+    // Baş parçası kesimin biraz altına taşar: dönünce gövdeyle üst üste
+    // biner, birleşim yerinde çizgi kalmaz.
+    final headCutWide = Path()
+      ..addPolygon(const [
+        Offset(14, -140),
+        Offset(70, -140),
+        Offset(70, -54),
+        Offset(44, -58),
+        Offset(16, -70),
+      ], true);
+    final head = _op(PathOperation.intersect, src, headCutWide);
+    final rest = _op(PathOperation.difference, src, headCut);
+    // Gövde (bacak diplerinin üstü) soluğa göre kabarır; bacaklar kalır.
+    final upper = _op(
+      PathOperation.intersect,
+      rest,
+      Path()..addRect(const Rect.fromLTRB(-80, -140, 80, -30)),
+    );
+    final legs = _op(
+      PathOperation.intersect,
+      rest,
+      Path()..addRect(const Rect.fromLTRB(-80, -38, 80, 10)),
+    );
+    final sy = 1 + 0.018 * breath;
+    final lift = Float64List.fromList([
+      1, 0, 0, 0, //
+      0, sy, 0, 0,
+      0, 0, 1, 0,
+      0, -32 * (1 - sy), 0, 1,
+    ]);
+    final (m, _) = _asenaHead(t);
+    var out = _op(PathOperation.union, legs, upper.transform(lift));
+    out = _op(PathOperation.union, out, head.transform(m));
+    // Kuyruk: sağrının altından sarkar, ucu ağır ağır yana savrulur.
+    final sway = 0.16 * math.sin(t * 0.8) + 0.05 * math.sin(t * 2.1);
+    const root = Offset(-44, -66);
+    Offset at(double len, double a) =>
+        root + Offset(math.cos(a), math.sin(a)) * len;
+    final a0 = 1.95 + sway * 0.4, a1 = 1.85 + sway;
+    final mid = at(18, a0);
+    final tip = mid + Offset(math.cos(a1), math.sin(a1)) * 20;
+    for (final q in [_capsule(root, mid, 4.5, 6), _capsule(mid, tip, 6, 2.5)]) {
+      out = _op(PathOperation.union, out, q);
+    }
+    return out;
+  }
+
+  /// Başın dönüşü (boyun dibinin çevresinde) ve dönmüş gözün yeri.
+  static (Float64List, Offset) _asenaHead(double t) {
+    final breath = math.sin(t * 1.9);
+    // Ağır bakış: iki yavaş dalganın toplamı; ara sıra baş kalkar.
+    final look = 0.07 * math.sin(t * 0.37) + 0.04 * math.sin(t * 0.83 + 1);
+    final perk = math.pow(math.max(0, math.sin(t * 0.29 - 0.6)), 12) * 0.09;
+    final a = look - perk;
+    const pivot = Offset(34, -66);
+    final ca = math.cos(a), sa = math.sin(a);
+    final dy = -0.6 * breath;
+    final m = Float64List.fromList([
+      ca, sa, 0, 0, //
+      -sa, ca, 0, 0,
+      0, 0, 1, 0,
+      pivot.dx - ca * pivot.dx + sa * pivot.dy,
+      pivot.dy - sa * pivot.dx - ca * pivot.dy + dy,
+      0,
+      1,
+    ]);
+    const eye = Offset(39, -84);
+    final e = Offset(
+      m[0] * eye.dx + m[4] * eye.dy + m[12],
+      m[1] * eye.dx + m[5] * eye.dy + m[13],
+    );
+    return (m, e);
   }
 
   /// Demirci: örsün başında; sağ eliyle çekici başının üstüne kaldırıp
@@ -2046,7 +2414,7 @@ class MythFigures {
     }
 
     var body = Path();
-    void add(Path q) => body = Path.combine(PathOperation.union, body, q);
+    void add(Path q) => body = _op(PathOperation.union, body, q);
     void limb(Offset a, Offset b, double ra, double rb) {
       final d = b - a;
       final len = d.distance;
