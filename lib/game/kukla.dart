@@ -790,7 +790,51 @@ class SayeKukla {
     if (_lockB.abs() > 1e-4) pose.fB = pose.fB + V(_lockB, 0);
   }
 
+  // Dururken canlılık ve hızlanıp yavaşlarken gövdenin ağırlığı.
+  double _idle = 0, _idleT = 0;
+  double _slowV = 0, _swayA = 0, _swayV = 0;
+
+  /// [from]-[to] arasında yumuşakça açılıp kapanan pencere (0-1).
+  static double _window(double t, double from, double to) =>
+      sm((t - from) / 0.55) * (1 - sm((t - to + 0.55) / 0.55));
+
+  /// Durma süresi ve gövde yayı; yalnız oyuncunun kendi girdisiyle ilerler.
+  void _stepPresence(KuklaInput i, double dt) {
+    final calm =
+        i.forward.abs() < 1 &&
+        !i.crouching &&
+        !i.sneaking &&
+        !i.pushing &&
+        !i.ski &&
+        i.reach < 0.05 &&
+        i.landDip <= 0;
+    _idleT = calm ? _idleT + dt : 0;
+    _idle = _approach(_idle, calm ? 1 : 0, dt, calm ? 0.45 : 0.09);
+    // Yön değişince hız kukla ekseninde işaret değiştirir; gövde aynı
+    // dünyada kaldığı için geciken hız da aynalanır.
+    if (i.forward * _prevForward < 0) _slowV = -_slowV;
+    _slowV = _approach(_slowV, i.forward, dt, 0.13);
+    final free = !i.crouching && !i.pushing && !i.ski && i.iceGlide < 0.01;
+    final target = free
+        ? ((i.forward - _slowV) / 150).clamp(-1.0, 1.0) * 0.17
+        : 0.0;
+    // Az sönümlü yay: durunca geriye yaslanır, hafifçe öne gelip oturur.
+    _swayV += ((target - _swayA) * 190 - _swayV * 15) * dt;
+    _swayA += _swayV * dt;
+  }
+
   _Pose _ground(KuklaInput i, double dt) {
+    final alive = i.naturalMotion && identical(i, _mainIn);
+    if (alive) _stepPresence(i, dt);
+    final idle = alive ? _idle : 0.0;
+    final sway = alive ? _swayA : 0.0;
+    // Ağırlık bir ayaktan öbürüne geçer; aralarda durur.
+    final shift =
+        idle * (math.sin(_idleT * 0.75) * 1.7).clamp(-1.0, 1.0).toDouble();
+    // On bir saniyede bir: önce yukarı çevresine, sonra kavanozuna bakar.
+    final turn = _idleT % 11;
+    final lookUp = idle * _window(turn, 3.2, 5.4);
+    final lookJar = idle * _window(turn, 7.4, 9.8);
     final v = i.forward.abs() * (1 - i.iceGlide);
     // Yavaş giderken de belirgin yürüyüş (perdede ağır yürüyüş): adım
     // kısalır ama saniyede iki adımın altına inmez, kollar yine sallanır.
@@ -876,7 +920,11 @@ class SayeKukla {
     // Gövde dik; yürürken her adımda yumuşak ağırlık aktarımı; çömelince,
     // uzanırken ve iterken doğal öne eğiliş.
     final lean =
-        (0.05 + (i.naturalMotion ? 0.14 : 0.22) * run + 0.016 * two) * e +
+        (0.05 + (i.naturalMotion ? 0.21 : 0.22) * run + 0.016 * two) * e +
+        sway -
+        0.014 * shift +
+        0.03 * lookJar -
+        0.02 * lookUp +
         (i.naturalMotion ? -0.023 : 0.02) +
         (i.naturalMotion ? 0.25 : 0.38) * kk +
         0.22 * _reach +
@@ -890,13 +938,15 @@ class SayeKukla {
         breath +
         kk * _legLen * (i.naturalMotion ? 0.47 : 0.58) +
         (i.naturalMotion ? _push * (0.65 + 0.28 * weight * e) : 0) +
-        dip * 32 * _px;
+        dip * 32 * _px +
+        0.16 * shift.abs();
     // Bacak basan ayağa yetişmeli (yetişmezse ayak kayar, havada kalır):
     // yalnız bacak boyu yetmediğinde kalça gerektiği kadar alçalır; dururken
     // dizler bükülmez.
     final hipX = i.naturalMotion
         ? _hipX +
-              0.57 * (1 - e) -
+              0.57 * (1 - e) +
+              0.55 * shift -
               0.57 * kk -
               5.1 * _push +
               0.56 * weight * e * (1 - run)
@@ -945,7 +995,11 @@ class SayeKukla {
       hip: V(hipX, y),
       lean: lean,
       headA:
-          (-0.04 - 0.045 * headNod - 0.04 * run) * e +
+          (-0.04 - 0.045 * headNod - (i.naturalMotion ? 0.10 : 0.04) * run) *
+              e -
+          0.55 * sway -
+          0.17 * lookUp +
+          0.19 * lookJar +
           math.sin(_time * 1.3) * 0.025 * (1 - e) -
           (i.naturalMotion ? 0.19 : 0.12) * kk +
           0.28 * _reach -
@@ -960,18 +1014,27 @@ class SayeKukla {
           0.81 +
           (0.50 - 0.18 * run) * e +
           (farFwd > 0 ? 0.30 + 0.25 * run : 0.50 + 0.40 * run) * farFwd * e +
-          math.sin(_time * 2.6) * 0.025 * (1 - e),
+          math.sin(_time * 2.6) * 0.025 * (1 - e) +
+          // Aniden dururken boştaki kol öne savrulup dengeler.
+          2.2 * math.min(0.0, sway) +
+          0.05 * shift,
       eb: 0.54 + (0.24 - 0.80 * run) * e - 0.30 * math.max(0, -farFwd) * e,
       sf: hasJar
           ? (i.naturalMotion
-                ? -0.07 + 0.28 * (1 - e) + 0.08 * nearFwd * e
+                ? -0.07 +
+                      0.28 * (1 - e) +
+                      0.08 * nearFwd * e -
+                      0.05 * run * e -
+                      0.10 * lookJar -
+                      0.6 * sway
                 : sfJar)
           : sfEmpty,
       ef: hasJar
           ? (i.naturalMotion
                 ? 0.04 +
                       0.07 * run -
-                      0.34 * (1 - e) +
+                      0.34 * (1 - e) -
+                      0.10 * lookJar +
                       0.045 * math.sin(2 * math.pi * (q - 0.16)) * e
                 : efJar)
           : efEmpty,
@@ -1061,7 +1124,9 @@ class SayeKukla {
     final tuck = i.naturalMotion
         ? sm(1 - (_airVy.abs() / 370).clamp(0.0, 1.0))
         : 1 - (_airVy.abs() / 380).clamp(0.0, 1.0);
-    final fall = sm(((_airVy - 120) / 520).clamp(0.0, 1.0));
+    final fall = i.naturalMotion
+        ? sm(((_airVy - 60) / 360).clamp(0.0, 1.0))
+        : sm(((_airVy - 120) / 520).clamp(0.0, 1.0));
     final fwd = (i.forward.abs() / 160).clamp(0.0, 1.0);
     final fl = math.sin(_time * 7.2) * fall;
     final rest = math.max(0.0, 1 - rise - tuck - fall);
@@ -1070,13 +1135,27 @@ class SayeKukla {
     double mix(double n, double r, double t, double f) =>
         (n * rest + r * rise + t * tuck + f * fall) / sum;
     final hasJar = i.light > 0.02;
-    final reachF = _legLen * mix(0.9, 0.52, 0.44, 0.9 + 0.03 * fl);
-    final reachB = _legLen * mix(0.95, 0.98, 0.5, 0.8 - 0.04 * fl);
+    // Yükselirken beden uzanır (arka bacak ve boştaki kol gergin); düşerken
+    // toplanır: ön bacak yere uzanır, arka diz kırık, boştaki kol önde dengede.
+    final natural = i.naturalMotion;
+    final reachF =
+        _legLen *
+        (natural
+            ? mix(0.9, 0.7, 0.46, 0.84 + 0.03 * fl)
+            : mix(0.9, 0.52, 0.44, 0.9 + 0.03 * fl));
+    final reachB =
+        _legLen *
+        (natural
+            ? mix(0.95, 1.0, 0.52, 0.64 - 0.04 * fl)
+            : mix(0.95, 0.98, 0.5, 0.8 - 0.04 * fl));
     final hipY = -(_sole - _legA.dy) * k - _legLen * 0.95;
     final hxF = _hipX + (_legH.dx - _hip0.dx + _nearLeg.dx) * k;
     final hxB = _hipX + (_legH.dx - _hip0.dx + _backLeg.dx) * k;
     final aF = V(
-      hxF + (mix(6, 24, 24, 12 + 4 * fl) + 8 * fwd * (rise + tuck)) * _px,
+      hxF +
+          (mix(6, 24, 24, (natural ? 30 : 12) + 4 * fl) +
+                  8 * fwd * (rise + tuck)) *
+              _px,
       hipY + reachF,
     );
     final aB = V(
@@ -1085,13 +1164,22 @@ class SayeKukla {
     );
     final pose = _Pose(
       hip: V(_hipX, hipY),
-      lean: mix(0.03, -0.04, 0.12, -0.03 + 0.03 * fl) + 0.1 * fwd,
-      headA: mix(0, -0.14, 0.04, 0.12),
+      lean:
+          mix(
+            0.03,
+            natural ? -0.08 : -0.04,
+            0.12,
+            (natural ? 0.10 : -0.03) + 0.03 * fl,
+          ) +
+          0.1 * fwd,
+      headA: natural ? mix(0, -0.20, 0.04, 0.10) : mix(0, -0.14, 0.04, 0.12),
       fF: aF,
       pF: mix(0, 0.2, -0.15, 0.45),
       fB: aB,
-      pB: mix(0, 0.5, 0.35, 0.55),
-      sb: mix(0.9, i.naturalMotion ? -1.18 : -1.9, 0.25, -1.0 + 0.15 * fl),
+      pB: mix(0, natural ? 0.62 : 0.5, 0.35, 0.55),
+      sb: natural
+          ? mix(0.9, -1.05, 0.25, -0.45 + 0.12 * fl)
+          : mix(0.9, -1.9, 0.25, -1.0 + 0.15 * fl),
       eb: mix(0.5, 0.15, -0.7, 0.3),
       sf: hasJar
           ? (i.naturalMotion
@@ -1780,7 +1868,7 @@ class SayeKukla {
         (i.mode == KuklaMode.ground || i.surfaceBreath);
     final quiet = i.surfaceBreath ? 1 - sm(i.forward.abs() / 110) : 1 - _amp;
     final breath = breathing
-        ? (0.024 + 0.024 * _breathEffort) *
+        ? (0.024 + 0.010 * _idle + 0.024 * _breathEffort) *
               math.sin(_breathPhase) *
               quiet *
               (1 - 0.7 * _crouch)

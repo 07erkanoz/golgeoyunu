@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui';
 import 'dart:ui' as ui;
 
@@ -13,6 +12,7 @@ import 'myth_figures.dart';
 import 'nemrut.dart';
 import 'puzzles.dart';
 import 'strings.dart';
+import 'su_iyesi.dart';
 
 /// Mevcut bölümlere serpiştirilen kısa, bir kezlik görünüşler
 /// (docs/MITOLOJI.md §4). Hiçbiri oynanışı zorlaştırmaz; ilk görülünce
@@ -298,12 +298,12 @@ class Apparition extends PositionComponent with HasGameReference<GolgeGame> {
   }
 }
 
-/// Su İyesi: haznenin ortasında sudan beline kadar yükselen, ak giysili,
-/// mavimsi ışık saçan bir kadın (Hakas, Altay ve Tatar anlatılarındaki
-/// gibi). Başında kanat biçimli boynuzlar, omuzlarından dalga kıvrımları
-/// iner; belden aşağısı suyun içinde seçilen bir balık kuyruğudur. Çevresinde
-/// ışıldayan mavi balıklar yüzer. Bir kolunu açar, öbürüyle vanayı gösterir;
-/// balıklardan biri vanaya yüzer, vana ışır; sonra yeniden suya çekilir.
+/// Su İyesi: haznenin ortasında sudan beline kadar yükselen anaç bir kadın
+/// (Hakas, Altay ve Tatar anlatılarındaki gibi). Başında kanat biçimli
+/// boynuzlar, omuzlarında şal ve uzun örgüler; belden aşağısı suyun içinde
+/// seçilen bir balık kuyruğudur (bkz. [SuIyesi]). Çevresinde ışıldayan mavi
+/// balıklar yüzer. Bir eli göğsünde, öbürüyle vanayı gösterir; balıklardan
+/// biri vanaya yüzer, vana ışır; sonra yeniden suya çekilir.
 class WaterFace extends Component with HasGameReference<GolgeGame> {
   WaterFace(this.basin) : super(priority: 27);
 
@@ -356,367 +356,52 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
     return best;
   }
 
-  // ------------------------------------------------------------ biçim
-  // Beden koordinatları: bel su yüzünde (0, 0), yukarı -y. Gösteren kol +x
-  // yanındadır (vana soldaysa bütün beden aynalanır).
-
-  /// Kalınlığı değişen şerit: orta çizgi ve her noktadaki yarı genişlik.
-  static Path _tube(List<Offset> pts, List<double> w) {
-    final left = <Offset>[];
-    final right = <Offset>[];
-    for (var j = 0; j < pts.length; j++) {
-      final dd = pts[math.min(j + 1, pts.length - 1)] - pts[math.max(j - 1, 0)];
-      final n = Offset(-dd.dy, dd.dx) / (dd.distance + 1e-6);
-      left.add(pts[j] + n * w[j]);
-      right.add(pts[j] - n * w[j]);
-    }
-    final path = Path()..moveTo(left.first.dx, left.first.dy);
-    for (final q in left.skip(1)) {
-      path.lineTo(q.dx, q.dy);
-    }
-    for (final q in right.reversed) {
-      path.lineTo(q.dx, q.dy);
-    }
-    return path..close();
+  static double _ss(double a, double b, double v) {
+    final u = ((v - a) / (b - a)).clamp(0.0, 1.0);
+    return u * u * (3 - 2 * u);
   }
 
-  /// Gövde: bel, göğüs, omuzlar, boyun.
-  static final Path _torso = Path()
-    ..moveTo(-6.5, 1)
-    ..cubicTo(-7.5, -6, -6.8, -12, -7.6, -18)
-    ..cubicTo(-8.6, -23, -10.5, -26, -11, -29)
-    ..cubicTo(-11, -31.5, -8, -32.5, -4, -33)
-    ..lineTo(-2.3, -34)
-    ..lineTo(-2.3, -38)
-    ..lineTo(2.3, -38)
-    ..lineTo(2.3, -34)
-    ..lineTo(4, -33)
-    ..cubicTo(8, -32.5, 11, -31.5, 11, -29)
-    ..cubicTo(10.5, -26, 8.6, -23, 7.6, -18)
-    ..cubicTo(6.8, -12, 7.5, -6, 6.5, 1)
-    ..close();
+  /// Parmağın vanaya uzandığı an: ışıklı balık o an elden ayrılır.
+  static const double _pointed = 3.3;
 
-  static final Path _head = Path()
-    ..addOval(
-      Rect.fromCenter(center: const Offset(0, -43), width: 9.5, height: 11.5),
+  /// O anki duruş. Sudan çıkınca gözlerini açıp Sâye'ye bakar; başını
+  /// vanaya çevirir, kolu başının ardından kalkar; "orası" der gibi iki kez
+  /// uzatır, arada dönüp Sâye'ye gülümser. Çekilirken önce kolunu indirir.
+  SuIyesiPose _pose(Offset target, double flip) {
+    const end = rise + stay;
+    final p = game.player;
+    final toPlayer = p == null
+        ? 0.0
+        : ((p.center.x - _at.dx) * flip / 90).clamp(-1.0, 1.0);
+    // 0: Sâye'ye, 1: vanaya bakıyor.
+    final look =
+        _ss(2.0, 2.55, _t) -
+        _ss(4.5, 5.0, _t) +
+        _ss(6.0, 6.5, _t) -
+        _ss(7.7, 8.2, _t);
+    final lift = _ss(2.3, _pointed, _t) * (1 - _ss(end - 0.2, end + 0.7, _t));
+    double bump(double at) {
+      final u = (_t - at) / 0.55;
+      return u <= 0 || u >= 1 ? 0 : math.sin(u * math.pi);
+    }
+
+    // Göz kırpma: kısa, aralıkları eşit değil.
+    var eyes = _ss(1.2, 1.8, _t) * (1 - _ss(end + 0.3, end + 1, _t));
+    for (final b in const [2.05, 4.6, 7.0, 8.3]) {
+      final u = (_t - b).abs() / 0.09;
+      if (u < 1) eyes *= u;
+    }
+    return SuIyesiPose(
+      t: _t,
+      lift: lift,
+      target: target,
+      gaze: toPlayer + (1 - toPlayer) * look,
+      headTilt:
+          -0.11 + 0.18 * look + 0.02 * math.sin(_t * 0.9) - 0.03 * toPlayer,
+      eyes: eyes,
+      breath: math.sin(_t * 1.8),
+      jab: bump(3.5) + bump(4.05) + bump(6.6),
     );
-
-  /// Ak giysi: kalp yakalı, belden göğse; gövdeyle kesişen kısım.
-  static final Path _dress = Path.combine(
-    PathOperation.intersect,
-    _torso,
-    Path()
-      ..moveTo(-12, -22)
-      ..quadraticBezierTo(-4, -24, 0, -19.5)
-      ..quadraticBezierTo(4, -24, 12, -22)
-      ..lineTo(12, 2)
-      ..lineTo(-12, 2)
-      ..close(),
-  );
-
-  /// Balık kuyruğu: belden suyun içine iner, gösteren kolun karşı yanına
-  /// kıvrılır; ucunda çatal yüzgeç.
-  static const _tailLine = [
-    Offset(0, 0),
-    Offset(-0.5, 8),
-    Offset(-1.5, 16),
-    Offset(-3.5, 23),
-    Offset(-7, 28),
-    Offset(-11.5, 29.5),
-    Offset(-14.5, 27),
-  ];
-  static final Path _tail = Path.combine(
-    PathOperation.union,
-    _tube(_tailLine, const [6.6, 8, 6.8, 5, 3.6, 2.6, 1.8]),
-    Path()
-      ..moveTo(-14, 27)
-      ..quadraticBezierTo(-16, 19, -21, 15)
-      ..quadraticBezierTo(-20, 22, -21.5, 25)
-      ..quadraticBezierTo(-23.5, 25, -27, 22.5)
-      ..quadraticBezierTo(-22, 29, -15.5, 30)
-      ..close(),
-  );
-
-  /// x'i aynalayan dönüşüm.
-  static final _mirror = Float64List.fromList(const [
-    -1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    0,
-    0,
-    1,
-  ]);
-
-  /// Kanat biçimli boynuzlar (sağ; sol aynası).
-  static final Path _wing = Path()
-    ..moveTo(2, -48)
-    ..cubicTo(5, -50, 8, -54, 9, -60)
-    ..cubicTo(9.5, -64, 13, -67.5, 17.5, -66.5)
-    ..lineTo(15, -63.8)
-    ..lineTo(17, -62)
-    ..lineTo(13.8, -59.6)
-    ..lineTo(15.4, -57.4)
-    ..lineTo(12.2, -55)
-    ..lineTo(13, -52.8)
-    ..lineTo(8.5, -50.6)
-    ..lineTo(5, -47)
-    ..close();
-  static final Path _wings = Path.combine(
-    PathOperation.union,
-    _wing,
-    _wing.transform(_mirror),
-  );
-
-  /// Omuz eklemi (gösteren yan; öbür kol aynasıdır).
-  static const _sh = Offset(9.2, -29.5);
-  static const double _upper = 15;
-  static const double _fore = 13;
-
-  /// Son çizilen gösteren kolun parmak ucu (beden koordinatları).
-  Offset _tip = _sh;
-
-  /// İki kemikli kol: omuzdan [target] yönüne uzanır, dirsek aşağı bükülür.
-  /// [lift] 0: yanda sarkık, 1: hedefe uzanır. [point] işaret parmağıyla
-  /// gösterir; değilse avuç açıktır.
-  Path _arm(Offset target, double lift, double sway, {required bool point}) {
-    const rest = math.pi / 2 - 0.22;
-    final want = math.atan2(target.dy - _sh.dy, target.dx - _sh.dx);
-    final ang = rest + (want - rest) * lift + sway;
-    final reach = (_upper + _fore) * 0.92;
-    final t = _sh + Offset(math.cos(ang), math.sin(ang)) * reach;
-    final dist = (t - _sh).distance;
-    final cosA =
-        ((_upper * _upper + dist * dist - _fore * _fore) / (2 * _upper * dist))
-            .clamp(-1.0, 1.0);
-    final ua = ang + math.acos(cosA);
-    final e = _sh + Offset(math.cos(ua), math.sin(ua)) * _upper;
-    final dir = (t - e) / (t - e).distance;
-    final pts = <Offset>[];
-    final widths = <double>[];
-    for (var i = 0; i <= 6; i++) {
-      final u = i / 6;
-      pts.add(Offset.lerp(_sh, e, u)!);
-      widths.add(3.3 - 1.2 * u + 0.4 * math.sin(u * math.pi));
-    }
-    for (var i = 1; i <= 6; i++) {
-      final u = i / 6;
-      pts.add(Offset.lerp(e, t, u)!);
-      widths.add(2.15 - 0.75 * u + 0.35 * math.sin(u * math.pi));
-    }
-    var path = Path.combine(
-      PathOperation.union,
-      _tube(pts, widths),
-      Path()..addOval(Rect.fromCircle(center: _sh, radius: 3.1)),
-    );
-    final nrm = Offset(-dir.dy, dir.dx);
-    final palm = t + dir * 2.2;
-    Path finger(Offset from, Offset d, double len, double w) {
-      final tip = from + d * len;
-      final n = Offset(-d.dy, d.dx);
-      return Path()
-        ..moveTo(from.dx + n.dx * w, from.dy + n.dy * w)
-        ..lineTo(tip.dx + n.dx * w * 0.7, tip.dy + n.dy * w * 0.7)
-        ..quadraticBezierTo(
-          tip.dx + d.dx * w,
-          tip.dy + d.dy * w,
-          tip.dx - n.dx * w * 0.7,
-          tip.dy - n.dy * w * 0.7,
-        )
-        ..lineTo(from.dx - n.dx * w, from.dy - n.dy * w)
-        ..close();
-    }
-
-    final parts = <Path>[
-      Path()..addOval(Rect.fromCenter(center: palm, width: 5.0, height: 4.0)),
-      if (point) ...[
-        // Kıvrık parmaklar, uzanan işaret parmağı, başparmak.
-        Path()..addOval(
-          Rect.fromCenter(
-            center: palm + dir * 2.0 + nrm * 0.8,
-            width: 3.0,
-            height: 2.6,
-          ),
-        ),
-        finger(palm + dir * 1.8 - nrm * 0.8, dir, 4.6, 0.56),
-        finger(palm - nrm * 1.5, (dir * 0.6 - nrm) / 1.17, 2.1, 0.5),
-      ] else ...[
-        // Açık avuç: bitişik parmaklar ve açılan başparmak.
-        finger(palm + dir * 1.6, dir, 3.4, 1.3),
-        finger(palm - nrm * 1.4, (dir * 0.5 - nrm) / 1.12, 2.4, 0.5),
-      ],
-    ];
-    for (final part in parts) {
-      path = Path.combine(PathOperation.union, path, part);
-    }
-    if (point) _tip = palm + dir * 1.8 - nrm * 0.8 + dir * 4.6;
-    return path;
-  }
-
-  /// Bedeni (beden koordinatlarında) çizer; [a] saydamlık.
-  void _figure(Canvas c, double a, Path arm, Path open) {
-    final glow = Paint()
-      ..color = const Color(0xFF9EE8F0).withValues(alpha: 0.5 * a)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-    final openM = open.transform(_mirror);
-    for (final p in [_tail, _torso, _head, _wings, arm, openM]) {
-      c.drawPath(p, glow);
-    }
-    // Kuyruk: mavi-yeşil pullar.
-    c.drawPath(
-      _tail,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, 0),
-          const Offset(-14, 30),
-          [
-            const Color(0xFF7FD6DE).withValues(alpha: 0.95 * a),
-            const Color(0xFF2E8FA8).withValues(alpha: 0.95 * a),
-          ],
-        ),
-    );
-    final scale = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.45
-      ..color = const Color(0xFFD8FBFF).withValues(alpha: 0.55 * a);
-    for (var j = 1; j < _tailLine.length - 2; j++) {
-      final p = _tailLine[j];
-      for (var k = -1; k <= 1; k++) {
-        final q = p + Offset(k * 2.6 + (j.isEven ? 1.3 : 0), 0);
-        c.drawArc(
-          Rect.fromCircle(center: q, radius: 1.3),
-          0,
-          math.pi,
-          false,
-          scale,
-        );
-      }
-    }
-    // Arkada toplanmış saç.
-    c.drawOval(
-      Rect.fromCenter(center: const Offset(0, -45), width: 12, height: 11),
-      Paint()..color = const Color(0xFF3E8C98).withValues(alpha: 0.95 * a),
-    );
-    final skin = Paint()
-      ..shader = ui.Gradient.linear(const Offset(0, -50), const Offset(0, 0), [
-        const Color(0xFFF2FFFD).withValues(alpha: 0.97 * a),
-        const Color(0xFFBFEFF0).withValues(alpha: 0.95 * a),
-      ]);
-    // Omuzlardan inen dalga kıvrımları (kolların arkasında).
-    final curl = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.75
-      ..color = const Color(0xFFAEEFF4).withValues(alpha: 0.85 * a);
-    for (final side in const [-1.0, 1.0]) {
-      for (var i = 0; i < 7; i++) {
-        final u = i / 6;
-        final p0 = Offset(side * 8.5, -49);
-        final p1 = Offset(side * 21, -45);
-        final p2 = Offset(side * 17, -17);
-        final q = Offset.lerp(
-          Offset.lerp(p0, p1, u)!,
-          Offset.lerp(p1, p2, u)!,
-          u,
-        )!;
-        final r = 2.0 - u * 0.7;
-        c.drawCircle(q, r, curl);
-        c.drawArc(
-          Rect.fromCircle(
-            center: q + Offset(side * r * 0.25, 0),
-            radius: r * 0.45,
-          ),
-          0,
-          math.pi * 1.4,
-          false,
-          curl,
-        );
-      }
-    }
-    c.drawPath(_torso, skin);
-    c.drawPath(_head, skin);
-    c.drawPath(
-      _dress,
-      Paint()..color = const Color(0xFFFFFFFF).withValues(alpha: 0.9 * a),
-    );
-    // Belde pullu kuşak.
-    final belt = Paint()
-      ..color = const Color(0xFF4FB0C0).withValues(alpha: 0.95 * a);
-    for (var bx = -6.0; bx <= 6.01; bx += 2.4) {
-      c.drawCircle(Offset(bx, -1.2), 1.3, belt);
-    }
-    // Boynuzlar: gök mavisi, içleri ak tüylü.
-    c.drawPath(
-      _wings,
-      Paint()..color = const Color(0xFF7CCDEB).withValues(alpha: 0.97 * a),
-    );
-    final feather = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5
-      ..color = const Color(0xFFF2FFFF).withValues(alpha: 0.8 * a);
-    for (final side in const [-1.0, 1.0]) {
-      for (final (double x0, double y0, double x1, double y1) in const [
-        (9.6, -61.5, 14.6, -63.6),
-        (9.4, -58, 13.6, -59.4),
-        (8.4, -54.4, 12.0, -55.2),
-        (6.0, -50.6, 8.6, -50.8),
-      ]) {
-        c.drawLine(Offset(side * x0, y0), Offset(side * x1, y1), feather);
-      }
-    }
-    // Saç: başı saran, iki yanda omuza inen.
-    c.drawPath(
-      Path()
-        ..moveTo(-4.9, -42)
-        ..cubicTo(-6, -48, -3, -50, 0, -50)
-        ..cubicTo(3, -50, 6, -48, 4.9, -42)
-        ..cubicTo(5.6, -39, 6.6, -36, 6.2, -33.5)
-        ..lineTo(4.2, -34.5)
-        ..cubicTo(4.4, -38, 3.6, -44, 0, -46)
-        ..cubicTo(-3.6, -44, -4.4, -38, -4.2, -34.5)
-        ..lineTo(-6.2, -33.5)
-        ..cubicTo(-6.6, -36, -5.6, -39, -4.9, -42)
-        ..close(),
-      Paint()..color = const Color(0xFF3E8C98).withValues(alpha: 0.95 * a),
-    );
-    // Yüz: kapalı, dingin gözler; alında küçük bir nişan.
-    final eye = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.45
-      ..color = const Color(0xFF4E8088).withValues(alpha: 0.8 * a);
-    for (final side in const [-1.0, 1.0]) {
-      c.drawArc(
-        Rect.fromCenter(
-          center: Offset(side * 2.1, -43.6),
-          width: 2.4,
-          height: 1.4,
-        ),
-        0,
-        math.pi,
-        false,
-        eye,
-      );
-    }
-    c.drawPath(
-      Path()
-        ..moveTo(0, -48.6)
-        ..lineTo(0.8, -47.6)
-        ..lineTo(0, -46.6)
-        ..lineTo(-0.8, -47.6)
-        ..close(),
-      Paint()..color = const Color(0xFF3A9ED0).withValues(alpha: a),
-    );
-    // Kollar: açık avuçlu kol aynada, gösteren kol önde.
-    c.drawPath(openM, skin);
-    c.drawPath(arm, skin);
   }
 
   /// Işıldayan mavi balık; [ang] yüzdüğü yön.
@@ -790,9 +475,7 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
     final v = _valve;
     final flip = v != null && v.position.x < x ? -1.0 : 1.0;
     final theta = _lean * 0.08;
-    // Kollar sudan çıkarken ağır ağır kalkar; sonra hafifçe salınır.
-    final lift = ((_t - rise * 0.6) / 1.2).clamp(0.0, 1.0);
-    var target = _sh + const Offset(30, -14);
+    var target = SuIyesi.shoulder + const Offset(30, -14);
     if (v != null) {
       var d = Offset(v.position.x, v.position.y - 8) - Offset(x, originY);
       d =
@@ -803,20 +486,19 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
           sc;
       target = Offset(d.dx * flip, d.dy);
     }
-    final arm = _arm(target, lift, math.sin(_t * 1.4) * 0.05, point: true);
-    final open = _arm(
-      _sh + const Offset(28, 12),
-      lift,
-      math.sin(_t * 1.1 + 1) * 0.06,
-      point: false,
-    );
+    final pose = _pose(target, flip);
+    var tip = SuIyesi.shoulder;
     void body(Rect clip, double a) {
       canvas.save();
       canvas.clipRect(clip);
+      // Saydamlık tek katmanda: üst üste binen kumaş ve saç birbirinin
+      // içinden görünmez.
+      canvas.saveLayer(clip, Paint()..color = Color.fromRGBO(0, 0, 0, a));
       canvas.translate(x, originY);
       canvas.rotate(theta);
       canvas.scale(sc * flip, sc);
-      _figure(canvas, a, arm, open);
+      tip = SuIyesi.paint(canvas, pose, 1);
+      canvas.restore();
       canvas.restore();
     }
 
@@ -867,9 +549,9 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
     // Gösteren elin ucundan bir balık vanaya yüzer, çevresinde döner; vana
     // ışır.
     if (v == null) return;
-    final go = ((_t - 2.2) / 2.6).clamp(0.0, 1.0);
-    if (_t < 2.2) return;
-    final tl = Offset(_tip.dx * sc * flip, _tip.dy * sc);
+    final go = ((_t - _pointed) / 2.4).clamp(0.0, 1.0);
+    if (_t < _pointed) return;
+    final tl = Offset(tip.dx * sc * flip, tip.dy * sc);
     final from = Offset(
       x + tl.dx * math.cos(theta) - tl.dy * math.sin(theta),
       originY + tl.dx * math.sin(theta) + tl.dy * math.cos(theta),
