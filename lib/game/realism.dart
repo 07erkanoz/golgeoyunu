@@ -233,13 +233,41 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
           ],
           const [0, 0.48, 1],
         );
-      final colWide = edge(0.42, 11);
-      final colNarrow = edge(0.82, 3.2);
+      // Sütunun ışığa bakan kenarı: ışık kaynağın hizasında toplanır,
+      // yukarı ve aşağı söner; çizgi sütunun içinde kalır. Işık sütunun
+      // önünden geçerken kenar sönüp öbür kenar yanar (tek karede atlamaz).
+      final reach = radius * 0.72;
       for (final col in _columns) {
         if (!col.overlaps(area)) continue;
-        final x = at.dx < col.center.dx ? col.left + 2 : col.right - 2;
-        canvas.drawLine(Offset(x, col.top), Offset(x, col.bottom), colWide);
-        canvas.drawLine(Offset(x, col.top), Offset(x, col.bottom), colNarrow);
+        final side = ((at.dx - col.center.dx) / (col.width / 2 + 14)).clamp(
+          -1.0,
+          1.0,
+        );
+        final lit = side.abs();
+        if (lit < 0.02) continue;
+        final inward = side < 0 ? 1 : -1;
+        final face = side < 0 ? col.left : col.right;
+        for (final (a, width) in const [(0.30, 9.0), (0.62, 2.4)]) {
+          final x = face + inward * width / 2;
+          canvas.drawLine(
+            Offset(x, math.max(col.top, at.dy - reach)),
+            Offset(x, math.min(col.bottom, at.dy + reach)),
+            Paint()
+              ..blendMode = BlendMode.plus
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = width
+              ..shader = ui.Gradient.radial(
+                at,
+                reach,
+                [
+                  color.withValues(alpha: 0.42 * a * lit),
+                  color.withValues(alpha: 0.13 * a * lit),
+                  color.withValues(alpha: 0),
+                ],
+                const [0, 0.42, 1],
+              ),
+          );
+        }
       }
       // Zeminin kenarında yalnız geniş ve soluk bir yalama: dar parlak
       // çizgi uzun adalarda zemine çekilmiş bir ışık şeridi gibi duruyordu.

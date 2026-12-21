@@ -268,15 +268,19 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
         case Guard g when _view.overlaps(g.drawnArea):
           final lantern = g.lanternWorld;
           _light(canvas, lantern.toOffset(), 90, 0.9);
-          // Fenerin konisi de karanlığı yarar.
           // Fenerin konisi de karanlığı yarar: kayada kesilir (fener duvarın
           // ardını aydınlatmaz), ucu düz değil, uzaklıkla söner; kenarı
           // yumuşak.
-          final range = g.coneRange;
+          final range = g.beamRange;
+          final lit = g.beamLevel;
           _cut.shader = ui.Gradient.radial(
             lantern.toOffset(),
             range * 1.12,
-            const [Color(0xB0000000), Color(0x60000000), Color(0x00000000)],
+            [
+              Color.fromRGBO(0, 0, 0, 0.69 * lit),
+              Color.fromRGBO(0, 0, 0, 0.376 * lit),
+              const Color(0x00000000),
+            ],
             const [0, 0.45, 1],
           );
           SoftEdge.paths(canvas, g.litBeams, _cut, antiAlias: false);
@@ -601,8 +605,8 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
       switch (c) {
         case Guard g when !g.falling:
           final l = g.lanternWorld.toOffset();
-          final range = g.coneRange;
-          final f = g.facing.toDouble();
+          final range = g.beamRange;
+          final f = g.beamFacing.toDouble();
           glow(l, 70, cold, 0.22);
           beam(
             Path()
@@ -614,7 +618,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
             l,
             l.translate(f * range, 0),
             cold,
-            0.16,
+            0.16 * g.beamLevel,
           );
         case Watcher w when w.dazzled <= 0:
           final o = w.lamp.toOffset();
