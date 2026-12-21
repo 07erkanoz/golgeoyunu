@@ -10,6 +10,37 @@ import 'game/levels.dart';
 import 'game/palette.dart';
 import 'game/strings.dart';
 
+/// Oyuncunun yerleştirdiği bir dokunmatik düğme: merkezinin en yakın iki
+/// kenara uzaklığı (ekran boyu değişse de parmağın yanında kalır).
+class TouchPlace {
+  const TouchPlace({
+    required this.fromRight,
+    required this.x,
+    required this.fromBottom,
+    required this.y,
+  });
+
+  final bool fromRight;
+  final double x;
+  final bool fromBottom;
+  final double y;
+
+  List<Object> toJson() => [fromRight, x, fromBottom, y];
+
+  static TouchPlace? fromJson(Object? j) {
+    if (j case [final bool r, final num x, final bool b, final num y]
+        when x.isFinite && y.isFinite) {
+      return TouchPlace(
+        fromRight: r,
+        x: x.toDouble(),
+        fromBottom: b,
+        y: y.toDouble(),
+      );
+    }
+    return null;
+  }
+}
+
 /// Oyuncu ayarları: ses seviyeleri, dil ve tam ekran. Cihazda saklanır.
 class Settings {
   Settings._();
@@ -101,6 +132,11 @@ class Settings {
   /// Dokunmatik düğmelerin boyutu (0.75 – 1.4).
   static double touchScale = 1.0;
 
+  /// Oyuncunun sürükleyip yerleştirdiği düğmeler (ekran türü ve kontrol
+  /// moduna göre ayrı; anahtarlar için bkz. TouchLayout). Olmayan düğme
+  /// varsayılan yerindedir.
+  static final touchPlaces = <String, TouchPlace>{};
+
   /// Sol elle oynama: yürüme sağda, zıplama ve eylemler solda.
   static bool leftHanded = false;
 
@@ -184,6 +220,20 @@ class Settings {
           _read(() => p.getBool('hint_intro_seen')) ?? hintIntroSeen;
       skipSeenPerde =
           _read(() => p.getBool('skip_seen_perde')) ?? skipSeenPerde;
+      touchPlaces
+        ..clear()
+        ..addAll(
+          _read(() {
+                final raw = p.getString('touch_places');
+                if (raw == null) return null;
+                return {
+                  for (final e
+                      in (jsonDecode(raw) as Map<String, dynamic>).entries)
+                    e.key: ?TouchPlace.fromJson(e.value),
+                };
+              }) ??
+              const {},
+        );
       seenPerde
         ..clear()
         ..addAll(_read(() => p.getStringList('seen_perde')) ?? const []);
@@ -269,6 +319,12 @@ class Settings {
       await p.setBool('high_refresh', highRefresh);
       await p.setDouble('touch_scale', touchScale);
       await p.setDouble('touch_opacity', touchOpacity);
+      await p.setString(
+        'touch_places',
+        jsonEncode({
+          for (final e in touchPlaces.entries) e.key: e.value.toJson(),
+        }),
+      );
       await p.setDouble('brightness', brightness);
       await p.setDouble('text_scale', textScale);
       await p.setString('lang', S.en ? 'en' : 'tr');
