@@ -478,7 +478,7 @@ class Anvil extends PositionComponent with HasGameReference<GolgeGame> {
     // Vuruşta örsten kıvılcım ve ışık halkası (ritim gözle de görülsün).
     if (_hit > 0) {
       canvas.drawCircle(
-        Offset(facing * 31 * drawScale, -22 * drawScale),
+        Offset(facing * 36 * drawScale, -44 * drawScale),
         14 + 40 * (1 - _hit),
         Paint()
           ..style = PaintingStyle.stroke

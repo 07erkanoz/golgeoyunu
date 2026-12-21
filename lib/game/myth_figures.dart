@@ -1891,55 +1891,282 @@ class MythFigures {
     _eyeGlow(c, const Offset(39, -84), const Color(0xFFFFF0C8), alpha);
   }
 
-  /// Demirci: örsün başında, elinde çekiç; ocağın ateşiyle kenarı yanar.
+  /// Demirci: örsün başında; sağ eliyle çekici başının üstüne kaldırıp
+  /// örse indirir, sol elindeki maşayla kızgın demiri tutar. Ocağın
+  /// ateşiyle kenarı yanar. Vuruş [t]·0.9'un tam sayıya döndüğü anda
+  /// (örsün ritmi, bkz. Anvil.beat).
   static void demirci(Canvas c, double t) {
-    final strike = math.pow((t * 0.9) % 1, 3).toDouble();
     const fire = Color(0xFFFF8A3A);
-    _inkBody(c, MythShapes.kam, t, rim: fire);
-    // Örs.
+    final p = (t * 0.9) % 1.0;
+    double ease(double x) => x * x * (3 - 2 * x);
+    double seg(double a, double b) => ((p - a) / (b - a)).clamp(0.0, 1.0);
+
+    // Kolun açısı (omuzdan ele), omuz-el uzaklığı, çekiç sapının açısı ve
+    // gövdenin öne eğilişi: vuruş (0), geri sekme, yavaş kaldırış, tepede
+    // bekleyiş, hızlanarak iniş.
+    const thI = 1.2, thR = -1.95, rI = 28.0, rR = 26.0;
+    const phI = 0.3, phR = -2.7;
+    double th, r, ph, lean;
+    if (p < 0.12) {
+      final k = math.sin(seg(0, 0.12) * math.pi / 2);
+      th = thI - 0.3 * k;
+      r = rI - 2 * k;
+      ph = phI - 0.45 * k;
+      lean = 0.12 - 0.03 * k;
+    } else if (p < 0.72) {
+      final k = ease(seg(0.12, 0.72));
+      th = thI - 0.3 + (thR - thI + 0.3) * k;
+      // Kaldırırken dirsek bükülür: çekiç gövdeye yakın yükselir (kol
+      // öne uzanıp bir şeyi gösteriyormuş gibi durmaz).
+      r = rI - 2 + (rR - rI + 2) * k - 11 * math.sin(k * math.pi);
+      ph = phI - 0.45 + (phR - phI + 0.45) * k;
+      lean = 0.09 + (-0.06 - 0.09) * k;
+    } else if (p < 0.8) {
+      final k = ease(seg(0.72, 0.8));
+      th = thR - 0.08 * k;
+      r = rR;
+      ph = phR - 0.1 * k;
+      lean = -0.06 - 0.01 * k;
+    } else {
+      final k = seg(0.8, 1.0);
+      th = thR - 0.08 + (thI - thR + 0.08) * k * k;
+      r = rR + (rI - rR) * k;
+      // Bilek en sonda kırılır: sap kolun ardından yetişir.
+      ph = phR - 0.1 + (phI - phR + 0.1) * k * k * k;
+      lean = -0.07 + 0.19 * k * k;
+    }
+    // Vuruşta dizler hafifçe çöker.
+    final drop = p < 0.12 ? 2.0 * (1 - seg(0, 0.12)) : 0.0;
+
+    const hip = Offset(0, -46);
+    final cl = math.cos(lean), sl = math.sin(lean);
+    Offset rot(Offset q) {
+      final d = q - hip;
+      return hip +
+          Offset(d.dx * cl - d.dy * sl, d.dx * sl + d.dy * cl) +
+          Offset(0, drop);
+    }
+
+    Offset polar(double a, double len) =>
+        Offset(math.cos(a), math.sin(a)) * len;
+    Offset elbow(Offset sh, Offset hand, double l1, double l2) {
+      final d = hand - sh;
+      final len = math.min(d.distance, l1 + l2 - 0.01);
+      final cosA = ((l1 * l1 + len * len - l2 * l2) / (2 * l1 * len)).clamp(
+        -1.0,
+        1.0,
+      );
+      return sh + polar(math.atan2(d.dy, d.dx) + math.acos(cosA), l1);
+    }
+
+    var body = Path();
+    void add(Path q) => body = Path.combine(PathOperation.union, body, q);
+    void limb(Offset a, Offset b, double ra, double rb) {
+      final d = b - a;
+      final len = d.distance;
+      if (len < 0.01) return;
+      final n = Offset(-d.dy, d.dx) / len;
+      // Her parça ayrı birleştirilir (tek yolda çakışan alt yollar ters
+      // yönlüyse içte çizgi kalıyordu).
+      add(
+        Path()
+          ..addPolygon([a + n * ra, b + n * rb, b - n * rb, a - n * ra], true),
+      );
+      add(Path()..addOval(Rect.fromCircle(center: a, radius: ra)));
+      add(Path()..addOval(Rect.fromCircle(center: b, radius: rb)));
+    }
+
+    // Kas: iki eklem arasında, bir yana kabaran oval (pazı, baldır).
+    void bulge(Offset a, Offset b, double at, double side, double rad) {
+      final d = b - a;
+      final len = d.distance;
+      if (len < 0.01) return;
+      final n = Offset(-d.dy, d.dx) / len;
+      final m = Offset.lerp(a, b, at)! + n * side;
+      add(
+        Path()..addOval(
+          Rect.fromCenter(center: m, width: rad * 2, height: rad * 2),
+        ),
+      );
+    }
+
+    // Çizme: bilekten öne uzanan burun, düz taban.
+    void boot(double x) => add(
+      Path()..addPolygon([
+        Offset(x - 3.5, -8),
+        Offset(x + 3, -8),
+        Offset(x + 4, -3.5),
+        Offset(x + 9.5, -2.5),
+        Offset(x + 10, 0),
+        Offset(x - 4.5, 0),
+      ], true),
+    );
+
+    // Bacaklar: geniş duruş (arka ayak geride), dizler hafif kırık.
+    final kneeB = Offset(-7, -23 + drop * 0.5);
+    final kneeF = Offset(10, -24 + drop);
+    final hipB = Offset(-3, -45 + drop), hipF = Offset(5, -45 + drop);
+    const ankleB = Offset(-11, -6), ankleF = Offset(12, -6);
+    limb(hipB, kneeB, 6.6, 4.2);
+    limb(kneeB, ankleB, 4.2, 2.6);
+    bulge(kneeB, ankleB, 0.3, -1.6, 4.1);
+    limb(hipF, kneeF, 6.6, 4.2);
+    limb(kneeF, ankleF, 4.2, 2.6);
+    bulge(kneeF, ankleF, 0.3, 1.6, 4.1);
+    boot(-12);
+    boot(11);
+    // Gövde: eğimli omuzlar, geniş göğüs, kalın bel, hafif çıkık karın.
+    add(
+      Path()..addPolygon([
+        for (final q in const [
+          Offset(-10, -43),
+          Offset(-10, -50),
+          Offset(-11, -57),
+          Offset(-13, -66),
+          Offset(-13, -75),
+          Offset(-9, -80),
+          Offset(-2, -83),
+          Offset(5, -83),
+          Offset(11, -79),
+          Offset(14, -72),
+          Offset(12, -64),
+          Offset(13, -57),
+          Offset(11, -49),
+          Offset(9, -43),
+        ])
+          rot(q),
+      ], true),
+    );
+    // Deri önlük: göğüsten dizlere, altı hafif açılır.
+    add(
+      Path()..addPolygon([
+        for (final q in const [
+          Offset(4, -70),
+          Offset(13, -66),
+          Offset(14, -50),
+          Offset(17, -27),
+          Offset(1, -26),
+          Offset(-2, -45),
+        ])
+          rot(q),
+      ], true),
+    );
+    // Boyun, baş (küçük, profilde), burun, sakal ve arkada bağlı saç.
+    limb(rot(const Offset(1, -82)), rot(const Offset(3, -87)), 4.2, 3.8);
+    final headC = rot(const Offset(4, -92));
+    add(
+      Path()
+        ..addOval(Rect.fromCenter(center: headC, width: 11.5, height: 13.5)),
+    );
+    add(
+      Path()..addPolygon([
+        rot(const Offset(8.5, -95)),
+        rot(const Offset(11.8, -90.5)),
+        rot(const Offset(9, -89)),
+      ], true),
+    );
+    add(
+      Path()..addPolygon([
+        rot(const Offset(1, -89)),
+        rot(const Offset(10.5, -88)),
+        rot(const Offset(10, -82)),
+        rot(const Offset(6, -78.5)),
+        rot(const Offset(1.5, -81)),
+      ], true),
+    );
+    add(
+      Path()..addOval(
+        Rect.fromCircle(center: rot(const Offset(-2.5, -94)), radius: 3),
+      ),
+    );
+
+    // Arka kol: maşayla demiri örsün üstünde tutar.
+    final shB = rot(const Offset(-5, -78));
+    const handB = Offset(23, -49);
+    final elB = elbow(shB, handB, 15, 15);
+    limb(shB, elB, 4.8, 3.4);
+    bulge(shB, elB, 0.45, -1.2, 4);
+    limb(elB, handB, 3.6, 2.4);
+    add(Path()..addOval(Rect.fromCircle(center: handB, radius: 2.8)));
+    limb(handB, const Offset(32, -43.5), 0.9, 0.7);
+    limb(handB + const Offset(0, 1.5), const Offset(32, -42.5), 0.9, 0.7);
+
+    // Ön kol (omuz kası, pazı, kalın ön kol, yumruk) ve çekiç.
+    final sh = rot(const Offset(8, -77));
+    add(Path()..addOval(Rect.fromCircle(center: sh, radius: 5.4)));
+    final hand = sh + polar(th, r);
+    final el = elbow(sh, hand, 16, 15);
+    limb(sh, el, 5, 3.4);
+    bulge(sh, el, 0.45, 1.3, 4.2);
+    limb(el, hand, 3.8, 2.5);
+    bulge(el, hand, 0.25, 0.6, 3.6);
+    add(Path()..addOval(Rect.fromCircle(center: hand, radius: 3.2)));
+    final tip = hand + polar(ph, 18);
+    limb(hand, tip, 1.1, 1.1);
+    final along = polar(ph, 1), across = polar(ph + math.pi / 2, 1);
+    add(
+      Path()..addPolygon([
+        tip + along * 3 + across * 5,
+        tip + along * 3 - across * 4,
+        tip - along * 3 - across * 4,
+        tip - along * 3 + across * 5,
+      ], true),
+    );
+
+    _inkBody(c, body, t, rim: fire);
+
+    // Örs, kütüğün üstünde (bel hizasında).
     final ink = Paint()..color = const Color(0xFF140C08);
+    c.drawRect(const Rect.fromLTRB(29, -26, 45, 0), ink);
     c.drawPath(
       Path()
-        ..moveTo(18, -22)
-        ..lineTo(46, -22)
-        ..lineTo(42, -16)
-        ..lineTo(36, -14)
-        ..lineTo(36, 0)
-        ..lineTo(26, 0)
-        ..lineTo(26, -14)
-        ..lineTo(20, -16)
+        ..moveTo(24, -42)
+        ..lineTo(52, -42)
+        ..quadraticBezierTo(58, -41, 62, -38)
+        ..lineTo(50, -37)
+        ..lineTo(46, -34)
+        ..lineTo(44, -26)
+        ..lineTo(30, -26)
+        ..lineTo(28, -34)
+        ..lineTo(24, -36)
         ..close(),
       ink,
     );
-    // Örsün üstünde kızgın demir.
-    c.drawRect(
-      const Rect.fromLTWH(26, -25, 14, 3),
-      Paint()..color = const Color(0xFFFFB050),
-    );
-    // Çekiç: sağ elden kalkıp iner.
-    const hand = Offset(25, -46);
-    final ang = -2.3 + strike * 1.6;
-    final head = hand + Offset(math.cos(ang), math.sin(ang)) * 18;
     c.drawLine(
-      hand,
-      head,
+      const Offset(24, -41.6),
+      const Offset(52, -41.6),
       Paint()
-        ..color = const Color(0xFF140C08)
-        ..strokeWidth = 1.6,
+        ..color = fire.withValues(alpha: 0.5)
+        ..strokeWidth = 0.6,
     );
-    c.drawRect(Rect.fromCenter(center: head, width: 7, height: 5), ink);
-    if (strike > 0.9) {
-      final spark = Paint()..color = const Color(0xFFFFE0A0);
-      for (var i = 0; i < 6; i++) {
-        final a = -math.pi / 2 + (i - 2.5) * 0.4;
+    // Kızgın demir: vuruşta parlar.
+    final heat = p < 0.15 ? 1 - p / 0.15 : 0.0;
+    c.drawRect(
+      const Rect.fromLTWH(30, -45, 12, 3),
+      Paint()
+        ..color = Color.lerp(
+          const Color(0xFFFF9A40),
+          const Color(0xFFFFF0C0),
+          heat,
+        )!,
+    );
+    // Vuruşun kıvılcımları: örsten yelpaze gibi saçılır, düşer.
+    if (p < 0.3) {
+      final k = p / 0.3;
+      final spark = Paint()
+        ..color = const Color(0xFFFFE0A0).withValues(alpha: 1 - k);
+      for (var i = 0; i < 9; i++) {
+        final a = -math.pi / 2 + (i - 4) * 0.32;
+        final v = 26 + (i * 7 % 5) * 6.0;
         c.drawCircle(
-          const Offset(33, -26) + Offset(math.cos(a), math.sin(a)) * 8,
+          const Offset(36, -46) +
+              Offset(math.cos(a) * v * k, math.sin(a) * v * k + 30 * k * k),
           0.9,
           spark,
         );
       }
     }
-    _eyeGlow(c, const Offset(-0.8, -94), fire, 0.5);
+    _eyeGlow(c, rot(const Offset(7, -93)), fire, 0.28);
   }
 
   /// Ülgen'in ışığı: biçimi olmayan, kendini anlatan bir aydınlık; dönen
