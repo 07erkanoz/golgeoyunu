@@ -70,9 +70,13 @@ abstract final class _Acilis {
 
   /// 6. sahnede sudaki bölümün (dalış, yüzüş, çıkış) setin üstündeki
   /// olayları ne kadar geciktirdiği (sn).
-  static const _diveTime = 0.52;
-  static const _swimTime = 69 / 24;
-  static const _reachTime = 0.68;
+  static const _diveTime = 0.7;
+
+  /// Suyun altında görünmeden sete gidiş: yalnız kabarcıkları görünür.
+  static const _swimTime = 1.6;
+
+  /// Setin dibinde yüzeye çıkış.
+  static const _reachTime = 0.55;
   static const _hangTime = 0.25;
   static const _climbTime = 34 / 24;
 
@@ -1493,7 +1497,8 @@ abstract final class _Acilis {
     final jarHit =
         t0 + jarDelay + math.sqrt(2 * (_water - 4 - top - 20) / gravity);
     const tree = Offset(624, _water - 8);
-    // Sudaki bölüm: suyun altı, yüzüş (üç kulaç), kenara uzanış, çıkış.
+    // Sudaki bölüm: batış, suyun altında görünmeden sete gidiş (yalnız
+    // kabarcıklar), setin dibinde yüzeye çıkış, tutunup çıkış.
     final sw0 = hit + _diveTime;
     final sw1 = sw0 + _swimTime;
     final gripAt = sw1 + _reachTime;
@@ -1529,12 +1534,10 @@ abstract final class _Acilis {
     final hangFeet = corner + const Offset(-9, 65);
     final fallEnd = Offset(fallX + tHit * 22, _water + 4);
     final (_, _, fallLean) = YerebatanPerdeArt.sample('fall', 1);
-    const swimY = _water + 30.0;
-    final swimFrom = Offset(fallEnd.dx + 16, swimY);
-    // Yatay pozda ayak noktasından ileride kalan başa da yer bırak.
-    final swimTo = Offset(_ledge.left - 92, swimY);
     var swimSpeed = 0.0;
     var ledgeReach = 0.0;
+    // Suyun altındaki yarının görünürlüğü (batarken silinir).
+    var underFade = 1.0;
     if (w < hit) {
       // Düşüş: kollar yukarıda, atkı ve örgüler savrulur, yavaşça döner.
       final tf = math.max(0.0, w - t0);
@@ -1549,41 +1552,29 @@ abstract final class _Acilis {
       frame = 'dur';
       hidden = w < t0;
     } else if (w < sw0) {
-      // Suya dalış ve yüzeye çıkış: suya girerken üst yarısı kesilmez (clip=3),
-      // derine dalıp yay çizerek yüzeye çıkar ve kabarcıklar yükselir.
+      // Batış: suya girer, derine çöker; suyun altında giderek silinir.
       final k = ease(spw(hit, sw0));
-      feet =
-          Offset.lerp(fallEnd, swimFrom, k)! +
-          Offset(0, 28 * math.sin(k * math.pi));
-      rot = fallLean + (1.10 - fallLean) * k;
-      mode = KuklaMode.swim;
-      stroke = 0;
-      swimSpeed = 90 * k;
+      feet = Offset.lerp(fallEnd, fallEnd + const Offset(14, 70), k)!;
+      rot = fallLean + 0.35 * k;
+      mode = KuklaMode.air;
       frame = 'dur';
       clip = 3;
+      underFade = 1 - k;
     } else if (w < sw1) {
-      // Kulaç, ayak vuruşu ve kısa süzülüş aynı evreyi paylaşır.
-      final k = spw(sw0, sw1);
-      final (travel, depth, tilt) = YerebatanPerdeArt.sample('swim', k);
-      feet = Offset.lerp(swimFrom, swimTo, travel)! + Offset(0, depth * 4);
-      rot = 1.10 + tilt;
-      mode = KuklaMode.swim;
-      stroke = 3 * k;
-      swimSpeed = 90;
-      frame = 'dur';
-      clip = 3;
+      // Suyun altında görünmez: yalnız kabarcıkları sete doğru ilerler.
+      feet = hangFeet;
+      hidden = true;
     } else if (w < gripAt) {
+      // Setin dibinde yüzeye çıkar, elleri kenarı bulur.
       final k = ease(spw(sw1, gripAt));
-      final approach = ease((k - 0.16) / 0.84);
-      feet = Offset.lerp(swimTo, hangFeet, approach)!;
-      rot = 1.10 * (1 - ease(k / 0.88));
+      feet = Offset.lerp(hangFeet + const Offset(-4, 52), hangFeet, k)!;
       mode = KuklaMode.swim;
       grip = corner - feet;
-      ledgeReach = ease((k - 0.28) / 0.72);
+      ledgeReach = ease((k - 0.2) / 0.8);
       stroke = 0;
-      swimSpeed = 90 * (1 - k);
       frame = 'dur';
       clip = 3;
+      underFade = 0.4 + 0.6 * k;
     } else if (w < g1) {
       // Eller kenarı bulur, Sâye çekilmeden önce ağırlığını onlara verir.
       feet = hangFeet;
@@ -1662,8 +1653,11 @@ abstract final class _Acilis {
       // Düşerken Sâye'nin çevresinde: onu karanlıkta seçtiren ışık.
       final trail =
           feet + Offset(math.cos(ph * 2) * 26, -34 + math.sin(ph * 2) * 22);
+      // Ateşböcekleri suyun üstünde kabarcıkların peşinden sete gider.
+      final searchX =
+          fallX + 30 + (_ledge.left - 70 - fallX - 30) * ease(spw(sw0, sw1));
       final search = Offset(
-        fallX + 30 + math.cos(ph) * (40 + i * 8),
+        searchX + math.cos(ph) * (40 + i * 8),
         _water - 36 + math.sin(ph * 1.4) * 18,
       );
       final near =
@@ -1758,6 +1752,42 @@ abstract final class _Acilis {
       frame = 'yuru${(time * 16).floor() % TasvirImages.walkFrames}';
     }
 
+    // Suyun altındaki yol: kabarcıklar düşülen yerden setin dibine ilerler,
+    // yüzeyde küçük halkalar bırakır; çıkışta su sıçrar.
+    if (w >= sw0 - 0.2 && w < gripAt) {
+      final k = ease(spw(sw0 - 0.2, sw1));
+      final bx = fallEnd.dx + 18 + (corner.dx - 20 - fallEnd.dx - 18) * k;
+      final fade = spw(sw0 - 0.2, sw0) * (1 - spw(sw1, gripAt));
+      final bubble = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFFFFE6B0).withValues(alpha: 0.85 * fade);
+      for (var i = 0; i < 5; i++) {
+        final q = (w * 1.6 + i * 0.2) % 1.0;
+        canvas.drawCircle(
+          Offset(
+            bx - i * 7 + math.sin(i * 2.3 + w * 4) * 3,
+            _water + 30 - q * 28,
+          ),
+          1.3 + i * 0.3,
+          bubble,
+        );
+      }
+      // Yüzeye varan kabarcıkların halkası.
+      final ring = (w * 1.6) % 1.0;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(bx - 4, _water + 2),
+          width: 6 + ring * 22,
+          height: 2 + ring * 4,
+        ),
+        bubble
+          ..color = const Color(0xFFFFE6B0)
+              .withValues(alpha: 0.4 * fade * (1 - ring)),
+      );
+    }
+    _splash(canvas, Offset(corner.dx - 12, _water + 2), w - sw1, 0.7);
+
     if (hidden) return;
     if (!ownJar) {
       frame = frame.startsWith('yuru')
@@ -1767,7 +1797,7 @@ abstract final class _Acilis {
     if (s >= 6.3) faceLeft = false;
     if (clip == 3) {
       // Yüzeyde yüzer veya suya dalar: suyun üstü tam, altı soluk.
-      final underAlpha = w < sw0 ? 0.58 : 0.38;
+      final underAlpha = (w < sw0 ? 0.58 : 0.38) * underFade;
       canvas.save();
       if (w < sw1) {
         canvas.clipRect(Rect.fromLTRB(_wideL, _wideT, _ledge.left, _wideB));
