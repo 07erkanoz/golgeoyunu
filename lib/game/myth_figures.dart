@@ -1389,13 +1389,42 @@ class MythFigures {
   /// Kam: saçaklı cübbesi, tüylü başlığı, elinde resimli davulu ve tokmağıyla
   /// ateş başında. Tokmak vurdukça davulun üzerindeki resimler parlar.
   static void kam(Canvas c, double t) {
-    final shape = kamSilhouette;
-    // Davul vuruşu: yaklaşık saniyede bir.
+    // Davul vuruşu: yaklaşık saniyede bir; vuruş t·1.1'in tam sayıya
+    // döndüğü anda (görünüşün davul sesi de o an çalar).
     final beat = (t * 1.1) % 1;
     final hit = math.pow(1 - beat, 4).toDouble();
     const fire = Color(0xFFFF9A3A);
-    _inkBody(c, shape, t, rim: fire);
-    // Etek saçakları: yürüdükçe, davul vurdukça sallanır.
+    double ease(double x) => x * x * (3 - 2 * x);
+    double seg(double a, double b) => ((beat - a) / (b - a)).clamp(0.0, 1.0);
+
+    // Hazır siluetin sarkık kolları çıkarılır (cübbenin dışında kalan
+    // kısım); kollar aşağıda yeniden, davulu tutar ve vurur hâlde çizilir.
+    final keep = Path()
+      ..addRect(const Rect.fromLTRB(-80, -200, 80, -84))
+      ..addPolygon(const [
+        Offset(-14.5, -84.5),
+        Offset(13.5, -84.5),
+        Offset(20.5, -30.5),
+        Offset(-21.5, -30.5),
+      ], true)
+      ..addRect(const Rect.fromLTRB(-80, -31, 80, 10));
+    var body = Path.combine(PathOperation.intersect, kamSilhouette, keep);
+    void add(Path q) => body = Path.combine(PathOperation.union, body, q);
+
+    // Sol kol: davulu kasnağının ardından tutar (el davulun arkasında).
+    const drum = Offset(-27, -62);
+    const shL = Offset(-12.5, -79);
+    const handL = Offset(-21, -58);
+    final elL = _elbowLow(shL, handL, 15, 14);
+    for (final q in [
+      _capsule(shL, elL, 3.8, 2.9),
+      _capsule(elL, handL, 2.9, 2.2),
+    ]) {
+      add(q);
+    }
+    _inkBody(c, body, t, rim: fire);
+
+    // Etek saçakları: davul vurdukça sallanır.
     final fringe = Paint()
       ..color = const Color(0xFF140C08)
       ..strokeWidth = 1
@@ -1429,20 +1458,21 @@ class MythFigures {
         Paint()..color = fire.withValues(alpha: 0.55 + 0.4 * hit),
       );
     }
-    // Davul: sol elde, hafif yan dönük kasnak.
-    const drum = Offset(-33, -54);
+    // Davul: sol elde, vuruşta hafifçe titrer.
+    final shake = Offset(-1.2 * hit, 0);
+    final d = drum + shake;
     c.drawOval(
-      Rect.fromCenter(center: drum, width: 20, height: 28),
+      Rect.fromCenter(center: d, width: 20, height: 28),
       Paint()
         ..color = fire.withValues(alpha: 0.25 + 0.35 * hit)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
     );
     c.drawOval(
-      Rect.fromCenter(center: drum, width: 18, height: 26),
+      Rect.fromCenter(center: d, width: 18, height: 26),
       Paint()..color = const Color(0xFF2A1810),
     );
     c.drawOval(
-      Rect.fromCenter(center: drum, width: 15.5, height: 23.5),
+      Rect.fromCenter(center: d, width: 15.5, height: 23.5),
       Paint()..color = const Color(0xFF5A3420),
     );
     // Davul resmi: ortada hayat ağacı, üstte Gün, yanda Ay, altta yer.
@@ -1455,41 +1485,97 @@ class MythFigures {
         const Color(0xFFFFE6A0),
         hit,
       )!;
-    c.drawLine(drum + const Offset(0, 9), drum + const Offset(0, -6), ink);
+    c.drawLine(d + const Offset(0, 9), d + const Offset(0, -6), ink);
     for (final s in [-1.0, 1.0]) {
-      c.drawLine(drum + const Offset(0, -2), drum + Offset(s * 3.5, -5), ink);
-      c.drawLine(drum + const Offset(0, 3), drum + Offset(s * 4, 1), ink);
+      c.drawLine(d + const Offset(0, -2), d + Offset(s * 3.5, -5), ink);
+      c.drawLine(d + const Offset(0, 3), d + Offset(s * 4, 1), ink);
     }
-    c.drawCircle(drum + const Offset(-3, -9), 1.6, ink);
+    c.drawCircle(d + const Offset(-3, -9), 1.6, ink);
     c.drawArc(
-      Rect.fromCircle(center: drum + const Offset(4, -8.5), radius: 1.7),
+      Rect.fromCircle(center: d + const Offset(4, -8.5), radius: 1.7),
       -1.2,
       3.6,
       false,
       ink,
     );
-    c.drawLine(drum + const Offset(-5, 9.5), drum + const Offset(5, 9.5), ink);
-    // Tokmak: sağ elde, vuruşta davula doğru savrulur.
-    const hand = Offset(25, -46);
-    final ang = -1.9 + hit * 0.9;
-    final tip = hand + Offset(math.cos(ang), math.sin(ang)) * 15;
-    c.drawLine(
-      hand,
-      tip,
-      Paint()
-        ..color = const Color(0xFF140C08)
-        ..strokeWidth = 1.4
-        ..strokeCap = StrokeCap.round,
+    c.drawLine(d + const Offset(-5, 9.5), d + const Offset(5, 9.5), ink);
+    // Sol elin parmakları kasnağın kıyısını kavrar.
+    _inkBody(
+      c,
+      _capsule(d + const Offset(6.5, 2), d + const Offset(8.5, 6.5), 2.3, 2.1),
+      t,
+      rim: fire,
     );
-    c.drawCircle(tip, 1.8, Paint()..color = const Color(0xFF140C08));
-    c.drawCircle(
-      tip,
-      1.8,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.4
-        ..color = fire.withValues(alpha: 0.6),
+
+    // Sağ kol ve tokmak: tokmağı omzunun üstüne kaldırır, bir an bekler,
+    // gövdesinin önünden savurup davulun yüzüne indirir, geri seker.
+    const handHit = Offset(-12, -61), handUp = Offset(17, -92);
+    const phHit = math.pi + 0.05, phUp = -2.3;
+    Offset hand;
+    double ph;
+    if (beat < 0.15) {
+      final k = math.sin(seg(0, 0.15) * math.pi / 2);
+      hand = Offset.lerp(handHit, handUp, 0.18 * k)!;
+      ph = phHit + (phUp - phHit) * 0.15 * k;
+    } else if (beat < 0.6) {
+      final k = ease(seg(0.15, 0.6));
+      hand = Offset.lerp(handHit, handUp, 0.18 + 0.82 * k)!;
+      ph = phHit + (phUp - phHit) * (0.15 + 0.85 * k);
+    } else if (beat < 0.78) {
+      hand = handUp;
+      ph = phUp;
+    } else {
+      final k = seg(0.78, 1.0);
+      hand = Offset.lerp(handUp, handHit, k * k)!;
+      ph = phUp + (phHit - phUp) * k * k * k;
+    }
+    const shR = Offset(12, -79);
+    final elR = _elbowLow(shR, hand, 16, 16);
+    final tip = hand + Offset(math.cos(ph), math.sin(ph)) * 14;
+    var arm = _capsule(shR, elR, 3.8, 2.9);
+    for (final q in [
+      _capsule(elR, hand, 2.9, 2.3),
+      Path()..addOval(Rect.fromCircle(center: hand, radius: 2.6)),
+      _capsule(hand, tip, 0.8, 0.8),
+      Path()..addOval(Rect.fromCircle(center: tip, radius: 2)),
+    ]) {
+      arm = Path.combine(PathOperation.union, arm, q);
+    }
+    _inkBody(c, arm, t, rim: fire);
+  }
+
+  /// İki ucu yuvarlak, kalınlığı uçtan uca değişen kol/bacak parçası.
+  static Path _capsule(Offset a, Offset b, double ra, double rb) {
+    final d = b - a;
+    final len = d.distance;
+    if (len < 0.01) {
+      return Path()..addOval(Rect.fromCircle(center: a, radius: ra));
+    }
+    final n = Offset(-d.dy, d.dx) / len;
+    var p = Path()
+      ..addPolygon([a + n * ra, b + n * rb, b - n * rb, a - n * ra], true);
+    for (final o in [
+      Path()..addOval(Rect.fromCircle(center: a, radius: ra)),
+      Path()..addOval(Rect.fromCircle(center: b, radius: rb)),
+    ]) {
+      p = Path.combine(PathOperation.union, p, o);
+    }
+    return p;
+  }
+
+  /// İki kemikli kolun dirseği: omuzdan ele, dirsek aşağı düşen yanda.
+  static Offset _elbowLow(Offset sh, Offset hand, double l1, double l2) {
+    final d = hand - sh;
+    final len = math.min(d.distance, l1 + l2 - 0.01);
+    final cosA = ((l1 * l1 + len * len - l2 * l2) / (2 * l1 * len)).clamp(
+      -1.0,
+      1.0,
     );
+    final base = math.atan2(d.dy, d.dx);
+    final a = math.acos(cosA);
+    final e1 = sh + Offset(math.cos(base + a), math.sin(base + a)) * l1;
+    final e2 = sh + Offset(math.cos(base - a), math.sin(base - a)) * l1;
+    return e1.dy >= e2.dy ? e1 : e2;
   }
 
   // -------------------------------------------------------------- Albastı
