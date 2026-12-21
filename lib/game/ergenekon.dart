@@ -462,8 +462,7 @@ class Anvil extends PositionComponent with HasGameReference<GolgeGame> {
               1.0,
             );
       if (near > 0) {
-        GameAudio.instance.play('chain', volume: 0.55 * near, minGapMs: 300);
-        GameAudio.instance.play('land', volume: 0.35 * near, minGapMs: 300);
+        GameAudio.instance.play('anvil', volume: 0.6 * near, minGapMs: 300);
       }
     }
     if (!_met && p != null && (p.center.x - position.x).abs() < 9 * kTile) {
@@ -525,8 +524,8 @@ class NevruzAnvil extends PositionComponent
     _cool = 0.45;
     _hit = 1;
     game.shake(2.5);
-    GameAudio.instance.play('chain', volume: 0.7);
-    GameAudio.instance.play('land', volume: 0.5);
+    GameAudio.instance.play('anvil', volume: 0.75);
+    GameAudio.instance.play('land', volume: 0.4);
     if (done) {
       GameAudio.instance.play('gate', volume: 0.6);
       game.once('nevruzStruck', S.of('nevruzStruck'));

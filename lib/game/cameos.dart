@@ -152,6 +152,9 @@ class CameoWarden extends Component with HasGameReference<GolgeGame> {
                   ? const Color(0xFFFF9A3A)
                   : const Color(0xFFFFF4D0),
               hold: kind == 'kam' ? 600 : 12,
+              // Kam'ın tokmağı davula t·1.1'in tam sayıya döndüğü anda iner.
+              beatSound: kind == 'kam' ? 'drum' : null,
+              beatRate: 1.1,
             ),
           );
           _say(kind);
@@ -232,6 +235,8 @@ class Apparition extends PositionComponent with HasGameReference<GolgeGame> {
     this.fadeIn = 1.4,
     this.hold = 3,
     this.fadeOut = 2,
+    this.beatSound,
+    this.beatRate = 1,
   }) : super(position: feet, anchor: Anchor.bottomCenter, priority: 16);
 
   final void Function(Canvas, double) draw;
@@ -242,6 +247,11 @@ class Apparition extends PositionComponent with HasGameReference<GolgeGame> {
   final double hold;
   final double fadeOut;
 
+  /// Çizimdeki vuruşla aynı anda çalınan ses (Kam'ın davulu): `_t·beatRate`
+  /// her tam sayıya döndüğünde, oyuncu yakınsa.
+  final String? beatSound;
+  final double beatRate;
+
   double _t = 0;
   double alpha = 0;
 
@@ -251,7 +261,19 @@ class Apparition extends PositionComponent with HasGameReference<GolgeGame> {
   @override
   void update(double dt) {
     super.update(dt);
+    final before = (_t * beatRate).floor();
     _t += dt;
+    final p = game.player;
+    if (beatSound != null && p != null && (_t * beatRate).floor() != before) {
+      final near = (1 - (p.center.x - position.x).abs() / (14 * kTile)).clamp(
+        0.0,
+        1.0,
+      );
+      final v = 0.45 * near * alpha;
+      if (v > 0.02) {
+        GameAudio.instance.play(beatSound!, volume: v, minGapMs: 300);
+      }
+    }
     if (_t < fadeIn) {
       alpha = _t / fadeIn;
     } else if (_t < fadeIn + hold) {

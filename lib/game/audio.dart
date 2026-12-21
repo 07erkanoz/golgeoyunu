@@ -72,6 +72,10 @@ class GameAudio {
     'breath',
     'fizzle',
     'chain',
+    // Örs: çekicin kızgın demire inişi (tools/ses_ors.py ile sentezlendi).
+    'anvil_1',
+    'anvil_2',
+    'anvil_3',
     'gust',
     'bell',
     'grind',
@@ -125,6 +129,7 @@ class GameAudio {
     'step_snow': 4,
     'bird': 4,
     'drip': 2,
+    'anvil': 3,
   };
   final _rnd = math.Random();
   final _lastVariant = <String, int>{};
