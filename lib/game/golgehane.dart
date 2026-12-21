@@ -9,6 +9,7 @@ import 'golge_game.dart';
 import 'hints.dart';
 import 'level.dart';
 import 'myth_shapes.dart';
+import 'flame_art.dart';
 import 'palette.dart';
 import 'perde.dart';
 import 'player.dart';
@@ -659,16 +660,8 @@ class GolgehaneSahne extends PositionComponent
       ..lineTo(x - 7, floor - 27)
       ..close();
     canvas.drawPath(bowl, brass);
-    final flick = math.sin(_t * 9) * 1.2;
     glowDot(canvas, Offset(x + 9, floor - 32), 26, kWarmLight, 0.55);
-    canvas.drawPath(
-      Path()
-        ..moveTo(x + 6.5, floor - 27)
-        ..quadraticBezierTo(x + 8 + flick, floor - 38, x + 10, floor - 40)
-        ..quadraticBezierTo(x + 11.5, floor - 32, x + 11.5, floor - 27)
-        ..close(),
-      Paint()..color = const Color(0xFFFFE6B0),
-    );
+    FlameArt.candle(canvas, Offset(x + 9, floor - 27), _t, 13, seed: 4.2);
   }
 
   /// Raf ve üç küçük tasvir; oynamış olanın kenarı ılık. Oynayan tasvir

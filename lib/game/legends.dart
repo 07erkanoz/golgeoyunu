@@ -8,6 +8,7 @@ import 'package:flame/components.dart';
 import 'audio.dart';
 import 'game_rng.dart';
 import 'entities.dart';
+import 'flame_art.dart';
 import 'golge_game.dart';
 import 'level.dart';
 import 'mechanics.dart';
@@ -939,6 +940,14 @@ class FireVent extends PositionComponent with HasGameReference<GolgeGame> {
     final h = heat;
     if (h <= 0) return;
     if (h < 1) {
+      // Tutuşmaya yakın: dipte küçük alev dilcikleri kıpırdar.
+      FlameArt.sputter(
+        canvas,
+        _t,
+        18,
+        ((h - 0.6) / 0.4).clamp(0.0, 1.0),
+        position.x,
+      );
       // Duman: uyarı.
       final smoke = Paint()
         ..color = const Color(0xFF3A2A24).withValues(alpha: 0.5 * h);
@@ -951,22 +960,16 @@ class FireVent extends PositionComponent with HasGameReference<GolgeGame> {
       }
       return;
     }
-    final flick = math.sin(_t * 30) * 4;
-    canvas.drawPath(
-      Path()
-        ..moveTo(-10, -10)
-        ..quadraticBezierTo(-14, -50, flick, -3 * kTile)
-        ..quadraticBezierTo(14, -50, 10, -10)
-        ..close(),
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, -10),
-          Offset(0, -3 * kTile),
-          [
-            const Color(0xFFFFE6A0),
-            const Color(0xFFE0703A).withValues(alpha: 0.6),
-          ],
-        ),
+    // Alev bir anda fışkırır, sönerken çöker.
+    final age = (_t % (rest + warn + burn)) - rest - warn;
+    final grow = math.min(1.0, age / 0.16) * math.min(1.0, (burn - age) / 0.22);
+    FlameArt.paint(
+      canvas,
+      _t,
+      3 * kTile,
+      24,
+      grow: math.sqrt(grow.clamp(0.0, 1.0)),
+      seed: position.x * 0.013,
     );
     glowDot(canvas, const Offset(0, -40), 60, kEmber, 0.45);
   }
