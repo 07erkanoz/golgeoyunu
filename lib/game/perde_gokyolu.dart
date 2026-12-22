@@ -530,7 +530,7 @@ void _kKasir(Canvas c, double x, double dip) {
 /// Lagari denizde, sonra padişahın önünde: "İsa Peygamber sana selam
 /// söyledi!"
 void _kSaray(Canvas c, double time, double u) {
-  const su = 316.0, dip = 344.0, kiyi = 508.0;
+  const su = 338.0, dip = 312.0, kiyi = 508.0;
   _gSehir(c, 282, 0.18, dx: 40, tohum: 1);
   _gSis(c, 200, 330, 1);
   _kBulutlar(c, 74, 150, 0.05, time * 4, tohum: 11, ara: 1.9);
@@ -548,12 +548,32 @@ void _kSaray(Canvas c, double time, double u) {
   }
   _kDalga(c, su - 14, time, 2.2, const Color(0xFF9A5C34), 1);
   _kKasir(c, 566, dip);
-  // Rıhtım.
-  _aSet(c, const Rect.fromLTRB(kiyi, dip - 2, 860, dip + 24), 1);
+  // Rıhtım: taş yüzü denizin içine iner, ucunda suya inen basamaklar.
   c.drawRect(
-    const Rect.fromLTRB(kiyi + 4, dip + 22, 860, 420),
+    const Rect.fromLTRB(kiyi + 1, dip + 18, 860, 430),
     _aDeri(dip, 400, 1),
   );
+  for (var j = 0; j < 4; j++) {
+    final y = dip + 34 + j * 14.0;
+    c.drawLine(Offset(kiyi + 2, y), Offset(860, y), _aOyma(0.16, 0.9));
+    for (var i = 0; i < 8; i++) {
+      final x = kiyi + 26 + i * 44.0 + (j.isOdd ? 22 : 0);
+      c.drawLine(Offset(x, y - 14), Offset(x, y), _aOyma(0.14, 0.9));
+    }
+  }
+  _aSet(c, const Rect.fromLTRB(kiyi, dip - 2, 860, dip + 22), 1);
+  for (var i = 2; i >= 0; i--) {
+    _aSet(
+      c,
+      Rect.fromLTRB(
+        kiyi - 22.0 - i * 22,
+        dip + 7 + i * 9.0,
+        kiyi + 4,
+        dip + 40,
+      ),
+      1,
+    );
+  }
   // Padişah: önce şaşar, sonra güler.
   final bow = _gEase(_span(u, 2.71, 2.76)) * (1 - _gEase(_span(u, 2.80, 2.85)));
   final gul = _span(u, 2.81, 2.85);
@@ -656,7 +676,18 @@ void _kSaray(Canvas c, double time, double u) {
     );
     c.restore();
   }
-  _kDalga(c, su, time, 3, const Color(0xFF5A2E1A), 2, sag: kiyi + 2);
+  _kDalga(c, su, time, 3, const Color(0xFF5A2E1A), 2);
+  // Rıhtımın dibinde çalkanan köpük.
+  for (var i = 0; i < 13; i++) {
+    final x = kiyi - 34 + i * 25.0;
+    final h = 0.5 + 0.5 * math.sin(time * 1.7 + i * 1.3);
+    c.drawPath(
+      Path()
+        ..moveTo(x, su + 3 - 2 * h)
+        ..quadraticBezierTo(x + 9, su - 3 - 3 * h, x + 19, su + 3 - 2 * h),
+      _stroke(_hole(0.22 + 0.34 * h), 1.6),
+    );
+  }
   if (cik >= 1) {
     final dam = _span(u, 2.71, 2.9);
     final at = Offset(538, dip + 1);
@@ -919,6 +950,7 @@ void _kHudhud(
   double soz = 0,
   double kanat = 0,
   bool ucus = false,
+  double egil = 0,
 }) {
   final el = _Deri(c, 1);
   final sol = math.sin(time * 2.1);
@@ -963,7 +995,7 @@ void _kHudhud(
   // Kanat: konunca kapanır; uçarken ikisi de çırpar.
   void kanatCiz(double k, double boy) {
     c.save();
-    c.translate(6, -27);
+    c.translate(ucus ? -1 : 6, -27);
     c.rotate(1.25 * k + 0.03 * sol);
     c.scale(boy, boy);
     final kn = Path()
@@ -1000,7 +1032,7 @@ void _kHudhud(
   // Baş, gaga, taç.
   c.save();
   c.translate(10, -31);
-  c.rotate(bas);
+  c.rotate(bas + egil);
   for (var i = 0; i < 8; i++) {
     final ac = -2.95 + i * (0.10 + 0.16 * tac);
     final b = 15.5 - (i - 3.5).abs() * 1.1;

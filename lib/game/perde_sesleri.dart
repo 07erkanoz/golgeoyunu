@@ -68,7 +68,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.04, 'bird', volume: 0.5),
     PerdeCue(5.02, 'gust', volume: 0.5),
   ],
-  // perde.dart _kaf: zümrüt dağ 0,05; Simurg 1,45; kuş kolu 2,02.
+  // perde_kaf.dart: zümrüt dağ 0,05; Simurg 1,45; kuş kolu 2,02.
   PerdeScene.kaf: [
     PerdeCue(0.05, 'grind', volume: 0.35),
     PerdeCue(1.45, 'memory', volume: 0.45),

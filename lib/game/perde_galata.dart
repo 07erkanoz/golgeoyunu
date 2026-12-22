@@ -103,8 +103,19 @@ void _gMarti(Canvas c, Offset at, double s, double time, double a) {
 
 /// Yamaca dizilmiş evler ve camiler: uzak İstanbul.
 void _gSehir(Canvas c, double y, double a, {double dx = 0, int tohum = 0}) {
-  final ink = _ink(a);
-  final p = Path()..moveTo(-240, 420);
+  // Tek kat: üst üste binen evler, kubbeler birbirinin içinden görünmez.
+  c.saveLayer(
+    Rect.fromLTRB(-300, y - 140, 1080, 430),
+    Paint()..color = Color.fromRGBO(0, 0, 0, a),
+  );
+  c.translate(dx, y);
+  c.drawPicture(_sakli('sehir $tohum', (c) => _gSehirCiz(c, 0, 0, tohum)));
+  c.restore();
+}
+
+void _gSehirCiz(Canvas c, double y, double dx, int tohum) {
+  final ink = _ink(1);
+  final p = Path()..moveTo(-240, 460);
   for (var i = 0; i < 34; i++) {
     final h = ((i * 73 + tohum * 31) % 17) / 17;
     final x = -240 + i * 36.0 + dx;
@@ -117,7 +128,7 @@ void _gSehir(Canvas c, double y, double a, {double dx = 0, int tohum = 0}) {
       ..lineTo(x + 36, top + 8);
   }
   p
-    ..lineTo(1040, 420)
+    ..lineTo(1040, 460)
     ..close();
   c.drawPath(p, ink);
   // Kubbeler ve minareler.
