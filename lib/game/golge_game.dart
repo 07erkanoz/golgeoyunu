@@ -46,6 +46,7 @@ import 'shafts.dart';
 import 'ski_decor.dart';
 import 'ski_fx.dart';
 import 'ski_kervan.dart';
+import 'yer_bilgi.dart';
 import 'ski_light.dart';
 import 'dawn.dart';
 import 'final.dart';
@@ -1399,6 +1400,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
               level.lampCells[0].y - kTile - 24,
             ),
           ),
+        YerBilgisi(),
         if (level.def.theme == LevelTheme.cave) DerinkuyuMekan(),
         if (level.def.stones.isNotEmpty) OtukenTaslari(level.def.stones),
         if (level.def.theme == LevelTheme.peri) ...[

@@ -601,6 +601,7 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       if (_mythT > _mythLen) _myth = null;
     }
     _updateWhispers(dt);
+    _yerA = (_yerA + (_yerAcik && !busy ? dt * 1.6 : -dt * 3)).clamp(0.0, 1.0);
     if (_hint != null) {
       _hintT += dt;
       if (_hintT > _hintDuration(_hint!)) _hint = null;
@@ -609,6 +610,21 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     _fireflyT += dt;
     _shadowT += dt;
   }
+
+  /// Beklerken yazılan yer bilgisi (yer_bilgi.dart): ad ve metin. Aynı yer
+  /// sürdükçe kalır, null gelince söner.
+  (String, String)? _yer;
+  bool _yerAcik = false;
+  double _yerA = 0;
+
+  void yerBilgisi((String, String)? bilgi) {
+    _yerAcik = bilgi != null;
+    if (bilgi != null && (_yerA < 0.02 || _yer == null)) _yer = bilgi;
+    if (bilgi != null && bilgi.$1 != _yer?.$1) _yerAcik = false;
+  }
+
+  /// Ekrandaki yer bilgisi (testler için).
+  (String, String)? get debugYer => _yerA > 0.5 ? _yer : null;
 
   void _updateWhispers(double dt) {
     if (_whisper != null) _whisperT += dt;
@@ -699,6 +715,23 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     }
     // [anchor]: noktanın yazının neresine düştüğü (0 üst, 0.5 orta, 1 alt).
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height * anchor));
+  }
+
+  /// Dizilmiş metnin yüksekliği (önbellekten).
+  double _yukseklik(String s, double fontSize, double maxWidth) {
+    final key = 'boy|$s|$fontSize|$maxWidth';
+    final tp = _cache[key] ??= _layout(
+      s,
+      fontSize,
+      1,
+      false,
+      0,
+      maxWidth,
+      kText,
+      true,
+      FontWeight.w400,
+    );
+    return tp.height;
   }
 
   final _cache = <String, TextPainter>{};
@@ -1078,6 +1111,47 @@ class Narration extends Component with HasGameReference<GolgeGame> {
         italic: true,
         maxWidth: w * 0.64,
         weight: FontWeight.w400,
+        anchor: 1,
+      );
+    }
+
+    // Yer bilgisi: Sâye bekleyince altta, fısıltının yerinde; adı altın,
+    // altında kısa metin.
+    if (_yer case (final String ad, final String metin)
+        when _yerA > 0 && shownW == null) {
+      final a = _yerA;
+      final bottom = h - math.max(14.0, h * 0.045);
+      final size = math.max(14.0, unit * 0.028) * Settings.textScale;
+      final band = Rect.fromLTRB(0, h * 0.62, w, h);
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = ui.Gradient.linear(band.topCenter, band.bottomCenter, [
+            const Color(0x00050302),
+            const Color(0xFF050302).withValues(alpha: 0.78 * a),
+          ]),
+      );
+      final satir = _yukseklik(metin, size, w * 0.66);
+      _text(
+        canvas,
+        metin,
+        Offset(w / 2, bottom),
+        size,
+        a * 0.95,
+        maxWidth: w * 0.66,
+        weight: FontWeight.w400,
+        anchor: 1,
+      );
+      _text(
+        canvas,
+        S.upper(ad),
+        Offset(w / 2, bottom - satir - size * 0.7),
+        size * 0.92,
+        a,
+        spacing: 3,
+        maxWidth: w * 0.8,
+        color: const Color(0xFFFFD79A),
+        weight: FontWeight.w500,
         anchor: 1,
       );
     }
