@@ -67,6 +67,51 @@ class ShadowStone extends PositionComponent
   double _t = 0;
   double _glow = 0;
 
+  /// Taşın kurduğu köprü (uçurumun iki ucu ve satırı); yoksa null.
+  (int, int, int)? get bridge {
+    final c = (position.x / kTile).floor();
+    for (final k in game.level.def.shadowBridges) {
+      if (c >= k.$1 - 6 && c <= k.$2 + 6) return k;
+    }
+    return null;
+  }
+
+  /// Gölge uçuruma kaç kare yürüyüp gösterir.
+  static const showTiles = 4;
+
+  /// Gösterme arası (oyuncu taşın başında oyalanıp gölgeyi göndermezse).
+  static const showAgain = 18.0;
+  double _idle = 0;
+  double _still = 0;
+
+  String get _doneKey =>
+      'kopruKuruldu:${game.levelIndex}:${position.x.round()}';
+
+  /// Taşın ne işe yaradığını oyuncu kullanmadan önce gösterir: gölge kendi
+  /// başına uçuruma birkaç adım atar, ardında mürekkep tahtalar kalır, sonra
+  /// döner; söz de o an söylenir. Oyuncu gölgeyi bir kez gönderince biter,
+  /// göndermeden düşerse yeniden gösterir.
+  void _teach(double dt) {
+    final k = bridge;
+    final p = game.player;
+    if (k == null || p == null || game.eventSeen(_doneKey)) return;
+    final at = p.center;
+    if ((at.x - position.x).abs() > 3.5 * kTile ||
+        (at.y - position.y).abs() > 2.5 * kTile) {
+      return;
+    }
+    game.introduceOnce('shadowBridge');
+    _idle -= dt;
+    // Koşan oyuncu yarım köprüye çıkıp düşmesin: gölge Sâye durunca gösterir.
+    _still = p.onGround && p.velocity.x.abs() < 12 ? _still + dt : 0;
+    if (_idle > 0 || _still < 0.6 || !game.calmMoment) return;
+    final left = position.x < k.$1 * kTile;
+    final x = left ? k.$1 + showTiles : k.$2 + 1 - showTiles;
+    final to = Vector2(x * kTile.toDouble(), k.$3 * kTile.toDouble());
+    if (!p.guideShadow(to)) return;
+    _idle = showAgain;
+  }
+
   bool get _ready {
     final p = game.player;
     return p != null && !p.isDead && !p.shadowSent;
@@ -81,6 +126,7 @@ class ShadowStone extends PositionComponent
     final p = game.player;
     if (p == null) return;
     p.sendShadow();
+    if (bridge != null) game.markEvent(_doneKey);
     game.introduce('shadowSteer');
     game.world.add(ShadowDecoy());
     GameAudio.instance.play('glide', volume: 0.55);
@@ -91,6 +137,7 @@ class ShadowStone extends PositionComponent
   void update(double dt) {
     super.update(dt);
     _t += dt;
+    _teach(dt);
     final p = game.player;
     final near = p != null && (p.center - position).length < 6 * kTile;
     _glow = approach(_glow, _ready ? (near ? 1 : 0.45) : 0, dt, 0.4);
@@ -377,7 +424,7 @@ class InkPlank extends Deck {
   void step(double dt) {
     _t += dt;
     final p = game.player;
-    if (p != null && p.shadowSent) {
+    if (p != null && (p.shadowSent || p.shadowGuiding)) {
       final f = p.shadowFeet;
       if (!laid &&
           f.x >= position.x - 2 &&
@@ -404,10 +451,10 @@ class InkPlank extends Deck {
       // Uçurumun üstünde belli belirsiz bir iz: köprünün yeri.
       final dot = Paint()
         ..color = const Color(0xFFB8A0E0).withValues(
-          alpha: 0.12 + 0.08 * math.sin(_t * 1.7),
+          alpha: 0.42 + 0.14 * math.sin(_t * 1.7),
         );
       for (var x = 4.0; x < size.x; x += 8) {
-        canvas.drawCircle(Offset(x, 2), 1, dot);
+        canvas.drawCircle(Offset(x, 2), 1.5, dot);
       }
       return;
     }

@@ -161,8 +161,7 @@ class Hints {
     'shadePlank': '{down} Çömel · gölge tahtası ışıkta erir',
     'crate': 'Sandığı it · üstüne çıkıp yüksel',
     'lever': '{up} Kolu çek',
-    'umay':
-        'Umay ağacı · dokun: düşersen buradan başlarsın · dibindeyken Kandilciler seni göremez',
+    'umay': 'Umay ağacı · dokun: düşersen buradan başlarsın · dibindeyken Kandilciler seni göremez',
     'treeTale':
         'Umay ağacının yanında dur: ağaç sana bu yerin rivayetini anlatır',
     'drum': 'Kam\'ın davulu · her vuruşta bir bulut takımı belirir, öbürü söner · vuruşu bekle, sonra atla',
@@ -218,17 +217,16 @@ class Hints {
     'scale': 'Terazi · eşleri iki kefeye koy · ağırlıklar denk gelmeli · {up} kol teraziyi boşaltır',
     'cord': '{up} İpi çek · kandil perdenin ardında kayar',
     'golgehane': '{up} Tasvire dokun · perdede canlanır · kandili iterek gölgeni büyüt, küçült',
-    'shadowStone': '{up} Gölgeni gönder, Kandilci\'yi ona çek · bırak, o bakarken geç',
-    'shadowSteer': 'Gölgeni sen yürütürsün · fener değerse dağılır · {up} ile bırak',
+    'shadowStone':
+        '{up} Gölgeni gönder, Kandilci\'yi ona çek · bırak, o bakarken geç',
+    'shadowSteer':
+        'Gölgeni sen yürütürsün · fener değerse dağılır · {up} ile bırak',
     'shadowCharge': 'Gölgen güçlendi · taşsız göndermek için: {shadow}',
-    'shadowCrack':
-        'Yarıktan yalnız gölge geçer · gölgeni geçir, kola değsin',
-    'shadowLever':
-        '{up} Gölgeni gönder · parmaklıktan geçir, kola değsin',
+    'shadowCrack': 'Yarıktan yalnız gölge geçer · gölgeni geçir, kola değsin',
+    'shadowLever': '{up} Gölgeni gönder · parmaklıktan geçir, kola değsin',
     'shadowPlate':
         'Eşik yalnız gölgeyi tanır · gölgeni eşikte bırak, kapı inmeden koş',
-    'shadowBridge':
-        'Gölge boşlukta da yürür · yürüdüğü yerde mürekkep köprü kalır',
+    'shadowBridge': 'Gölgen boşlukta yürür, ardında köprü kalır · taşta {up} gölgeni gönder, karşıya yürüt',
     'coldBridge': '{firefly} Kandilci yolu yalnız onların feneriyle belirir · ateşböceği at, Kandilci ona dalınca ışığında geç',
     'eyeStone': 'Dev gölgenin başı perdedeki göze · kavanozunun ışığı taştaki göze · ikisi birden: kapı açılır',
     'lift': 'Bir kefeye sandık koy · öteki yükselir',
@@ -260,6 +258,11 @@ class Hints {
     'ski': '{right} hızlan · {left} yavaşla · {jump} sıçra',
     'ring': 'Peri halkasına bas · göğe fırla',
     'millstone': 'Sürgü taşını it · basamak yap',
+    'nefesAmac': 'Kandilciler şehrin nefesini kesmiş · üç hava kapağını aç',
+    'nefesKapak': '{up} Basılı tut · taşı çevir, hava kapağını aç',
+    'nefes1': 'Şehir ilk nefesini aldı · iki kapak kaldı',
+    'nefes2': 'Kuyudan serin bir hava geliyor · bir kapak kaldı',
+    'nefes3': 'Şehir nefes aldı, Karabasan da uyandı · koş, taş kapıyı ardından kapat!',
     'rollingDoor': '{up} Yuvarlak taşı yuvasına yuvarla · yine {up} ile kapanır · kapalıyken Kandilci de geçemez',
     'rollingDoorOutside':
         'Yuvarlak taş yalnız içeriden yuvarlanır · içeriye başka bir yol bul',
@@ -300,8 +303,7 @@ class Hints {
     'shadePlank': '{down} Crouch · the shadow plank melts in light',
     'crate': 'Push the crate · climb it to reach higher',
     'lever': '{up} Pull the lever',
-    'umay':
-        'Umay tree · touch it: if you fall, you rise here · beneath it the Lamplighters cannot see you',
+    'umay': 'Umay tree · touch it: if you fall, you rise here · beneath it the Lamplighters cannot see you',
     'treeTale':
         'Stand by the Umay tree: it will tell you the legend of this place',
     'drum': 'Kam\'s drum · on each beat one set of clouds appears and the other fades · wait for the beat, then jump',
@@ -365,10 +367,12 @@ class Hints {
     'shadowSteer': 'You steer your shadow · a lantern\'s touch scatters it · {up} to leave it',
     'shadowCharge':
         'Your shadow grew stronger · to send it without a stone: {shadow}',
-    'shadowCrack': 'Only a shadow fits through the crack · walk yours to the lever',
-    'shadowLever': '{up} Send your shadow · walk it through the bars to the lever',
+    'shadowCrack':
+        'Only a shadow fits through the crack · walk yours to the lever',
+    'shadowLever':
+        '{up} Send your shadow · walk it through the bars to the lever',
     'shadowPlate': 'The threshold knows only shadows · leave yours on it, run before the gate drops',
-    'shadowBridge': 'Your shadow walks on empty air · an ink bridge stays where it walks',
+    'shadowBridge': 'Your shadow walks on empty air and leaves a bridge · {up} at the stone to send it, walk it across',
     'coldBridge': '{firefly} The Lamplighters\' path shows only in their lanterns · throw a firefly, cross in the light while one stares at it',
     'eyeStone': 'The giant shadow\'s head on the eye in the screen · your jar\'s light on the eye in the stone · both at once: the gate opens',
     'lift': 'Put a crate on one pan · the other rises',
@@ -400,6 +404,11 @@ class Hints {
     'ski': '{right} speed up · {left} slow down · {jump} leap',
     'ring': 'Step on the fairy ring · fly up',
     'millstone': 'Push the rolling stone · make a step',
+    'nefesAmac': 'The Lamplighters have choked the city\'s breath · open its three air lids',
+    'nefesKapak': 'Hold {up} · roll the stone aside, open the air lid',
+    'nefes1': 'The city draws its first breath · two lids left',
+    'nefes2': 'Cool air rises from the well · one lid left',
+    'nefes3': 'The city breathes, and the Karabasan wakes · run, shut the stone door behind you!',
     'rollingDoor': '{up} Roll the stone into its niche · {up} again to close · shut, it stops the Lamplighters too',
     'rollingDoorOutside':
         'The round stone rolls only from inside · find another way in',

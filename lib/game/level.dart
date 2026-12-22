@@ -61,6 +61,7 @@ class Level {
 
   Vector2 playerStart = Vector2.zero();
   Vector2 exitCell = Vector2.zero();
+
   /// Uyarısı ilk karşılaşmada söylenen tehlikelerin yerleri (işaret →
   /// hücreler; bkz. anlatim_plani.dart, dangerWhispers).
   final dangerCells = <String, List<Vector2>>{};
@@ -472,6 +473,20 @@ class Level {
   }
 
   bool solid(int c, int r) => cell(c, r) == '#';
+
+  /// Bütün hava kapakları açıldı mı (Derinkuyu; bkz. NefesKapagi).
+  bool breathOpen = false;
+
+  /// Bu noktada yukarı esen akım var mı: tıkalı kuyuda rüzgâr esmez.
+  bool windAt(double x, double y) => cellAt(x, y) == 'r' && !breathBlocked(x);
+
+  bool breathBlocked(double x) {
+    final k = def.breathShaft;
+    return k != null &&
+        !breathOpen &&
+        x >= k.$1 * kTile &&
+        x < (k.$2 + 1) * kTile;
+  }
 
   /// Bir hücreyi boşaltır (çöken tahta).
   void clearCell(int c, int r) {

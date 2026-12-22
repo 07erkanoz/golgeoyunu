@@ -150,24 +150,28 @@ class LightShafts extends Component with HasGameReference<GolgeGame> {
       canvas.drawPath(beam(grow), add);
     }
     add.shader = null;
-    // Tavandaki açıklık: ışığın sızdığı ince bir yarık ve çevresindeki hale.
-    add.shader = Gradient.radial(top, w0 * 1.4, [
-      color.withValues(alpha: 0.16 * k),
-      color.withValues(alpha: 0),
-    ]);
-    canvas.drawOval(
-      Rect.fromCenter(center: top, width: w0 * 2.8, height: w0 * 0.9),
-      add,
-    );
-    add.shader = null;
-    add.color = color.withValues(alpha: 0.45 * k);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromCenter(center: top.translate(0, 1), width: w0, height: 2.5),
-        const Radius.circular(1.2),
-      ),
-      add,
-    );
+    if (game.level.def.theme == LevelTheme.cave) {
+      _airDuct(canvas, top, w0, color, k);
+    } else {
+      // Tavandaki açıklık: ışığın sızdığı ince bir yarık ve çevresindeki hale.
+      add.shader = Gradient.radial(top, w0 * 1.4, [
+        color.withValues(alpha: 0.16 * k),
+        color.withValues(alpha: 0),
+      ]);
+      canvas.drawOval(
+        Rect.fromCenter(center: top, width: w0 * 2.8, height: w0 * 0.9),
+        add,
+      );
+      add.shader = null;
+      add.color = color.withValues(alpha: 0.45 * k);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: top.translate(0, 1), width: w0, height: 2.5),
+          const Radius.circular(1.2),
+        ),
+        add,
+      );
+    }
     // Yerde ışığın havuzu.
     final pool = bottom.translate(0, -2);
     add.shader = Gradient.radial(pool, w1 * 0.9, [
@@ -207,6 +211,50 @@ class LightShafts extends Component with HasGameReference<GolgeGame> {
         add,
       );
     }
+  }
+
+  /// Derinkuyu: ışık, tüfe oyulmuş hava bacasından iner. Baca kayanın içinde
+  /// daralarak yükselir; ağzı kabadır, yalnız ışık alan yanağı görünür.
+  void _airDuct(Canvas canvas, Offset top, double w, Color color, double k) {
+    const tall = 58.0;
+    final l = w * 0.62;
+    final duct = Path()
+      ..moveTo(top.dx - l - 5, top.dy + 3)
+      ..quadraticBezierTo(
+        top.dx - l,
+        top.dy - 10,
+        top.dx - l * 0.8,
+        top.dy - 24,
+      )
+      ..lineTo(top.dx - l * 0.62 - 7, top.dy - tall)
+      ..lineTo(top.dx + l * 0.62 - 7, top.dy - tall)
+      ..lineTo(top.dx + l * 0.86, top.dy - 20)
+      ..quadraticBezierTo(top.dx + l, top.dy - 6, top.dx + l + 6, top.dy + 3)
+      ..close();
+    canvas.drawPath(
+      duct,
+      Paint()
+        ..shader = Gradient.linear(
+          top,
+          top.translate(-7, -tall),
+          [
+            Color.lerp(const Color(0xFF241109), color, 0.13 * k)!,
+            Color.lerp(const Color(0xFF160A06), color, 0.05 * k)!,
+            const Color(0x00120805),
+          ],
+          const [0, 0.55, 1],
+        ),
+    );
+    canvas.drawPath(
+      Path()
+        ..moveTo(top.dx + l * 0.62 - 7, top.dy - tall * 0.8)
+        ..lineTo(top.dx + l * 0.86, top.dy - 20)
+        ..quadraticBezierTo(top.dx + l, top.dy - 6, top.dx + l + 6, top.dy + 3),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..color = color.withValues(alpha: 0.16 * k),
+    );
   }
 
   void _waterReflection(

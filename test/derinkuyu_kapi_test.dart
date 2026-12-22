@@ -26,7 +26,7 @@ Future<(Player, RollingDoor)> load(GolgeGame game) async {
     g.removeFromParent();
   }
   await game.ready();
-  return (game.player!, game.world.children.whereType<RollingDoor>().single);
+  return (game.player!, game.world.children.whereType<RollingDoor>().first);
 }
 
 void stand(Player p, double col, int row) {

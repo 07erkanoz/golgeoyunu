@@ -504,6 +504,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
           if (r > 0 &&
               !lv.solid(c, r - 1) &&
               theme != LevelTheme.cistern &&
+              theme != LevelTheme.cave &&
               theme != LevelTheme.underworld) {
             _topDressing(canvas, theme, x, y, rnd, ink, line);
           }
@@ -512,10 +513,11 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
               theme != LevelTheme.cistern) {
             if (theme.snowy) {
               _icicles(canvas, x, y, rnd);
-            } else if (theme == LevelTheme.ark || theme == LevelTheme.peri) {
+            } else if (theme == LevelTheme.ark ||
+                theme == LevelTheme.cave ||
+                theme == LevelTheme.peri) {
               // Ahşap ve tüf: altından bir şey sarkmaz.
-            } else if (theme == LevelTheme.cave ||
-                theme == LevelTheme.underworld) {
+            } else if (theme == LevelTheme.underworld) {
               for (var i = 0; i < 2; i++) {
                 if (rnd.nextDouble() < 0.4) continue;
                 final sx = x + rnd.nextDouble() * (kTile - 8);
@@ -775,6 +777,9 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
               line,
             );
           }
+        case '|' when theme == LevelTheme.cave:
+          // Kuyunun duvarına oyulmuş basamak oyukları ve kuyu ipi.
+          paintDerinkuyuIp(canvas, x, y, r);
         case '|':
           line.strokeWidth = 2.2;
           final vine = Path();

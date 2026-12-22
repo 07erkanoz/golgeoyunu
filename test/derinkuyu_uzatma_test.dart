@@ -1,5 +1,4 @@
-// Derinkuyu uzatması (tools/derinkuyu_uzatma.py): Karanlık Galeri, Rüzgâr
-// Bacası, Yeraltı Pazarı.
+// Derinkuyu'nun son salonu: sandık sete itilir, kol çıkışın kapısını açar.
 import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +10,7 @@ import 'package:golge/game/maps.dart';
 import 'package:golge/game/player.dart';
 
 const _dt = 1 / 60;
-const _at = 345;
+const _at = 195;
 
 int get _lv => levels.indexWhere((d) => identical(d.map, kMapDerinkuyu));
 
@@ -38,83 +37,11 @@ void _run(GolgeGame g, double s) {
   }
 }
 
-/// Sağa yürür; önündeki zincire tırmanır, tepede zıplayıp sağa geçer.
-bool _walkAndClimb(GolgeGame g, Player p, double goal, int goalRow) {
-  final k = g.controls.keyboard;
-  var still = 0;
-  var lastY = p.position.y;
-  for (var i = 0; i < 60 * 40; i++) {
-    if (p.onGround &&
-        p.center.x > goal * kTile &&
-        ((p.position.y + Player.h) / kTile - goalRow - 1).abs() < 0.3) {
-      k.release();
-      return true;
-    }
-    still = (p.state == PlayerState.vine && p.position.y == lastY)
-        ? still + 1
-        : 0;
-    lastY = p.position.y;
-    // Zincirden atlayınca yukarı tuşu bırakılır (yeniden tutunmasın).
-    final leaping = p.state != PlayerState.vine && !p.onGround;
-    k
-      ..right = true
-      ..up = !leaping
-      ..jump = still > 5 || (leaping && p.velocity.y < 0);
-    g.update(_dt);
-    if (p.isDead) break;
-  }
-  k.release();
-  return false;
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWithGame<GolgeGame>(
-    'Karanlık Galeri: inilir, zincirlerle geri çıkılır',
-    GolgeGame.new,
-    (game) async {
-      final p = await _place(game, _at + 5.0, 7);
-      game.update(_dt);
-      expect(_walkAndClimb(game, p, _at + 64.5, 7), isTrue, reason: _where(p));
-    },
-  );
-
-  testWithGame<GolgeGame>(
-    'Rüzgâr Bacası: sütunun altından geçip akımla çıkış geçidine süzülünür',
-    GolgeGame.new,
-    (game) async {
-      final p = await _place(game, _at + 82.0, 7);
-      game.update(_dt);
-      final k = game.controls.keyboard;
-      var ok = false;
-      for (var i = 0; i < 60 * 30 && !ok; i++) {
-        final x = p.center.x / kTile - _at;
-        final y = p.position.y / kTile;
-        // Önce aşağı (süzülmeden) düş, sütunun altından sağa geç; akıma
-        // gir, yükselince sağa süzül.
-        final inShaft = x > 116.4 && x < 118;
-        final high = y < 6.5;
-        k
-          ..right = !inShaft || high
-          ..jump =
-              (inShaft && !p.onGround) ||
-              (high && !p.onGround) ||
-              (x > 110 && p.onGround && !inShaft);
-        game.update(_dt);
-        ok =
-            p.onGround &&
-            x > 121 &&
-            ((p.position.y + Player.h) / kTile - 8).abs() < 0.3;
-        if (p.isDead) break;
-      }
-      k.release();
-      expect(ok, isTrue, reason: _where(p));
-    },
-  );
-
-  testWithGame<GolgeGame>(
-    'Yeraltı Pazarı: sandık tezgâha itilir, kol kapıyı açar',
+    'Son salon: sandık tezgâha itilir, kol kapıyı açar',
     GolgeGame.new,
     (game) async {
       final p = await _place(game, _at + 191.0, 7);
@@ -193,7 +120,7 @@ void main() {
   );
 
   testWithGame<GolgeGame>(
-    'Yeraltı Pazarı: tezgâha yerden çıkılmaz',
+    'Son salon: tezgâha yerden çıkılmaz',
     GolgeGame.new,
     (game) async {
       final p = await _place(game, _at + 194.0, 7);
