@@ -2160,7 +2160,7 @@ const levels = <LevelDef>[
         1815,
         1866,
       ],
-      breaths: [(655, 725), (790, 865), (1145, 1215), (1665, 1780)],
+      breaths: [(642, 690), (790, 865), (1665, 1765)],
       caravan: (225, 1850),
     ),
     skiMarks: kSkiMarksPalandoken,

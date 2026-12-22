@@ -18,6 +18,7 @@ import 'package:golge/game/level.dart';
 import 'package:golge/game/mechanics.dart';
 import 'package:golge/game/nemrut.dart';
 import 'package:golge/game/ski.dart';
+import 'package:golge/game/ski_kervan.dart';
 import 'package:golge/game/winter.dart';
 import 'package:golge/game/perde.dart';
 import 'package:golge/game/player.dart';
@@ -2107,20 +2108,37 @@ void main() {
         final pl = game.player!;
         if (pl.center.x > goalX) break;
         final x = pl.center.x;
+        // Fenerli ipe yaklaşınca çömelir; önüne atılan fenerin üstünden
+        // atlar.
+        final ip = game.world.children.whereType<FenerIpi>().any((r) {
+          final d = r.position.x - x;
+          return d > -30 && d < 60 + pl.skiSpeed * 0.35;
+        });
+        keys(game).down = ip;
         if (pl.onGround) {
-          final rock = game.world.children.whereType<SkiRock>().any(
-            (r) => r.position.x - x > 0 && r.position.x - x < 70,
-          );
+          final rock =
+              game.world.children.whereType<SkiRock>().any(
+                (r) => r.position.x - x > 0 && r.position.x - x < 70,
+              ) ||
+              game.world.children.whereType<AtilanFener>().any(
+                (r) => r.position.x - x > 10 && r.position.x - x < 80,
+              );
           // Uçurumun kenarına yakın zıplar (takla uçurumu iyi zamanlama ister).
           final gap =
               (s.at(x + 36) == null && !railAt(x + 36)) ||
               (s.at(x + 52) == null && !railAt(x + 52));
-          keys(game).jump = rock || gap;
+          keys(game).jump = (rock || gap) && !(ip && !gap);
         } else {
           final spin = pl.skiAirSpin % (2 * math.pi);
           final left = toLand(pl);
+          // İneceği yerin hemen önünde ip varsa takla atmaz.
+          final inis = x + pl.velocity.x * left;
+          final ipte = game.world.children.whereType<FenerIpi>().any(
+            (r) => (r.position.x - inis - 60).abs() < 190,
+          );
           keys(game).jump =
               flips &&
+              (spin > 0.15 || !ipte) &&
               (spin > 0.15
                   ? (2 * math.pi - spin) / Player.flipRate < left
                   : left > 2 * math.pi / Player.flipRate + 0.08);
@@ -2138,6 +2156,7 @@ void main() {
       }
       keys(game)
         ..right = false
+        ..down = false
         ..jump = false;
       return deaths;
     }

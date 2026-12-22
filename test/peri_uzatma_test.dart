@@ -75,7 +75,7 @@ void main() {
     'Albastı\'nın Bağı: ışığı açık bekleyeni Albastı bulur',
     GolgeGame.new,
     (game) async {
-      final p = await _place(game, _at + 117.0, 25);
+      final p = await _place(game, _at + 117.0, 21);
       var died = false;
       for (var i = 0; i < 60 * 20 && !died; i++) {
         game.update(_dt);
@@ -89,7 +89,7 @@ void main() {
     'Albastı\'nın Bağı: demir nalın yanında bekleyene Albastı giremez',
     GolgeGame.new,
     (game) async {
-      final p = await _place(game, _at + 121.0, 25);
+      final p = await _place(game, _at + 121.0, 21);
       expect(
         game.world.children.whereType<AlbastiHunter>().length,
         greaterThanOrEqualTo(4),
