@@ -100,4 +100,70 @@ void main() {
       expect(planks.every((k) => !k.laid), isTrue, reason: 'köprü dağıldı');
     },
   );
+
+  testWithGame<GolgeGame>(
+    'taşa ilk yaklaşınca gölge kendisi gösterir, söz söylenir',
+    GolgeGame.new,
+    (game) async {
+      final (_, planks) = await _setup(game);
+      final p = game.player!;
+      var guided = p.shadowGuiding;
+      var most = 0;
+      for (var i = 0; i < 60 * 6; i++) {
+        game.update(1 / 60);
+        game.cinematic = false;
+        guided |= p.shadowGuiding;
+        final n = planks.where((k) => k.laid).length;
+        if (n > most) most = n;
+      }
+      expect(guided, isTrue);
+      expect(game.debugOnceSeen('intro:shadowBridge'), isTrue);
+      expect(most, inInclusiveRange(3, planks.length - 1));
+      expect(p.isDead, isFalse);
+      for (var i = 0; i < 60 * 4; i++) {
+        game.update(1 / 60);
+      }
+      expect(planks.any((k) => k.laid), isFalse, reason: 'iz silinir');
+    },
+  );
+
+  // Telefonda oyuncunun yaptığı: ↑, sonra çubuğu sağa basılı tutmak (parmak
+  // biraz yukarı kayar). Başka hiçbir şey bilmesi gerekmez.
+  testWithGame<GolgeGame>(
+    'dokunmatikte ↑ sonra yalnız sağa itmek köprüyü geçirir',
+    GolgeGame.new,
+    (game) async {
+      final (stone, planks) = await _setup(game);
+      final p = game.player!;
+      for (var i = 0; i < 60 * 8; i++) {
+        game.update(1 / 60);
+        game.cinematic = false;
+      }
+      final t = game.controls.touch;
+      t
+        ..up = true
+        ..stick = const Offset(0, -0.8);
+      for (var i = 0; i < 8; i++) {
+        game.update(1 / 60);
+      }
+      expect(p.steeringShadow, isTrue, reason: 'çubuk yukarı: gölge gider');
+      t.release();
+      for (var i = 0; i < 5; i++) {
+        game.update(1 / 60);
+      }
+      final far = planks.last.position.x + 2 * kTile;
+      for (var i = 0; i < 60 * 12 && !p.isDead && p.center.x < far; i++) {
+        t
+          ..right = true
+          ..up = i % 90 > 40
+          ..stick = Offset(0.8, i % 90 > 40 ? -0.5 : 0);
+        game.update(1 / 60);
+        game.cinematic = false;
+      }
+      t.release();
+      expect(stone.isMounted, isTrue);
+      expect(p.isDead, isFalse);
+      expect(p.center.x, greaterThanOrEqualTo(far));
+    },
+  );
 }

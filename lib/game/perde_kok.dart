@@ -477,7 +477,17 @@ void _wKarabasan(
         ..imageFilter = ui.ImageFilter.blur(sigmaX: 2.4, sigmaY: 2.4),
     );
   } else if (a < 0.99) {
-    c.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, a));
+    // Katman yalnız gövdenin kapladığı yer kadar: oyunda bütün ekranı
+    // kaplayan katman telefonda, belirdiği ve söndüğü an takılma yapıyordu.
+    c.saveLayer(
+      Rect.fromLTRB(
+        o.dx - 330 * s,
+        o.dy - 260 * s,
+        o.dx + 330 * s,
+        o.dy + 80 * s,
+      ),
+      Paint()..color = Color.fromRGBO(0, 0, 0, a),
+    );
   } else {
     c.save();
   }

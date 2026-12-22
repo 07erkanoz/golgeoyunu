@@ -228,7 +228,7 @@ class Hints {
     'shadowPlate':
         'Eşik yalnız gölgeyi tanır · gölgeni eşikte bırak, kapı inmeden koş',
     'shadowBridge':
-        'Gölge boşlukta da yürür · yürüdüğü yerde mürekkep köprü kalır',
+        'Gölgen boşlukta yürür, ardında köprü kalır · taşta {up} gölgeni gönder, karşıya yürüt',
     'coldBridge': '{firefly} Kandilci yolu yalnız onların feneriyle belirir · ateşböceği at, Kandilci ona dalınca ışığında geç',
     'eyeStone': 'Dev gölgenin başı perdedeki göze · kavanozunun ışığı taştaki göze · ikisi birden: kapı açılır',
     'lift': 'Bir kefeye sandık koy · öteki yükselir',
@@ -368,7 +368,8 @@ class Hints {
     'shadowCrack': 'Only a shadow fits through the crack · walk yours to the lever',
     'shadowLever': '{up} Send your shadow · walk it through the bars to the lever',
     'shadowPlate': 'The threshold knows only shadows · leave yours on it, run before the gate drops',
-    'shadowBridge': 'Your shadow walks on empty air · an ink bridge stays where it walks',
+    'shadowBridge': 
+        'Your shadow walks on empty air and leaves a bridge · {up} at the stone to send it, walk it across',
     'coldBridge': '{firefly} The Lamplighters\' path shows only in their lanterns · throw a firefly, cross in the light while one stares at it',
     'eyeStone': 'The giant shadow\'s head on the eye in the screen · your jar\'s light on the eye in the stone · both at once: the gate opens',
     'lift': 'Put a crate on one pan · the other rises',

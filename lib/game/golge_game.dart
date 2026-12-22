@@ -2320,6 +2320,9 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   bool eventSeen(String key) => _whispersShown.contains('event:$key');
   void markEvent(String key) => _whispersShown.add('event:$key');
 
+  /// Söz bir kez söylendi mi (testler için).
+  bool debugOnceSeen(String key) => _whispersShown.contains('once:$key');
+
   // ---------------------------------------------------- sırlar, sürprizler
   // Küçük sürprizler oyun başına bir kez olur (kayıtla); bulunan sırlar
   // oyundan oyuna kalır, Defter'de sayılır (bkz. docs/SIRLAR_PLANI.md).
@@ -2912,6 +2915,10 @@ class GolgeGame extends FlameGame with KeyboardEvents {
 
   /// Bir düzeneğin ilk karşılaşma ipucu.
   void hint(String key) => _queueHint(key);
+
+  /// Düzeneğin sözü, yalnız bir kez (her karede çağrılabilir).
+  void introduceOnce(String key) =>
+      once('intro:$key', Hints.text(key), story: false);
 
   /// Yeni yetenek: ilk kez ipucu simgesini beklemeden ekrana yazılır
   /// (oyuncu H'ye, simgeye dokunmayı bilmese de görür); sonra yalnız simge.

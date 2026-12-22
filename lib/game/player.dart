@@ -23,7 +23,7 @@ import 'ski.dart';
 import 'strings.dart';
 import 'puzzles.dart';
 import 'rig.dart';
-import 'shadow_decoy.dart' show ShadowPlate;
+import 'shadow_decoy.dart' show InkPlank, ShadowPlate;
 import '../settings.dart';
 
 enum PlayerState { normal, hang, climbUp, vine, swing, dead }
@@ -286,7 +286,10 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     // Gölge yürütülürken girdi gölgeye gider, Sâye donar; ↑ gölgeyi bırakır.
     final steer = steeringShadow && state == PlayerState.normal;
     if (steer) {
-      if (upPressed) {
+      // Dokunmatikte sağa sola iterken parmak yukarı kayar: çubuk daha çok
+      // yana yatıksa ↑ sayılmaz (gölge uçurumun ortasında kalmasın).
+      final drift = c.stick.dx.abs() > c.stick.dy.abs();
+      if (upPressed && !drift) {
         releaseShadow();
       } else {
         _steerShadow(dt, dir, jumpPressed);
@@ -2058,11 +2061,33 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         _returnAt = _moodT + 0.8;
       }
     }
+    // Köprü tamam, gölge öte yakada: gölge orada bekler, denetim Sâye'ye
+    // döner (oyuncu ↑ ile bırakmayı bilmese de yoluna koşar).
+    if (_shGround &&
+        !level.shadowBridgeAt(_shadowX, _shadowY + 4) &&
+        _bridgeBehind()) {
+      releaseShadow();
+      return;
+    }
     // Çok uzun yürütülen gölge yorulur, kendiliğinden döner.
     if (_moodT > _steerMax || (_returnAt >= 0 && _moodT > _returnAt)) {
       _sentPhase = 2;
       _sentHold = _moodT;
     }
+  }
+
+  /// Sâye ile gölgesinin arasında baştan sona kurulmuş bir köprü var mı.
+  bool _bridgeBehind() {
+    final a = math.min(center.x, _shadowX), b = math.max(center.x, _shadowX);
+    for (final (c0, c1, r) in level.def.shadowBridges) {
+      if (a > c0 * kTile || b < (c1 + 1) * kTile) continue;
+      if ((r * kTile - _shadowY).abs() > kTile) continue;
+      final planks = game.world.children.whereType<InkPlank>().where(
+        (k) => k.position.x >= c0 * kTile && k.position.x <= c1 * kTile,
+      );
+      if (planks.isNotEmpty && planks.every((k) => k.laid)) return true;
+    }
+    return false;
   }
 
   // ------------------------------------------------- yol gösteren gölge
