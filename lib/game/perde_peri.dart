@@ -1643,6 +1643,7 @@ void _zOva(Canvas c, double Function(double) y, {double koyu = 0}) {
     c.drawPath(q, _aOyma(0.12 - 0.02 * j, 1));
   }
   c.restore();
+  if (koyu >= 1) return;
   final ot = _stroke(
     Paint()
       ..color = Color.lerp(

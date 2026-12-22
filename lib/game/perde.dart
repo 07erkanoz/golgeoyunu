@@ -27,6 +27,8 @@ part 'perde_nemrut.dart';
 part 'perde_hayvan.dart';
 part 'perde_kar.dart';
 part 'perde_peri.dart';
+part 'perde_kok.dart';
+part 'perde_demir.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';
@@ -449,13 +451,13 @@ class PerdePainter {
         case PerdeScene.underground:
           _yeraltiPerdesi(canvas, time, progress);
         case PerdeScene.otuken:
-          _otukenScene(canvas, time, progress);
+          _otukenPerdesi(canvas, time, progress);
         case PerdeScene.akAna:
-          _akAnaScene(canvas, time, progress);
+          _akAnaPerdesi(canvas, time, progress);
         case PerdeScene.erlik:
-          _erlikScene(canvas, time, progress);
+          _erlikPerdesi(canvas, time, progress);
         case PerdeScene.ergenekon:
-          _ergenekonScene(canvas, time, progress);
+          _ergenekonPerdesi(canvas, time, progress);
         case PerdeScene.gok:
           _gokScene(canvas, time, progress);
         case PerdeScene.ulgen:

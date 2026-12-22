@@ -634,12 +634,7 @@ void _agSaye(
     c.restore();
   }
   _P._saye(ink, hole, time, jar: jar, reach: ownArm ? raise : 0, kneel: kneel);
-  if (smile > 0) {
-    // Baş kımıldadıkça gülüşü de onunla gider.
-    if (ownArm) {
-      final d = PerdeSaye.headShift;
-      c.translate(d.dx * 62 / 36, d.dy * 62 / 36);
-    }
+  if (smile > 0 && !ownArm) {
     final cut = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
@@ -1774,28 +1769,6 @@ void _endingScene(Canvas canvas, double time, double u) {
     );
   }
 }
-
-/// Bir silueti perdede çizer: ayakların ortası [at], boyu [height] birim.
-void _shape(
-  Canvas canvas,
-  Path shape,
-  Offset at,
-  double height,
-  Paint p, {
-  bool flip = false,
-  double rotate = 0,
-}) {
-  canvas.save();
-  canvas.translate(at.dx, at.dy);
-  canvas.rotate(rotate);
-  canvas.scale((flip ? -1 : 1) * height / 100, height / 100);
-  canvas.drawPath(shape, p);
-  canvas.restore();
-}
-
-/// Satır [k] okunurken (u: k..k+1) beliren, sonunda sönen görünürlük.
-double _line(double u, double k) =>
-    _span(u, k + 0.05, k + 0.35) * (1 - _span(u, k + 0.85, k + 1.0));
 
 void _gokScene(Canvas canvas, double time, double u) {
   _P._c = canvas;
