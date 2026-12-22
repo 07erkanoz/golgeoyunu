@@ -2189,7 +2189,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       if (place == WhisperPlace.tehlike) {
         narration.whisper(level.def.whisperTexts[i], urgent: true);
       } else if (place == WhisperPlace.yazi) {
-        narration.whisper(level.def.whisperTexts[i], extra: true);
+        narration.whisper(level.def.whisperTexts[i]);
       }
     }
     _warnDangers(p, dangers);
@@ -2354,8 +2354,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
 
   /// [story] false: oynanışı da anlatan söz (düzeneğin şiiri, kovalamaca,
   /// binek); hikâye fısıltıları kapalıyken de söylenir.
-  /// Olay sözü süstür: o an başka söz varsa araya girmez, "Az önce"
-  /// panelinde durur. [urgent] tehlike uyarısı: hemen söylenir.
+  /// [urgent] tehlike uyarısı: ötekileri keser, hemen söylenir.
   void once(
     String key,
     String text, {
@@ -2369,7 +2368,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     if (hint) {
       narration.hint(text, queue: true);
     } else {
-      narration.whisper(text, story: story, extra: story, urgent: urgent);
+      narration.whisper(text, story: story, urgent: urgent);
     }
   }
 
@@ -2545,20 +2544,17 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     _still = tree == null || moving ? 0 : _still + dt;
     if (tree == null) return;
     final col = (tree.x / kTile).round();
-    // Her ağaç tek rivayet anlatır; ötekiler Defter'dedir.
-    final here = [
+    final waiting = [
       for (final (i, c) in _tales)
-        if ((c - col).abs() <= 1) i,
+        if ((c - col).abs() <= 1 &&
+            !_whispersShown.contains('$levelIndex:tale:$i'))
+          i,
     ]..sort();
-    if (here.any((i) => _whispersShown.contains('$levelIndex:tale:$i'))) {
-      return;
-    }
-    final waiting = here;
     if (waiting.isEmpty) return;
     // İlk kez: ağacın yanında durunca anlatacağı söylenir (ipucu simgesi).
     _queueHint('treeTale');
     // Yalnız sakinken ve başka söz yokken anlatır.
-    if (_still < 2 || narration.busy || !calmMoment) return;
+    if (_still < 1.2 || narration.busy || !calmMoment) return;
     final i = waiting.first;
     if (i >= level.def.whisperTexts.length) return;
     _whispersShown.add('$levelIndex:tale:$i');

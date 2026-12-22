@@ -319,20 +319,9 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       GameAudio.instance.talking;
 
   /// Tek seferde tek söz: yeni söz öncekinin bitmesini bekler, üstüne
-  /// binmez. [extra] süs sözüdür: başka söz varken hiç gelmez, yalnız
-  /// "Az önce" panelinde durur. [urgent] tehlike uyarısıdır: ötekileri
-  /// keser, hemen söylenir.
-  void whisper(
-    String text, {
-    bool story = true,
-    bool extra = false,
-    bool urgent = false,
-  }) {
+  /// binmez. [urgent] tehlike uyarısıdır: ötekileri keser, hemen söylenir.
+  void whisper(String text, {bool story = true, bool urgent = false}) {
     if (story && !urgent && !Settings.storyWhispers) {
-      _remember(RecentKind.story, text);
-      return;
-    }
-    if (extra && busy) {
       _remember(RecentKind.story, text);
       return;
     }
