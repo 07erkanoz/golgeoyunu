@@ -44,23 +44,20 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.10, 'firefly', volume: 0.4),
     PerdeCue(4.02, 'firefly', volume: 0.4),
   ],
-  // perde.dart _galata: kanatlar 1,3; bayırda sekiz düşüş 2,085–2,72;
-  // rüzgâr tutar 2,72; kuleden atlar 3,05; sürgün gemisi 4,5.
+  // perde_galata.dart: kanatlar 1,3; bayırda dört deneme 2,085–2,72, her
+  // birinin ortasında yere kapaklanır; rüzgâr tutar 2,72; kuleden atlar 3,05;
+  // sürgün gemisi 4,6.
   PerdeScene.galata: [
     PerdeCue(1.3, 'glide', volume: 0.4),
-    PerdeCue(2.118, 'land', volume: 0.3),
-    PerdeCue(2.198, 'land', volume: 0.3),
-    PerdeCue(2.277, 'land', volume: 0.3),
-    PerdeCue(2.357, 'land', volume: 0.3),
-    PerdeCue(2.436, 'land', volume: 0.3),
-    PerdeCue(2.515, 'land', volume: 0.3),
-    PerdeCue(2.595, 'land', volume: 0.3),
-    PerdeCue(2.674, 'land', volume: 0.3),
+    PerdeCue(2.164, 'land', volume: 0.3),
+    PerdeCue(2.323, 'land', volume: 0.3),
+    PerdeCue(2.482, 'land', volume: 0.3),
+    PerdeCue(2.641, 'land', volume: 0.3),
     PerdeCue(2.72, 'gust', volume: 0.7),
     PerdeCue(3.05, 'glide', volume: 0.6),
-    PerdeCue(4.5, 'creak', volume: 0.4),
+    PerdeCue(4.6, 'creak', volume: 0.4),
   ],
-  // perde.dart _skyroad: fişek 1,05; söner 2,02, denize düşer 2,18;
+  // perde_gokyolu.dart: fişek 1,05; söner 2,02, denize düşer 2,18;
   // Hüdhüd 4,04; Tulpar 5,02.
   PerdeScene.skyroad: [
     PerdeCue(1.05, 'fire', volume: 0.8),
@@ -71,14 +68,14 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.04, 'bird', volume: 0.5),
     PerdeCue(5.02, 'gust', volume: 0.5),
   ],
-  // perde.dart _kaf: zümrüt dağ 0,05; Simurg 1,45; kuş kolu 2,02.
+  // perde_kaf.dart: zümrüt dağ 0,05; Simurg 1,45; kuş kolu 2,02.
   PerdeScene.kaf: [
     PerdeCue(0.05, 'grind', volume: 0.35),
     PerdeCue(1.45, 'memory', volume: 0.45),
     PerdeCue(2.02, 'bird', volume: 0.5),
     PerdeCue(3.3, 'bird', volume: 0.4),
   ],
-  // perde_east.dart _mirrorTale: aynada Simurg 0,3; zincirli el 2,05;
+  // perde_ayna.dart: aynada Simurg 0,3; zincirli el 2,05;
   // tipi 5,0; kavanoz titrer 5,5.
   PerdeScene.mirror: [
     PerdeCue(0.02, 'bird', volume: 0.45),
@@ -88,7 +85,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(5.0, 'gust', volume: 0.8),
     PerdeCue(5.5, 'sting', volume: 0.5),
   ],
-  // perde_east.dart _floodScene: güvercin 0,55; kuzgun 2,06; güvercin
+  // perde_gemi.dart: güvercin 0,55; kuzgun 2,06; güvercin
   // 2,42; Kandilci zinciri 3,25; Ak Ana sudan 5,08.
   PerdeScene.flood: [
     PerdeCue(0.55, 'bird', volume: 0.45),

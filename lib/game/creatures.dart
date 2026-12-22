@@ -373,6 +373,10 @@ class Watcher extends PositionComponent with HasGameReference<GolgeGame> {
   /// Güneş huzmesi gözüne girince bir süre kör kalır.
   double dazzled = 0;
 
+  /// Çizilen huzmenin gücü: kamaşınca ve şüphelenince tek karede sıçramaz.
+  double _beamS = 1, _suspS = 0;
+  double get beamLevel => _beamS;
+
   void dazzle() {
     if (dazzled <= 0) GameAudio.instance.play('suspect', volume: 0.5);
     dazzled = 5;
@@ -430,6 +434,8 @@ class Watcher extends PositionComponent with HasGameReference<GolgeGame> {
           : pr.center + pr.sweep * math.sin(_t * pr.speed);
     }
     _eye = approach(_eye, target, dt, 0.08);
+    _beamS = approach(_beamS, dazzled > 0 ? 0.12 : 1, dt, 0.12);
+    _suspS = approach(_suspS, suspicion, dt, 0.08);
     _aim.update(target, dt);
     _angle = _aim.value;
 
@@ -501,12 +507,12 @@ class Watcher extends PositionComponent with HasGameReference<GolgeGame> {
       beamPath,
       Paint()
         ..shader = ui.Gradient.linear(o.toOffset(), far, [
-          Color.lerp(kWatch, const Color(0xFFF6F2FF), suspicion)!.withValues(
+          Color.lerp(kWatch, const Color(0xFFF6F2FF), _suspS)!.withValues(
             alpha:
-                (0.26 + 0.3 * suspicion) *
-                (suspicion > 0.6 ? 0.8 + 0.2 * math.sin(_t * 29) : 1) *
+                (0.26 + 0.3 * _suspS) *
+                (1 - 0.1 * _suspS * (0.5 + 0.5 * math.sin(_t * 8.5))) *
                 // Gözü kamaşınca projektörünü kapatıp yüzünü siper eder.
-                (dazzled > 0 ? 0.12 : 1),
+                _beamS,
           ),
           kWatch.withValues(alpha: 0),
         ]),

@@ -136,11 +136,20 @@ class Guard extends PositionComponent
   /// biraz daralır ve ağırlığını indirir, ortada yeni yöne geçer, sonra
   /// açılır. (genişlik, yükseklik) ölçeği; eksi genişlik eski yön.
   (double, double) get _turnScale {
-    if (_turnT <= 0) return (1, 1);
-    final u = 1 - _turnT / _turnLen;
+    final left = _turnLeft;
+    if (left <= 0) return (1, 1);
+    final u = 1 - left / _turnLen;
     final mag = 0.82 + 0.18 * math.cos(math.pi * u).abs();
     final dip = 1 - 0.04 * math.sin(math.pi * u);
     return (u < 0.5 ? -mag : mag, dip);
+  }
+
+  /// Dönüşün kalan süresi. Yön bu karede değiştiyse dönüş şimdi başlamış
+  /// sayılır: yoksa beden ve ışık bir kare yeni yöne atlayıp geri geliyordu.
+  /// Dönüşün ortasında geri dönen kaldığı duruştan sürer.
+  double get _turnLeft {
+    if (facing == _drawnFacing) return _turnT;
+    return _turnT > 0 ? _turnLen - _turnT : _turnLen;
   }
 
   int _drawnFacing = -1;
@@ -156,13 +165,14 @@ class Guard extends PositionComponent
     _prevSpeed = speed;
     if (facing != _drawnFacing) {
       // Döner: fener ve etek savrulur, beden bir an yan döner.
+      _turnT = _turnLeft;
       _drawnFacing = facing;
-      _turnT = _turnLen;
       _swingS.kick(-28);
       _hemS.kick(-14);
     }
     _turnT = math.max(0, _turnT - dt);
     _life += dt;
+    _updateBeam(dt);
     _probe = approach(
       _probe,
       state == GuardState.alert ||
@@ -458,47 +468,48 @@ class Guard extends PositionComponent
       _staffAngle * 0.70 +
       _probe * 0.07 * math.sin(_life * 2.1 - 0.48);
 
-  /// Fener konisinin kayada kesilmiş görünür bölgesi (dünya koordinatı);
-  /// koni hiçbir kayaya değmiyorsa null. [litBeams] ile birlikte kurulur.
-  Path? get coneShape {
-    litBeams;
-    return _cone;
+  // Işığın görünüşü: görüş kuralı ([coneRange], [facing]) bir anda değişir,
+  // çizilen ışık ona yumuşakça varır.
+  double _beamRange = viewDistance;
+  double _doubtS = 0, _alertS = 0, _lureS = 0;
+
+  /// Çizilen huzmenin menzili.
+  double get beamRange => _beamRange;
+
+  /// Çizilen huzmenin yönü: beden dönüşün ortasında yeni yöne geçer, ışık
+  /// da onunla.
+  int get beamFacing => _turnScale.$1 < 0 ? -facing : facing;
+
+  /// Dönerken ışık kısılıp yeni yönde açılır (0-1).
+  double get beamLevel {
+    final left = _turnLeft;
+    if (left <= 0) return 1;
+    final u = 1 - left / _turnLen;
+    return math.cos(math.pi * u).abs();
   }
 
-  Path? _cone;
+  void _updateBeam(double dt) {
+    final alert = state == GuardState.alert || state == GuardState.chase;
+    final doubt = state == GuardState.investigate ? 0.6 : suspicion;
+    _beamRange = approach(_beamRange, coneRange, dt, 0.16);
+    _alertS = approach(_alertS, alert ? 1 : 0, dt, alert ? 0.09 : 0.3);
+    _doubtS = approach(_doubtS, doubt, dt, 0.12);
+    _lureS = approach(_lureS, distracted ? 1 : 0, dt, 0.2);
+  }
 
-  /// Kayada kesilmiş huzme katmanları ([SoftEdge.widths] sırasıyla). Kırpma
-  /// yerine yol kesişimi: telefonda (Skia) her karede değişen yumuşak
-  /// kenarlı kırpma maskesi fener önünde takılma yapıyordu. Şekil fenerin
-  /// piksele yuvarlanmış yerine, yönüne ve menziline bağlı: fener yalnız
-  /// piksel altı sallanınca yeniden kurulmaz (gözle fark edilmez).
+  /// Kayada kesilmiş huzme katmanları ([SoftEdge.widths] sırasıyla, dünya
+  /// koordinatı). Fenerin tam yerinden kurulur; yuvarlanınca huzme fenerin
+  /// ardından basamak basamak geliyordu. Karanlık katmanı ve fenerin kendisi
+  /// aynı karede bir kez kurulmuş şekli kullanır.
   List<Path> get litBeams {
-    final l = _lantern;
-    final key = (
-      l.x.round(),
-      l.y.round(),
-      facing,
-      coneRange.round(),
-      SoftEdge.widths.length,
-    );
+    final l = _lantern.toOffset();
+    final key = (l, beamFacing, _beamRange, SoftEdge.widths.length);
     if (key != _beamsKey) {
       _beamsKey = key;
-      final at = Offset(key.$1.toDouble(), key.$2.toDouble());
-      final mid = facing > 0 ? 0.0 : math.pi;
-      _cone = level.visibility(
-        at,
-        coneRange * 1.05,
-        from: mid - 0.8,
-        to: mid + 0.8,
-        rays: 28,
-      );
-      final seen = _cone;
-      _beams = [
-        for (final k in SoftEdge.widths)
-          seen == null
-              ? _beamAt(at, k)
-              : Path.combine(PathOperation.intersect, _beamAt(at, k), seen),
-      ];
+      final spread = _beamRange * 0.5 + 34;
+      _beams = level.lanternBeams(l, beamFacing, _beamRange, [
+        for (final k in SoftEdge.widths) spread * k,
+      ]);
     }
     return _beams;
   }
@@ -510,24 +521,8 @@ class Guard extends PositionComponent
   /// Kandilci de ışığı da çizilmez (yürüyüşü ve görüşü sürer).
   Rect get drawnArea => Rect.fromCircle(
     center: _lantern.toOffset(),
-    radius: coneRange * 1.15,
+    radius: math.max(coneRange, _beamRange) * 1.15,
   ).expandToInclude(toRect().inflate(24));
-
-  /// Fener huzmesinin dünyadaki şekli (görüş alanı); [k] yanlara açılışın
-  /// oranı (yumuşak kenar katmanları için). Kayada kesilmesi [coneShape].
-  Path beamShape([double k = 1]) => _beamAt(_lantern.toOffset(), k);
-
-  Path _beamAt(Offset l, double k) {
-    final f = facing.toDouble();
-    final range = state == GuardState.chase ? viewDistance * 1.4 : viewDistance;
-    final spread = (range * 0.5 + 34) * k;
-    return Path()
-      ..moveTo(l.dx, l.dy - 3)
-      ..lineTo(l.dx + f * range, l.dy - spread)
-      ..lineTo(l.dx + f * range, l.dy + spread)
-      ..lineTo(l.dx, l.dy + 3)
-      ..close();
-  }
 
   bool _canSee(Player p) {
     if (p.isDead || p.hidden) return false;
@@ -574,21 +569,25 @@ class Guard extends PositionComponent
     final lantern = _lanternLocal;
 
     // Fener konuşur: şüphe arttıkça ışık beyazlaşır ve sertleşir; görünce
-    // titreşerek parlar. ("?" ve "!" işaretleri yok.)
-    final doubt = state == GuardState.investigate ? 0.6 : suspicion;
-    final flicker = alert
-        ? 0.88 + 0.12 * math.sin(_t * 31) * math.sin(_t * 7)
-        : 1.0;
+    // güçlenir. ("?" ve "!" işaretleri yok.)
+    // Alarmda ışık çakmaz: güçlü yanar, hafifçe soluk alır.
+    final doubt = _doubtS;
+    final flicker = 1 - _alertS * (0.05 + 0.05 * math.sin(_life * 8.5));
     // Görsel deneme: tehlike ışığı daha doygun nane-camgöbeği, koni net.
     final toon = Cartoon.on && game.level.def.theme == LevelTheme.cistern;
     final beam = Color.lerp(
       toon ? Cartoon.danger : kCold,
       const Color(0xFFF2FFFC),
-      alert ? 0.8 : doubt * (toon ? 0.35 : 0.6),
+      lerpDouble(doubt * (toon ? 0.35 : 0.6), 0.8, _alertS)!,
     )!;
     final beamAlpha =
-        (alert ? 0.42 : (distracted ? 0.07 : 0.14 + doubt * 0.16)) *
+        lerpDouble(
+          lerpDouble(0.14 + doubt * 0.16, 0.07, _lureS)!,
+          0.42,
+          _alertS,
+        )! *
         flicker *
+        beamLevel *
         (toon ? Cartoon.beam : 1);
 
     // Işık konisi: kayada kesilir; ucu düz bir çizgi değil, uzaklıkla
@@ -600,9 +599,7 @@ class Guard extends PositionComponent
         canvas.translate(-gw, 0);
       }
       canvas.translate(-position.x, -position.y);
-      final range = state == GuardState.chase
-          ? viewDistance * 1.4
-          : viewDistance;
+      final range = _beamRange;
       final l = _lantern.toOffset();
       final beams = litBeams;
       // Tehlikeli ışık yalnız rengiyle değil desenle de seçilir: fenerden
@@ -642,13 +639,13 @@ class Guard extends PositionComponent
       );
       canvas.restore();
     }
-    final halo = 30 + doubt * 14 + (alert ? 22 : 0);
+    final halo = 30 + doubt * 14 + 22 * _alertS;
     canvas.drawCircle(
       lantern,
       halo,
       Paint()
         ..shader = ui.Gradient.radial(lantern, halo, [
-          beam.withValues(alpha: 0.55 * flicker),
+          beam.withValues(alpha: 0.55 * flicker * beamLevel),
           beam.withValues(alpha: 0),
         ]),
     );

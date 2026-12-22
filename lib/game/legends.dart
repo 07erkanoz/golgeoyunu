@@ -871,6 +871,14 @@ class FireVent extends PositionComponent with HasGameReference<GolgeGame> {
 
   bool get burning => heat >= 1 && !plugged;
 
+  /// Alevin boyu ve ışığı (0-1): hızla parlar, sonunda çekilir.
+  double get glow {
+    final age = _t % (rest + warn + burn) - rest - warn;
+    if (age <= 0) return 0;
+    return (math.min(1.0, age / 0.16) * math.min(1.0, (burn - age) / 0.22))
+        .clamp(0.0, 1.0);
+  }
+
   Rect get flame =>
       Rect.fromLTWH(position.x - 12, position.y - 3 * kTile, 24, 3 * kTile);
 
@@ -961,17 +969,16 @@ class FireVent extends PositionComponent with HasGameReference<GolgeGame> {
       return;
     }
     // Alev bir anda fışkırır, sönerken çöker.
-    final age = (_t % (rest + warn + burn)) - rest - warn;
-    final grow = math.min(1.0, age / 0.16) * math.min(1.0, (burn - age) / 0.22);
+    final grow = glow;
     FlameArt.paint(
       canvas,
       _t,
       3 * kTile,
       24,
-      grow: math.sqrt(grow.clamp(0.0, 1.0)),
+      grow: math.sqrt(grow),
       seed: position.x * 0.013,
     );
-    glowDot(canvas, const Offset(0, -40), 60, kEmber, 0.45);
+    glowDot(canvas, const Offset(0, -40), 60, kEmber, 0.45 * grow);
   }
 }
 

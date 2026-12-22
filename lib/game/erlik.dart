@@ -13,6 +13,7 @@ import 'myth_figures.dart';
 import 'palette.dart';
 import 'persist.dart';
 import 'player.dart';
+import 'rig.dart';
 import 'puzzles.dart';
 
 // XIV · Erlik'in Katı (docs/MITOLOJI.md §5): yerin altında ışık tehlikeli,
@@ -44,6 +45,7 @@ class Kormos extends PositionComponent with HasGameReference<GolgeGame> {
   double reach = 0;
   bool hunting = false;
   int facing = 1;
+  final _turn = Turn();
 
   /// Bu karede neye yöneldi (yoksa null).
   Vector2? _target;
@@ -149,6 +151,7 @@ class Kormos extends PositionComponent with HasGameReference<GolgeGame> {
       _step(home, drift * 0.7, dt);
     }
     reach += ((hunting ? 1.0 : 0.0) - reach) * math.min(1, dt * 3);
+    _turn.update(facing, dt);
     if (p != null && !p.isDead && (p.center - position).length < 17) {
       p.die(cause: DeathCause.dark);
     }
@@ -161,7 +164,7 @@ class Kormos extends PositionComponent with HasGameReference<GolgeGame> {
   void render(Canvas canvas) {
     canvas.save();
     canvas.translate(size.x / 2, size.y + 4 + math.sin(_t * 2) * 1.5);
-    canvas.scale(facing * 0.36, 0.36);
+    canvas.scale(_turn.scale * 0.36, 0.36);
     MythFigures.kormos(canvas, _t, reach: reach);
     canvas.restore();
   }

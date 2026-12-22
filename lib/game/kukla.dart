@@ -7,6 +7,7 @@
 // buradaki parçaları kullanır.
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data' show Float64List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show rootBundle;
@@ -261,6 +262,16 @@ class KuklaInput {
   /// buçuğun altına inmez; perdede yavaş kayan Sâye kısacık, sık adımlar
   /// atıyordu.
   bool longStride = false;
+
+  /// Perde: ayaklar tek tek basar ([SayeKukla._planFeet]). Basan ayak
+  /// dünyada kıpırdamaz; durunca geride kalan ayak kısa bir adımla toplanır.
+  bool steps = false;
+
+  /// Perde: zeminin yükselip alçalması (aşağı +, birim/sn; yokuş, merdiven).
+  double slopeV = 0;
+
+  /// Bir dizinin üstüne çöküş (0..1; perde).
+  double kneel = 0;
 
   /// Ayak merkezinin dünyadaki yüksekliği (zincirde el el üstüne tırmanış).
   double worldY = 0;
@@ -792,6 +803,10 @@ class SayeKukla {
 
   // Dururken canlılık ve hızlanıp yavaşlarken gövdenin ağırlığı.
   double _idle = 0, _idleT = 0;
+  double _kneelS = 0;
+
+  /// Elindeki kavanozun kolu tuttuğu (0-1); eksi: daha belli değil.
+  double _held = -1;
   double _slowV = 0, _swayA = 0, _swayV = 0;
 
   /// [from]-[to] arasında yumuşakça açılıp kapanan pencere (0-1).
@@ -823,6 +838,180 @@ class SayeKukla {
     _swayA += _swayV * dt;
   }
 
+  // ------------------------------------------ perdede tek tek atılan adım
+  // Ayak 0 yakındaki, 1 uzaktaki. Yerler ayak merkezine göre, ayağın
+  // dinlenme yerinden farktır; gövde ilerledikçe basan ayak geri kalır.
+  bool _planOn = false;
+  final _foot = [0.0, 0.0]; // parmak ucu
+  final _footY = [0.0, 0.0]; // yokuşta ayak merkezine göre yüksekliği
+  final _footToY = [0.0, 0.0];
+  final _footTo = [0.0, 0.0]; // havadaki ayağın varacağı yer
+  final _footP = [0.0, 0.0]; // kalkarkenki eğim
+  final _footLand = [9.0, 9.0]; // basalı geçen süre
+  final _footStrike = [0.0, 0.0]; // basarken topuğun eğimi
+  int _inAir = -1;
+  int _lastSwing = 0;
+  double _swingT = 0, _swingD = 0.4, _swingLen = 0;
+  double _still = 0;
+
+  static final _footHome = [
+    _footX(_nearLeg) - 7 * _px,
+    _footX(_backLeg) - 2 * _px,
+  ];
+  static final _footLen = (_toe.dx - _heel.dx) * k;
+
+  /// Yüzünü öbür yana döndü: ayaklar yerde kaldığı yerde kalır.
+  void turned() {
+    for (var j = 0; j < 2; j++) {
+      _foot[j] = -_foot[j];
+      _footTo[j] = -_footTo[j];
+    }
+  }
+
+  /// Geride kalan ayağın topuğu kalkar.
+  static double _toeOff(double back) => 0.55 * sm((back - 1.4) / 6.5);
+
+  List<(V, double)> _planFeet(KuklaInput i, double dt) {
+    final v = i.forward.abs();
+    final dir = i.forward < 0 ? -1.0 : 1.0;
+    if (!_planOn) {
+      _planOn = true;
+      _inAir = -1;
+      final p = _shown;
+      for (var j = 0; j < 2; j++) {
+        _footLand[j] = 9;
+        _footY[j] = 0;
+        _foot[j] = p == null
+            ? 0
+            : ((j == 0 ? p.fF : p.fB).dx -
+                      rot(_legA - _toe, j == 0 ? p.pF : p.pB).dx * k -
+                      _footHome[j])
+                  .clamp(-9.0, 9.0);
+      }
+    }
+    final moving = v > 1;
+    _still = moving ? 0 : _still + dt;
+    // İnsan gibi: hızlandıkça adım hem uzar hem sıklaşır.
+    final len = moving
+        ? (2.7 * math.sqrt(v)).clamp(4.5, _legLen * 1.08).toDouble() *
+              (dir > 0 ? 1 : 0.5) // geri çekilirken küçük adımlar
+        : 0.0;
+    final adv = i.forward * dt;
+    for (var j = 0; j < 2; j++) {
+      _foot[j] -= adv;
+      _footTo[j] -= adv;
+      _footY[j] = (_footY[j] - i.slopeV * dt).clamp(-5.0, 5.0);
+      _footToY[j] = (_footToY[j] - i.slopeV * dt).clamp(-5.0, 5.0);
+      _footLand[j] += dt;
+    }
+    void lift(int j, double dur) {
+      _inAir = j;
+      _swingT = 0;
+      _swingD = dur;
+      _swingLen = len;
+      _footP[j] = _toeOff(-_foot[j] * dir) * dir;
+      _footTo[j] = moving ? len / 2 * dir + i.forward * dur : 0;
+      _footToY[j] = moving
+          ? (i.slopeV / v * len / 2 + i.slopeV * dur).clamp(-5.0, 5.0)
+          : 0;
+    }
+
+    if (_inAir < 0) {
+      if (moving) {
+        // Hızlanırken geride kalan ayak bacağın boyunu aşmadan kalkar.
+        if ((_foot[0] + _foot[1]) / 2 * dir < -0.2 * len ||
+            math.min(_foot[0] * dir, _foot[1] * dir) < -0.68 * _legLen) {
+          final d = (_foot[0] - _foot[1]) * dir;
+          final j = d.abs() < 0.8 ? 1 - _lastSwing : (d < 0 ? 0 : 1);
+          lift(j, (0.8 * len / v).clamp(0.2, 0.5).toDouble());
+        }
+      } else if (_still > 0.10) {
+        final j =
+            _foot[0].abs() + _footY[0].abs() > _foot[1].abs() + _footY[1].abs()
+            ? 0
+            : 1;
+        if (_foot[j].abs() > 0.7 || _footY[j].abs() > 0.5) {
+          lift(j, 0.30 + 0.012 * _foot[j].abs());
+          _swingLen = _foot[j].abs();
+        }
+      }
+    }
+    if (_inAir >= 0) {
+      final j = _inAir;
+      // Adım sürerken gövde hızlandıysa ayak da çabuklaşır.
+      final due = moving ? (0.8 * len / v).clamp(0.2, 0.5) : _swingD;
+      _swingT += dt * math.max(1, _swingD / due);
+      final left = math.max(0.0, _swingD - _swingT);
+      final to = moving ? len / 2 * dir + i.forward * left : 0.0;
+      // Hız değişirse varacağı yer yumuşakça kayar.
+      _footTo[j] = _approach(_footTo[j], to, dt, 0.07);
+      final toY = moving
+          ? (i.slopeV / v * len / 2 + i.slopeV * left).clamp(-5.0, 5.0)
+          : 0.0;
+      _footToY[j] = _approach(_footToY[j], toY, dt, 0.07);
+      if (_swingT >= _swingD) {
+        _foot[j] = _footTo[j];
+        _footY[j] = _footToY[j];
+        _footLand[j] = 0;
+        _footStrike[j] =
+            -0.2 * dir * (_swingLen / 11).clamp(0.0, 1.0).toDouble();
+        _lastSwing = j;
+        _inAir = -1;
+      }
+    }
+    // Kolların, başın ve eteğin evresi adımdan okunur.
+    double phase;
+    if (_inAir >= 0) {
+      phase = 0.58 + 0.42 * (_swingT / _swingD) + (_inAir == 1 ? 0.5 : 0);
+    } else {
+      final ds = v > 1 ? 0.2 * len / v : 0.2;
+      phase =
+          0.08 * (_footLand[_lastSwing] / ds).clamp(0.0, 1.0) +
+          (_lastSwing == 1 ? 0.5 : 0);
+    }
+    var d = (phase - _q) % 1.0;
+    if (d > 0.5) d -= 1;
+    _q = (_q + d * (1 - math.exp(-dt / 0.05))) % 1.0;
+
+    return [
+      for (var j = 0; j < 2; j++)
+        if (j == _inAir)
+          () {
+            final u = (_swingT / _swingD).clamp(0.0, 1.0);
+            final size = (_swingLen / 11).clamp(0.0, 1.0).toDouble();
+            final strike = -0.2 * dir * size;
+            final p =
+                _footP[j] * (1 - sm(u / 0.55)) + strike * sm((u - 0.45) / 0.55);
+            final up =
+                math.sin(math.pi * math.pow(u, 0.9)) *
+                _legLen *
+                (0.075 + 0.085 * size);
+            final x0 = _footHome[j] + _foot[j];
+            final x1 = _footHome[j] + _footTo[j];
+            final w = sm(u);
+            final y = _footY[j] + (_footToY[j] - _footY[j]) * w - up;
+            final toe = x0 + (x1 - x0) * w;
+            // Parmaktan kalkar, topuğun üstüne iner.
+            final h = dir > 0 ? sm((u - 0.25) / 0.55) : 0.0;
+            return (
+              V.lerp(_onToe(toe, y, p), _onHeel(toe - _footLen, y, p), h)!,
+              p,
+            );
+          }()
+        else
+          () {
+            final x = _footHome[j] + _foot[j];
+            final land = 1 - sm(_footLand[j] / 0.11);
+            if (land > 0 && dir > 0) {
+              final p = _footStrike[j] * land;
+              return (_onHeel(x - _footLen, _footY[j], p), p);
+            }
+            final p = _toeOff(-_foot[j] * dir) * (dir > 0 ? 1 : 0);
+            return (_onToe(x, _footY[j], p), p);
+          }(),
+    ];
+  }
+
   _Pose _ground(KuklaInput i, double dt) {
     final alive = i.naturalMotion && identical(i, _mainIn);
     if (alive) _stepPresence(i, dt);
@@ -838,7 +1027,22 @@ class SayeKukla {
     final v = i.forward.abs() * (1 - i.iceGlide);
     // Yavaş giderken de belirgin yürüyüş (perdede ağır yürüyüş): adım
     // kısalır ama saniyede iki adımın altına inmez, kollar yine sallanır.
-    _amp = _approach(_amp, (v / 4).clamp(0.0, 1.0), dt, 0.06);
+    final plan = i.steps && v < (_planOn ? 66 : 56);
+    // Yürüyüşten koşuya (ve geri) poz kısa bir karışımla geçer.
+    if (i.steps && plan != _planOn && _shown != null && _mode == i.mode) {
+      _from = _shown;
+      _blendT = 0;
+      _blendDur = 0.14;
+    }
+    if (!plan) _planOn = false;
+    _amp = plan
+        ? _approach(
+            _amp,
+            (math.sqrt(v / 26)).clamp(0.0, 1.0) * (v > 1 ? 1 : 0),
+            dt,
+            v > 1 ? 0.16 : 0.22,
+          )
+        : _approach(_amp, (v / 4).clamp(0.0, 1.0), dt, 0.06);
     _run = _approach(_run, ((v - 60) / 80).clamp(0.0, 1.0), dt, 0.15);
     _crouch = _approach(
       _crouch,
@@ -880,33 +1084,58 @@ class SayeKukla {
       stance = (g * cad / v).clamp(0.22, 0.68);
     }
     // Geri geri yürüyüşte evre tersine akar.
-    _q = (_q + cad * dt * (i.forward < 0 ? -1 : 1)) % 1.0;
+    final planned = plan ? _planFeet(i, dt) : null;
+    if (planned == null) {
+      _q = (_q + cad * dt * (i.forward < 0 ? -1 : 1)) % 1.0;
+    } else {
+      stance = 0.58;
+    }
     final q = _q, qB = (q + 0.5) % 1.0;
     if (identical(i, _mainIn)) {
-      final gait = i.iceGlide < 0.001 && e > 0.02;
+      final gait = planned == null && i.iceGlide < 0.001 && e > 0.02;
       _plantF = gait && q < stance;
       _plantB = gait && qB < stance;
     }
-    final fF = _gaitFoot(
-      q,
-      _nearLeg,
-      g,
-      stance,
-      e,
-      run,
-      -3 * _px * (1 - e),
-      0.45 + 0.55 * size,
-    );
-    final fB = _gaitFoot(
-      qB,
-      _backLeg,
-      g,
-      stance,
-      e,
-      run,
-      2 * _px * (1 - e),
-      0.45 + 0.55 * size,
-    );
+    var fF =
+        planned?[0] ??
+        _gaitFoot(
+          q,
+          _nearLeg,
+          g,
+          stance,
+          e,
+          run,
+          -3 * _px * (1 - e),
+          0.45 + 0.55 * size,
+        );
+    var fB =
+        planned?[1] ??
+        _gaitFoot(
+          qB,
+          _backLeg,
+          g,
+          stance,
+          e,
+          run,
+          2 * _px * (1 - e),
+          0.45 + 0.55 * size,
+        );
+    // Diz çöküş: uzaktaki ayak geri açılıp dizini yere koyar, yakındaki
+    // önde basar.
+    _kneelS = _approach(_kneelS, i.kneel, dt, 0.05);
+    final kn = sm(_kneelS);
+    if (kn > 0.001) {
+      final arc = math.sin(math.pi * kn) * 1.4;
+      fF = (
+        V.lerp(fF.$1, _onToe(_footHome[0] + 5.2, 0, 0), kn)! - V(0, arc),
+        fF.$2 * (1 - kn),
+      );
+      fB = (
+        V.lerp(fB.$1, _onToe(_footHome[1] - 7.0, 0, 1.05), kn)! -
+            V(0, arc * 0.5),
+        fB.$2 + (1.05 - fB.$2) * kn,
+      );
+    }
     final two = math.cos(4 * math.pi * (q - stance / 2));
     final weight = math.cos(4 * math.pi * (q - 0.15));
     final bob = i.naturalMotion
@@ -937,6 +1166,7 @@ class SayeKukla {
         _legLen * 0.035 * run * e -
         breath +
         kk * _legLen * (i.naturalMotion ? 0.47 : 0.58) +
+        kn * (-_lt * k - 0.9 - _standY) +
         (i.naturalMotion ? _push * (0.65 + 0.28 * weight * e) : 0) +
         dip * 32 * _px +
         0.16 * shift.abs();
@@ -968,6 +1198,10 @@ class SayeKukla {
       }
     }
     final hasJar = i.light > 0.02;
+    _held = _held < 0
+        ? (hasJar ? 1 : 0)
+        : _approach(_held, hasJar ? 1 : 0, dt, 0.11);
+    final held = sm(_held);
     // Çizimde üst kol +46,5°, önkol 0° (yatay) çizilidir: ef=0 iken dirsek
     // doğal ~47° kırıktır. Kavanoz taşırken kol gövdenin önünde seçik ve
     // zarifçe uzanır (sf≈-0.06, ef≈0.04) ve adımla yumuşakça esner.
@@ -1019,25 +1253,30 @@ class SayeKukla {
           2.2 * math.min(0.0, sway) +
           0.05 * shift,
       eb: 0.54 + (0.24 - 0.80 * run) * e - 0.30 * math.max(0, -farFwd) * e,
-      sf: hasJar
-          ? (i.naturalMotion
-                ? -0.07 +
-                      0.28 * (1 - e) +
-                      0.08 * nearFwd * e -
-                      0.05 * run * e -
-                      0.10 * lookJar -
-                      0.6 * sway
-                : sfJar)
-          : sfEmpty,
-      ef: hasJar
-          ? (i.naturalMotion
-                ? 0.04 +
-                      0.07 * run -
-                      0.34 * (1 - e) -
-                      0.10 * lookJar +
-                      0.045 * math.sin(2 * math.pi * (q - 0.16)) * e
-                : efJar)
-          : efEmpty,
+      // Kavanoz sönüp giderken kol pat diye inmez.
+      sf:
+          sfEmpty +
+          ((i.naturalMotion
+                      ? -0.07 +
+                            0.28 * (1 - e) +
+                            0.08 * nearFwd * e -
+                            0.05 * run * e -
+                            0.10 * lookJar -
+                            0.6 * sway
+                      : sfJar) -
+                  sfEmpty) *
+              held,
+      ef:
+          efEmpty +
+          ((i.naturalMotion
+                      ? 0.04 +
+                            0.07 * run -
+                            0.34 * (1 - e) -
+                            0.10 * lookJar +
+                            0.045 * math.sin(2 * math.pi * (q - 0.16)) * e
+                      : efJar) -
+                  efEmpty) *
+              held,
     );
     // Çömelince kavanozu iki eliyle göğsüne/karnına kapatarak saklar.
     if (_hideArm > 0.001) {
@@ -1994,6 +2233,7 @@ class SayeKukla {
 
   /// Gözün ayak merkezine göre yeri (bakış yönünde +x): başın suyun
   /// üstünde kaldığını denetlemek için.
+  static final eyeRest = V(_hipX, _standY) + (const V(940, 465) - _hip0) * k;
   V get eye => _bones.isEmpty ? V.zero : _bones[_head](const V(940, 465));
 
   /// Konsept denemesi (Yerebatan): bir ton açık, sıcak gövde, daha güçlü
@@ -2014,7 +2254,8 @@ class SayeKukla {
     if (jar && glow > 0) {
       // Sâye'nin başı, örgüsü ve gövdesinin arkasında yumuşak altın arka-ışık.
       const bodyBack = V(-1.5, -18.5);
-      c.drawCircle(
+      _halo(
+        c,
         bodyBack,
         30,
         ui.Paint()
@@ -2030,7 +2271,8 @@ class SayeKukla {
           ),
       );
       // Kavanozdan çevreye yayılan belirgin sıcak kehribar-altın ışık halesi.
-      c.drawCircle(
+      _halo(
+        c,
         _jar,
         42,
         ui.Paint()
@@ -2045,7 +2287,8 @@ class SayeKukla {
             const [0, 0.42, 1],
           ),
       );
-      c.drawCircle(
+      _halo(
+        c,
         _jar,
         18,
         ui.Paint()
@@ -2209,6 +2452,21 @@ class SayeKukla {
     if (jar) _paintJar(c);
   }
 
+  /// Perdede dönerken Sâye'nin eni daralır; ışığının halesi daralmaz.
+  double _narrow = 1;
+  void _halo(ui.Canvas c, V at, double r, ui.Paint p) {
+    if (_narrow == 1) {
+      c.drawCircle(at, r, p);
+      return;
+    }
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.scale(1 / _narrow, 1);
+    c.translate(-at.dx, -at.dy);
+    c.drawCircle(at, r, p);
+    c.restore();
+  }
+
   /// Düz tek renk siluet (duvardaki gölge).
   void paintSolid(ui.Canvas c, ui.Color color) {
     if (_bones.isEmpty) return;
@@ -2224,7 +2482,8 @@ class SayeKukla {
     final jar = _jar;
     if (glow > 0) {
       // Kavanozun hemen çevresindeki sıcak altın parıltı.
-      c.drawCircle(
+      _halo(
+        c,
         jar,
         9.5,
         ui.Paint()
@@ -2251,7 +2510,8 @@ class SayeKukla {
     c.save();
     c.translate(jar.dx, jar.dy);
     c.rotate(_jarA * 0.6);
-    c.scale(jarScale * _px);
+    // Işığı bitmek üzereyken kavanoz küçülerek kaybolur (pat diye değil).
+    c.scale(jarScale * _px * (_light / 0.2).clamp(0.0, 1.0));
     final body = ui.RRect.fromRectAndRadius(
       const ui.Rect.fromLTWH(-11, -12, 22, 26),
       const ui.Radius.circular(6.5),
@@ -2370,6 +2630,10 @@ abstract final class PerdeSaye {
   /// yürümez; çizimden önce açılıp sonra kapatılır.
   static bool riding = false;
 
+  // Çömelince ışığını örtmesi ve ışığının gücü: oyundaki gibi yumuşak.
+  // (Perdede bir anda örtülüyor, ışık tek karede sönüp yanıyordu.)
+  static double _shield = 0, _light = 1;
+
   /// Kanatla uçarken: havada süzülür (bacaklar yürümez).
   static bool flying = false;
 
@@ -2439,35 +2703,63 @@ abstract final class PerdeSaye {
 
   static bool get ready => SayeKukla.ready;
 
-  // Ayak sabitleme (yönetilen perde): yere basan ayağın ekrandaki yeri
-  // kilitlenir; hız değişirken adım boyu değişse de ayak kaymaz, gövde
-  // ayağa göre konumlanır. [_off] perdenin istediği yerden farkı tutar
-  // (birkaç pikselle sınırlı).
-  static int _lockIdx = -1;
-  static double _lockX = 0;
+  // Bakışı ([_facing], ekranda) ve dönüşü: [_turn] -1 iken hâlâ eski yanına
+  // bakar, 1'de dönmüştür.
+  static double _facing = 1, _turn = 1;
 
-  // Yönetilen perdede yürüyüş süzgeci: perde Sâye'yi titretir, sallarsa
-  // adım atmaz; ancak bir yöne en az 2,5 birim taşınınca yürür, yön dönünce
-  // hemen durur (geri geri adım yok).
-  static double _dirSign = 0, _dirNet = 0, _runSign = 0;
+  // Perdedeki sıçrayış: süresi, tepedeki durgunluğu, en hızlı düşüşü.
+  static bool _hop = false;
+  static double _airT = 0, _hopStill = 0, _hopFall = 0;
 
-  static void _lockFoot(double screenX, double facing, double unit) {
-    final s = _k.soles;
-    if (s.isEmpty) return;
-    var lo = 0;
-    for (var j = 1; j < s.length; j++) {
-      if (s[j].dy > s[lo].dy) lo = j;
-    }
-    final grounded = s[lo].dy > -0.6;
-    double wx() => screenX + _off + facing * s[lo].dx * unit;
-    if (grounded && lo == _lockIdx) {
-      _off -= wx() - _lockX;
-      final cap = 6 * unit;
-      _off = _off.clamp(-cap, cap);
-    }
-    _lockIdx = grounded ? lo : -1;
-    _lockX = wx();
+  /// Sahnenin zemini: perdenin (ve kameranın) o anki dönüşümü. Boşsa ekran.
+  static Float64List? stage;
+
+  /// Titreme gibi yer değiştirmeyen kıpırtı ([d] ekran pikseli): zemin de
+  /// onunla kıpırdamış sayılır, Sâye adım atmaya kalkmaz.
+  static void shaken(ui.Offset d, void Function() draw) {
+    final kept = stage;
+    stage =
+        Float64List.fromList(
+            kept ??
+                (Float64List(16)
+                  ..[0] = 1
+                  ..[5] = 1
+                  ..[10] = 1
+                  ..[15] = 1),
+          )
+          ..[12] += d.dx
+          ..[13] += d.dy;
+    draw();
+    stage = kept;
   }
+
+  static Float64List _onStage(Float64List m) {
+    final s = stage;
+    if (s == null) return m;
+    final det = s[0] * s[5] - s[1] * s[4];
+    if (det.abs() < 1e-9) return m;
+    final ia = s[5] / det, ib = -s[1] / det, ic = -s[4] / det, id = s[0] / det;
+    final x = m[12] - s[12], y = m[13] - s[13];
+    return Float64List.fromList(m)
+      ..[0] = ia * m[0] + ic * m[1]
+      ..[1] = ib * m[0] + id * m[1]
+      ..[4] = ia * m[4] + ic * m[5]
+      ..[5] = ib * m[4] + id * m[5]
+      ..[12] = ia * x + ic * y
+      ..[13] = ib * x + id * y;
+  }
+
+  /// Ölçüm testleri: her çizimin zemindeki yeri, ölçeği, bakışı ve kuklası.
+  static void Function(
+    double x,
+    double y,
+    double unit,
+    double facing,
+    SayeKukla k,
+    KuklaInput i,
+    double time,
+  )?
+  probe;
 
   static ui.Offset _unrotate(ui.Offset g, double rot, bool faceLeft) {
     final c = math.cos(rot), s = math.sin(rot);
@@ -2482,6 +2774,90 @@ abstract final class PerdeSaye {
   static final _menuK = SayeKukla();
   static final _menuIn = KuklaInput();
   static double? _menuLast;
+
+  // Perdede aynı anda birden çok Sâye olabilir (sahne geçişi, aynadaki
+  // gölge): her birinin kendi kuklası ve adımı vardır. Tek kukla
+  // paylaşılırken ikincisi belirince ilki yana sıçrıyor, ışığı sönüyordu.
+  // [_pick] bu çizime en yakın duran kuklayı (yoksa yenisini) öne alır.
+  static final _others = <_SayeState>[];
+  static double _unit = 0;
+
+  static _SayeState _store() => _SayeState(
+    k: _k,
+    last: _last,
+    x: _lastX,
+    y: _lastY,
+    unit: _unit,
+    vx: _vx,
+    vy: _vy,
+    off: _off,
+    gx: _gx,
+    going: _going,
+    facing: _facing,
+    turn: _turn,
+    hop: (_hop, _airT, _hopStill, _hopFall),
+    shield: _shield,
+    light: _light,
+  );
+
+  static void _load(_SayeState s) {
+    _k = s.k;
+    _last = s.last;
+    _lastX = s.x;
+    _lastY = s.y;
+    _unit = s.unit;
+    _vx = s.vx;
+    _vy = s.vy;
+    _off = s.off;
+    _gx = s.gx;
+    _going = s.going;
+    _facing = s.facing;
+    _turn = s.turn;
+    _hop = s.hop.$1;
+    _airT = s.hop.$2;
+    _hopStill = s.hop.$3;
+    _hopFall = s.hop.$4;
+    _shield = s.shield;
+    _light = s.light;
+  }
+
+  static void _pick(double time, double x, double y, double unit) {
+    // Zaman geri giderse ya da perde değişirse hepsi baştan.
+    bool stale(double? t) => t == null || time < t - 0.001 || time - t > 0.5;
+    _others.removeWhere((s) => stale(s.last));
+    // Uygunluk: aynı boyda, yakında ve bu karede başka yerde çizilmemiş.
+    double miss(double? t, double sx, double sy, double u) {
+      if (stale(t) || u <= 0 || (u / unit - 1).abs() > 0.12) {
+        return double.infinity;
+      }
+      final d = math.sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy)) / unit;
+      if ((time - t!).abs() < 1e-9) return d < 0.5 ? d : double.infinity;
+      return d < 40 ? d : double.infinity;
+    }
+
+    var best = miss(_last, _lastX, _lastY, _unit);
+    var at = -1;
+    for (var i = 0; i < _others.length; i++) {
+      final s = _others[i];
+      final d = miss(s.last, s.x, s.y, s.unit);
+      if (d < best) {
+        best = d;
+        at = i;
+      }
+    }
+    if (at >= 0) {
+      final next = _others[at];
+      _others[at] = _store();
+      _load(next);
+    } else if (best == double.infinity) {
+      if (!stale(_last)) _others.add(_store());
+      _last = null;
+    }
+    _unit = unit;
+  }
+
+  static double _approachTo(double v, double to, double dt, double tau) =>
+      to + (v - to) * math.exp(-dt / tau);
 
   /// Menünün perdesinde yerinde duran Sâye (ayak noktası orijinde).
   static void drawMenu(ui.Canvas c, double scale, double time) {
@@ -2498,6 +2874,9 @@ abstract final class PerdeSaye {
     _menuK.paint(c, rim: 0.35, jar: true);
     c.restore();
   }
+
+  /// Son çizilen kuklanın gözünün duruştaki yerinden farkı (oyun birimi).
+  static ui.Offset get headShift => _k.eye - SayeKukla.eyeRest;
 
   /// Son çizilen kuklanın elinde tuttuğu kavanozun perde koordinatındaki yeri.
   static ui.Offset jarAt(
@@ -2544,16 +2923,23 @@ abstract final class PerdeSaye {
     double a = 1,
     ui.Color? tint,
     bool driven = false,
+    double kneel = 0,
   }) {
     if (!ready || a <= 0) return;
-    final last = _last;
-    final m = c.getTransform();
-    final sx = math.sqrt(m[0] * m[0] + m[1] * m[1]);
+    // Yer, perdenin kendi zemininde ölçülür: kamera yaklaşırken ya da
+    // kayarken Sâye yürüyor sanılmaz.
+    final m = _onStage(c.getTransform());
+    // Dikey ölçek: yan dönerken incelen tasvirde boy değişmez.
+    final sx = math.sqrt(m[4] * m[4] + m[5] * m[5]);
     final screenX = m[0] * feet.dx + m[4] * feet.dy + m[12];
     final screenY = m[1] * feet.dx + m[5] * feet.dy + m[13];
     final unit = scale * (sx > 0 ? sx : 1); // ekran pikseli / oyun birimi
     // Ekranda yüzü hangi yana: perdenin aynalaması ile [faceLeft].
     final facing = (m[0] < 0 ? -1.0 : 1.0) * (faceLeft ? -1 : 1);
+    _pick(time, screenX, screenY, unit);
+    final last = _last;
+    // Aynı karenin aynı yerdeki ikinci çizimi (ışıyan gölgesi).
+    final copy = last != null && (time - last).abs() < 1e-9;
     if (last == null || time < last - 0.001 || time - last > 2) {
       // Yeni perde: kukla baştan (yaylı parçalar yerine otursun).
       _k = SayeKukla();
@@ -2565,16 +2951,24 @@ abstract final class PerdeSaye {
       _off = 0;
       _gx = 0;
       _going = false;
-      _lockIdx = -1;
-      _dirSign = 0;
-      _runSign = 0;
+      _facing = facing;
+      _turn = 1;
+      _hop = false;
       _in
+        ..landDip = 0
         ..mode = KuklaMode.ground
+        ..steps = driven
+        ..kneel = kneel
         ..forward = 0
         ..naturalMotion = naturalMotion
         ..ledgeContact = false
         ..crouching = crouch
         ..reach = reach;
+      _shield = crouch && reach < 0.05 ? 1 : 0;
+      _light = jar.clamp(0.0, 1.0);
+      _in
+        ..shield = _shield
+        ..light = _light;
       for (var i = 0; i < 30; i++) {
         _k.step(1 / 60, _in);
       }
@@ -2607,38 +3001,75 @@ abstract final class PerdeSaye {
           !riding &&
           !flying &&
           rot.abs() < 0.25;
-      // Havada (sıçrayış, düşüş, yükseliş, uçuş): yalnız dikey hız belirgin
-      // biçimde yatay hızdan büyükse havada sayılır (yokuşta/merdivende
-      // yürürken yanlışlıkla zıplama pozuna girmesin).
-      final airborne =
-          (free && _vy.abs() > 42 && _vy.abs() > _vx.abs() * 1.35) ||
-          (flying && mode == null);
+      // Havada (sıçrayış, düşüş, uçuş): dikey hız belirgin biçimde yataydan
+      // büyükse. Yönetilen perdede sıçrayış tepe noktasında bölünmez: yere
+      // inene (düşüş birden kesilene) kadar sürer, inince dizleri esner.
+      final vyNow = movedY / dt0, vxNow = movedX / dt0;
+      var landed = false;
+      if (driven && free && !jumped) {
+        _airT += dt0;
+        if (!_hop) {
+          if (vyNow.abs() > 26 && vyNow.abs() > vxNow.abs() * 0.8) {
+            _hop = true;
+            _airT = 0;
+            _hopStill = 0;
+            _hopFall = 0;
+          }
+        } else {
+          _hopStill = vyNow.abs() < 8 ? _hopStill + dt0 : 0;
+          if ((_hopFall > 22 && vyNow < _hopFall * 0.35) ||
+              _hopStill > 0.14 ||
+              _airT > 1.6) {
+            _hop = false;
+            landed = _hopFall > 22;
+          }
+          _hopFall = math.max(_hopFall, vyNow);
+        }
+      } else {
+        _hop = false;
+      }
+      final airborne = driven
+          ? (free && _hop) || (flying && mode == null)
+          : (free && _vy.abs() > 42 && _vy.abs() > _vx.abs() * 1.35) ||
+                (flying && mode == null);
+      // Yüzünü döndü: kâğıt gibi incelip döner, ayakları yerinde kalır.
+      if (facing != _facing) {
+        _facing = facing;
+        if (driven && !jumped) {
+          _turn = -_turn;
+          _k.turned();
+        } else {
+          _turn = 1;
+        }
+      }
+      _turn = math.min(1, _turn + dt0 / 0.13);
       if (jumped) {
         _off = 0;
         _gx = 0;
         _going = false;
-        _dirSign = 0;
-        _runSign = 0;
       } else if (driven && free && !airborne) {
-        // Yönetilen perde (açılış): perde Sâye'yi nereye götürürse kukla o
-        // karede tam o hızla adım atar ve tam orada çizilir; basan ayak yerde
-        // kalır (tahmin, gecikme, yetişme yok).
+        // Yönetilen perde: perde Sâye'yi nereye götürürse gövde tam oradadır;
+        // ayaklar yere tek tek basar, basan ayak kaymaz ([KuklaInput.steps]).
+        // Perde bir anda yürütüp bir anda durdurur; gövdenin ağırlığı var:
+        // kalkarken ivmelenir, dururken yavaşlayıp yerine oturur.
         final v = movedX / dt0;
-        if (v.abs() < 0.4) {
-          _dirSign = 0;
-          _runSign = 0;
+        final e = -_off / unit;
+        final off0 = _off;
+        if (v.abs() > 90) {
+          _gx = v;
+          _off *= math.exp(-dt0 / 0.15);
         } else {
-          if (v.sign != _dirSign) {
-            _dirSign = v.sign;
-            _dirNet = 0;
-            if (_runSign != _dirSign) _runSign = 0;
-          }
-          _dirNet += movedX;
-          if (_runSign == 0 && _dirNet.abs() > (naturalMotion ? 0.4 : 2.5)) {
-            _runSign = _dirSign;
-          }
+          // Geride kaldıysa biraz sıkı yürüyüp yetişir, koşmaz.
+          final more = 5 + 0.2 * v.abs();
+          final want = v + (e * 7).clamp(-more, more);
+          final most = (150 + 2.2 * v.abs() + 16 * e * e) * dt0;
+          _gx += (want - _gx).clamp(-most, most);
+          if (v.abs() < 0.2 && e.abs() < 0.06 && _gx.abs() < 1) _gx = 0;
+          _off += (_gx * dt0 - movedX) * unit;
+          _off = _off.clamp(-7 * unit, 7 * unit);
         }
-        _gx = _runSign != 0 && v.sign == _runSign ? v : 0;
+        // Çizilen gövdenin gerçek hızı: adım buna göre atılır.
+        _gx = v + (_off - off0) / unit / dt0;
         _going = false;
       } else if (free && !airborne && !crouch) {
         // Yavaşsa ardında kalır, birkaç gerçek adımla yetişir, durur;
@@ -2715,20 +3146,26 @@ abstract final class PerdeSaye {
             ? _unrotate(grip, rot, faceLeft) / scale
             : null
         ..crouching = crouch
-        ..shield = crouch && reach < 0.05 ? 1 : 0
+        ..shield = _shield = _approachTo(
+          _shield,
+          crouch && reach < 0.05 ? 1 : 0,
+          dt0,
+          0.12,
+        )
         ..exactArms = driven
+        ..steps = driven && mode == null && !swim && !airborne
+        ..slopeV = driven && free && !airborne
+            ? vyNow.clamp(-0.85 * _gx.abs(), 0.85 * _gx.abs()).toDouble()
+            : 0
+        ..landDip = landed ? 0.13 : math.max(0, _in.landDip - dt0)
+        ..kneel = kneel
         ..longStride = driven && !naturalMotion
-        ..light = jar.clamp(0.0, 1.0);
+        ..light = _light = _approachTo(_light, jar.clamp(0.0, 1.0), dt0, 0.10);
       final dtTotal = (time - last).clamp(0.0, 0.25);
       final steps = (dtTotal / (1 / 60)).ceil().clamp(1, 15);
       final subDt = dtTotal / steps;
       for (var s = 0; s < steps; s++) {
         _k.step(subDt, _in);
-      }
-      if (driven && free && !airborne && !jumped) {
-        _lockFoot(screenX, facing, unit);
-      } else {
-        _lockIdx = -1;
       }
       _last = time;
     }
@@ -2736,12 +3173,19 @@ abstract final class PerdeSaye {
     // Yürüyerek yetişirken istenen yerin biraz ardında çizilir.
     c.translate(feet.dx + (m[0].abs() > 1e-6 ? _off / m[0] : 0), feet.dy);
     if (rot != 0) c.rotate(rot);
-    c.scale(faceLeft ? -scale : scale, scale);
+    // Dönüşün ortasında bile kâğıdın eni kalır.
+    final wide = _turn >= 1
+        ? 1.0
+        : (_turn < 0 ? -1 : 1) * (0.12 + 0.88 * sm(_turn.abs()));
+    c.scale((faceLeft ? -scale : scale) * wide, scale);
     if (flying && mode == null) {
       // Süzülürken gövde gidiş yönüne yatar (oyundaki gibi, kalçadan).
       c.translate(0, -14);
       c.rotate(0.16);
       c.translate(0, 14);
+    }
+    if (tint == null) {
+      probe?.call(screenX + _off, screenY, unit, facing * wide, _k, _in, time);
     }
     final layer = a < 1;
     if (layer) {
@@ -2757,10 +3201,45 @@ abstract final class PerdeSaye {
     if (tint != null) {
       _k.paintSolid(c, tint);
     } else {
-      _k.paint(c, rim: 0.35, jar: jar > 0.05);
+      final shown = copy ? jar.clamp(0.0, 1.0) : _light;
+      final kept = _k._light;
+      _k._light = shown;
+      _k._narrow = wide.abs();
+      _k.paint(c, rim: 0.35, jar: shown > 0.02);
+      _k
+        .._light = kept
+        .._narrow = 1;
     }
     if (w != null) _wing(c, back, w, time, near: true, tint: tint);
     if (layer) c.restore();
     c.restore();
   }
+}
+
+/// Perdedeki bir Sâye'nin süren hâli (kuklası, adımı, ışığı).
+class _SayeState {
+  const _SayeState({
+    required this.k,
+    required this.last,
+    required this.x,
+    required this.y,
+    required this.unit,
+    required this.vx,
+    required this.vy,
+    required this.off,
+    required this.gx,
+    required this.going,
+    required this.facing,
+    required this.turn,
+    required this.hop,
+    required this.shield,
+    required this.light,
+  });
+
+  final SayeKukla k;
+  final double? last;
+  final double x, y, unit, vx, vy, off, gx;
+  final bool going;
+  final double facing, turn, shield, light;
+  final (bool, double, double, double) hop;
 }

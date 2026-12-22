@@ -49,6 +49,29 @@ double lowerToReach(double rootX, double rootY, Offset foot, double reach) {
 double approach(double x, double target, double dt, double tau) =>
     tau <= 0 ? target : x + (target - x) * (1 - math.exp(-dt / tau));
 
+/// Yön değiştiren tasvirin dönüşü: tek karede aynalanmaz, ince bir kâğıt
+/// gibi yan döner. Yalnız çizim içindir; oynanış yönü anında değişir.
+class Turn {
+  Turn([this.length = 0.22]);
+
+  /// Tam dönüşün süresi (sn).
+  final double length;
+  double? _v;
+
+  void update(int dir, double dt) {
+    final to = dir < 0 ? -1.0 : 1.0;
+    final v = _v ?? to;
+    final step = 2 / length * dt;
+    _v = (to - v).abs() <= step ? to : v + (to > v ? step : -step);
+  }
+
+  /// Yatay ölçek: -1 sola, 1 sağa bakar; ortada incelir, hiç sıfır olmaz.
+  double get scale {
+    final s = math.sin((_v ?? 1) * math.pi / 2);
+    return s.abs() < 0.12 ? (s < 0 ? -0.12 : 0.12) : s;
+  }
+}
+
 /// Sönümlü yay: gecikmeli salınım (kavanoz, fener, atkı, etek). 1/120
 /// saniyelik alt adımlarla ilerler; 30 ile 144 Hz arasında aynı davranır.
 class Spring {

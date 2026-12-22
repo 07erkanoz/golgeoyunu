@@ -564,43 +564,142 @@ class Level {
   bool rectSolid(double left, double top, double right, double bottom) =>
       rectHits(left, top, right, bottom, (ch) => ch == '#');
 
-  /// Işığın kayada kesildiği görünür bölge: [c] merkezinden [from]..[to]
-  /// açıları arasında ışınlar taranır, her biri ilk kaya hücresinde durur.
-  /// Hiçbir ışın kayaya değmediyse null (düz şekil yeter).
-  Path? visibility(
-    Offset c,
-    double radius, {
-    double from = 0,
-    double to = 2 * math.pi,
-    int rays = 72,
-  }) {
-    const step = 5.0;
-    final full = (to - from) >= 2 * math.pi - 1e-6;
-    final shape = Path();
-    if (!full) shape.moveTo(c.dx, c.dy);
-    var blocked = false;
-    final n = full ? rays : rays + 1;
-    for (var i = 0; i < n; i++) {
-      final a = from + (to - from) * i / rays;
-      final dx = math.cos(a);
-      final dy = math.sin(a);
-      var d = step;
-      while (d < radius) {
-        if (cellAt(c.dx + dx * d, c.dy + dy * d) == '#') break;
-        d += step;
-      }
-      if (d < radius) blocked = true;
-      // Kayanın yüzüne kadar (biraz içeri: kenarı aydınlık görünsün).
-      final r = math.min(radius, d + step * 0.6);
-      final x = c.dx + dx * r;
-      final y = c.dy + dy * r;
-      if (full && i == 0) {
-        shape.moveTo(x, y);
-      } else {
-        shape.lineTo(x, y);
+  /// Işığın kayada kesildiği görünür bölge: [c] çevresinde [radius] içinde.
+  /// Hiçbir ışın kayaya değmiyorsa null (düz daire yeter). Işınlar düzenli
+  /// aralıkla ve her kaya köşesinin iki yanından geçer: ışık kaydıkça gölge
+  /// kenarı basamak basamak atlamaz.
+  Path? visibility(Offset c, double radius) {
+    // Kayanın yüzü de aydınlansın diye ışık biraz içeri girer.
+    const bite = 3.0;
+    const n = 48;
+    final c0 = ((c.dx - radius) / kTile).floor();
+    final c1 = ((c.dx + radius) / kTile).ceil();
+    final r0 = ((c.dy - radius) / kTile).floor();
+    final r1 = ((c.dy + radius) / kTile).ceil();
+    var any = false;
+    final angles = <double>[
+      for (var i = 0; i < n; i++) (2 * i / n - 1) * math.pi,
+    ];
+    for (var r = r0; r <= r1; r++) {
+      for (var k = c0; k <= c1; k++) {
+        final a = solid(k - 1, r - 1), b = solid(k, r - 1);
+        final d = solid(k - 1, r), e = solid(k, r);
+        any = any || a || b || d || e;
+        // Düz yüz ya da boşluk: köşe değil.
+        if ((a == b && d == e) || (a == d && b == e)) continue;
+        final x = k * kTile - c.dx, y = r * kTile - c.dy;
+        if (x * x + y * y > radius * radius) continue;
+        final t = math.atan2(y, x);
+        angles
+          ..add(t - 1e-4)
+          ..add(t + 1e-4);
       }
     }
-    return blocked ? (shape..close()) : null;
+    if (!any) return null;
+    angles.sort();
+    var blocked = false;
+    final pts = <Offset>[];
+    for (final a in angles) {
+      final dx = math.cos(a), dy = math.sin(a);
+      final d = rayToRock(c, dx, dy, radius);
+      if (d < radius) blocked = true;
+      final r = math.min(radius, d + bite);
+      pts.add(Offset(c.dx + dx * r, c.dy + dy * r));
+    }
+    return blocked ? (Path()..addPolygon(pts, true)) : null;
+  }
+
+  /// [c]'den ([dx], [dy]) birim yönünde ilk kaya yüzüne uzaklık; [reach]
+  /// içinde kaya yoksa [reach]. Hücre hücre ilerler: sonuç tamdır, ışık
+  /// kaydıkça basamak basamak atlamaz.
+  double rayToRock(Offset c, double dx, double dy, double reach) {
+    var col = (c.dx / kTile).floor(), row = (c.dy / kTile).floor();
+    if (solid(col, row)) return 0;
+    final sc = dx > 0 ? 1 : -1, sr = dy > 0 ? 1 : -1;
+    final stepX = dx.abs() < 1e-9 ? double.infinity : kTile / dx.abs();
+    final stepY = dy.abs() < 1e-9 ? double.infinity : kTile / dy.abs();
+    var nextX = stepX.isInfinite
+        ? stepX
+        : ((dx > 0 ? (col + 1) * kTile - c.dx : c.dx - col * kTile)) / dx.abs();
+    var nextY = stepY.isInfinite
+        ? stepY
+        : ((dy > 0 ? (row + 1) * kTile - c.dy : c.dy - row * kTile)) / dy.abs();
+    while (true) {
+      final d = math.min(nextX, nextY);
+      if (d >= reach) return reach;
+      if (nextX < nextY) {
+        col += sc;
+        nextX += stepX;
+      } else {
+        row += sr;
+        nextY += stepY;
+      }
+      if (solid(col, row)) return d;
+    }
+  }
+
+  /// Fener huzmesinin kayada kesilmiş şekilleri: [at]'ten [facing] yönüne
+  /// [range] uzağa, uçta yanlara [spreads] kadar açılır (en genişi başta).
+  /// Işınlar düzenli aralıkla ve ayrıca her kaya köşesinin iki yanından
+  /// geçer: gölgenin kenarı köşeye tam oturur, kırık kırık görünmez.
+  List<Path> lanternBeams(
+    Offset at,
+    int facing,
+    double range,
+    List<double> spreads,
+  ) {
+    if (spreads.isEmpty) return const [];
+    // Kayanın yüzü de aydınlansın diye ışık biraz içeri girer.
+    const bite = 4.0;
+    Offset end(double a) {
+      final ca = math.cos(a), sa = math.sin(a);
+      final reach = range / ca;
+      final d = rayToRock(at, ca * facing, sa, reach);
+      final r = math.min(reach, d + bite);
+      return Offset(at.dx + ca * facing * r, at.dy + sa * r);
+    }
+
+    final widest = math.atan2(spreads.first, range);
+    const n = 14;
+    final angles = <double>[
+      for (var i = 1; i < n; i++) widest * (2 * i / n - 1),
+    ];
+    final far = at.dx + facing * range;
+    final c0 = (math.min(at.dx, far) / kTile).floor();
+    final c1 = (math.max(at.dx, far) / kTile).ceil();
+    final r0 = ((at.dy - spreads.first) / kTile).floor();
+    final r1 = ((at.dy + spreads.first) / kTile).ceil();
+    for (var r = r0; r <= r1; r++) {
+      for (var c = c0; c <= c1; c++) {
+        final a = solid(c - 1, r - 1), b = solid(c, r - 1);
+        final d = solid(c - 1, r), e = solid(c, r);
+        // Düz yüz ya da boşluk: köşe değil.
+        if ((a == b && d == e) || (a == d && b == e)) continue;
+        final x = (c * kTile - at.dx) * facing;
+        if (x <= 0) continue;
+        final t = math.atan2(r * kTile - at.dy, x);
+        if (t.abs() >= widest) continue;
+        angles
+          ..add(t - 1e-4)
+          ..add(t + 1e-4);
+      }
+    }
+    angles.sort();
+    final ends = [for (final a in angles) end(a)];
+    return [
+      for (final s in spreads)
+        () {
+          final w = math.atan2(s, range);
+          return Path()..addPolygon([
+            at.translate(0, -3),
+            end(-w),
+            for (var i = 0; i < angles.length; i++)
+              if (angles[i].abs() < w) ends[i],
+            end(w),
+            at.translate(0, 3),
+          ], true);
+        }(),
+    ];
   }
 
   bool lineOfSight(Vector2 a, Vector2 b) {

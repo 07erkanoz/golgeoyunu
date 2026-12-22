@@ -8,6 +8,7 @@ import 'golge_game.dart';
 import 'level.dart';
 import 'myth_figures.dart';
 import 'player.dart';
+import 'rig.dart';
 
 // XII · Peri Bacaları: Kızıl Vadi. Anadolu inancında Albastı (Al karısı)
 // kızıl saçlı bir gölgedir; ışığa gelir, demirden korkar. Vadide süzülür,
@@ -97,7 +98,9 @@ class AlbastiHunter extends PositionComponent with HasGameReference<GolgeGame> {
 
   /// Çizimde ellerin ışığa uzanışı (0-1) ve baktığı yan.
   double _reach = 0;
+  double _tilt = 0;
   int _facing = 1;
+  final _turn = Turn(0.28);
 
   static const double drawScale = 0.42;
 
@@ -151,6 +154,9 @@ class AlbastiHunter extends PositionComponent with HasGameReference<GolgeGame> {
     position.setFrom(next);
     _reach += ((hunting ? 1.0 : 0.0) - _reach) * math.min(1, dt * 2.5);
     if (_vel.x.abs() > 4) _facing = _vel.x > 0 ? 1 : -1;
+    _turn.update(_facing, dt);
+    // Eğim hızla birlikte sıfırdan geçer: dönerken sıçramaz.
+    _tilt = approach(_tilt, (_vel.x / speed).clamp(-1.0, 1.0) * 0.45, dt, 0.12);
     if (p != null && !p.isDead && (p.center - position).length < 18) {
       p.die(cause: DeathCause.dark);
       GameAudio.instance.play('fizzle', volume: 0.6);
@@ -161,12 +167,10 @@ class AlbastiHunter extends PositionComponent with HasGameReference<GolgeGame> {
   void render(Canvas canvas) {
     // Gerçek Albastı figürü: uçtuğu yöne bakar, hızlandıkça öne yatar;
     // belden aşağısı dumana karışır, ışığı görünce ellerini uzatır.
-    final f = _facing.toDouble();
-    final tilt = (_vel.x.abs() / speed).clamp(0.0, 1.0) * 0.45;
     canvas.save();
     canvas.translate(0, 26 + math.sin(_t * 2.3) * 1.5);
-    canvas.rotate(f * tilt);
-    canvas.scale(f * drawScale, drawScale);
+    canvas.rotate(_tilt);
+    canvas.scale(_turn.scale * drawScale, drawScale);
     MythFigures.albasti(canvas, _t, reach: _reach, floating: true);
     canvas.restore();
   }

@@ -80,7 +80,22 @@ void _tasvirDemirci(Canvas c, Offset feet, double s, double time, double a) {
   const skin = Color(0xFFE0B080);
   const green = Color(0xFF3A6A3A);
   // Örs ve akkor demir (önde, sağda).
-  final strike = math.pow((time * 0.9) % 1, 4).toDouble();
+  // Çekiç: iner, geri seker, ağır ağır kalkar, tepede bir an durur, hızla
+  // vurur (eskiden vurduğu karede tepeye geri atlıyordu).
+  final beat = (time * 0.9) % 1;
+  double rise(double x) {
+    final k = x.clamp(0.0, 1.0);
+    return k * k * (3 - 2 * k);
+  }
+
+  final strike = beat < 0.1
+      ? 1 - 0.14 * math.sin(beat / 0.1 * math.pi / 2)
+      : beat < 0.68
+      ? 0.86 * (1 - rise((beat - 0.1) / 0.58))
+      : beat < 0.8
+      ? 0.0
+      : math.pow((beat - 0.8) / 0.2, 2.4).toDouble();
+  final sparkT = beat / 0.2;
   _fillRim(
     c,
     Path()
@@ -103,12 +118,13 @@ void _tasvirDemirci(Canvas c, Offset feet, double s, double time, double a) {
     ),
     _hole(a),
   );
-  if (strike > 0.92) {
-    final sp = _hole(a);
+  if (sparkT < 1) {
+    final sp = _hole(a * (1 - sparkT));
     for (var i = 0; i < 9; i++) {
       final ang = -math.pi / 2 + (i - 4) * 0.33;
       c.drawCircle(
-        const Offset(116, -74) + Offset(math.cos(ang), math.sin(ang)) * 22,
+        const Offset(116, -74) +
+            Offset(math.cos(ang), math.sin(ang)) * (8 + 26 * sparkT),
         2.2,
         sp,
       );
@@ -293,21 +309,22 @@ void _tasvirBozkurt(
 // ------------------------------------------------------- Ana iplik
 
 /// Büyük Sâye: o bir gölgedir, kara kalır; elindeki kavanoz ışır.
-void _tasvirSaye(Canvas canvas, Offset feet, double s, double time, double a) {
-  if (a <= 0) return;
+void _tasvirSaye(
+  Canvas canvas,
+  Offset feet,
+  double s,
+  double time,
+  double a, {
+  double kneel = 0,
+}) {
+  if (a <= 0.01) return;
   _P._c = canvas;
-  _P._puppet(
-    canvas,
-    feet,
-    time,
-    0.3,
-    a,
-    (ink, hole) {
-      _P._saye(ink, hole, time);
-    },
-    scale: s,
-    rod: false,
-  );
+  canvas.save();
+  // Öteki tasvirler gibi çubukla sekip yatmaz: ayakları yere basar.
+  canvas.translate(feet.dx, feet.dy);
+  canvas.scale(s);
+  _P._saye(_ink(a), _hole(a), time, kneel: kneel);
+  canvas.restore();
 }
 
 /// Renkli Hüdhüd: safran tepelik, pembe-kızıl gövde, alaca kanat.
@@ -567,7 +584,7 @@ void _heroOverlay(Canvas canvas, PerdeScene scene, double time, double u) {
     case PerdeScene.erlik || PerdeScene.akAna:
       break;
     case PerdeScene.galata || PerdeScene.skyroad || PerdeScene.kaf:
-      // Satır tasvirleri sahnenin kendisinde (PerdePainter._galata, _kaf).
+      // Satır tasvirleri sahnenin kendisinde (_galataPerdesi, PerdePainter._kaf).
       break;
     case PerdeScene.mirror:
       // Satır satır resimleri sahnenin içinde (perde_east.dart).
@@ -613,86 +630,6 @@ void _heroOverlay(Canvas canvas, PerdeScene scene, double time, double u) {
 }
 
 // ------------------------------------------------------------- Yerebatan
-
-/// Güvercin: yuvarlak gövde, küçük baş, yelpaze kuyruk, kalkık kanatlar.
-void _dove(
-  Canvas c,
-  Offset at,
-  double s,
-  double time,
-  double a, {
-  bool flip = false,
-}) {
-  if (a <= 0) return;
-  final ink = _ink(a);
-  c.save();
-  c.translate(at.dx, at.dy);
-  c.scale(flip ? -s : s, s);
-  c.drawOval(Rect.fromCenter(center: Offset.zero, width: 34, height: 18), ink);
-  c.drawCircle(const Offset(16, -7), 7, ink);
-  c.drawPath(
-    Path()
-      ..moveTo(22, -7)
-      ..lineTo(29, -5)
-      ..lineTo(22, -3)
-      ..close(),
-    ink,
-  );
-  c.drawPath(
-    Path()
-      ..moveTo(-14, -2)
-      ..lineTo(-30, -9)
-      ..lineTo(-32, 4)
-      ..lineTo(-14, 4)
-      ..close(),
-    ink,
-  );
-  final flap = math.sin(time * 10) * 0.5;
-  c.save();
-  c.rotate(-0.3 + flap);
-  c.drawPath(
-    Path()
-      ..moveTo(-6, -4)
-      ..quadraticBezierTo(-10, -34, 8, -40)
-      ..quadraticBezierTo(4, -20, 6, -4)
-      ..close(),
-    ink,
-  );
-  c.restore();
-  c.drawCircle(const Offset(18, -8), 1.4, _hole(a));
-  c.restore();
-}
-
-/// Kavuklu sultan: siluetin üstüne iri, yuvarlak kavuk.
-void _sultan(Canvas c, Offset feet, double h, double a, {bool flip = false}) =>
-    _person(c, feet, h, a, _sultanLook, flip: flip);
-
-/// Yelkenli: sürgün gemisi.
-void _ship(Canvas c, Offset at, double s, double a) {
-  final ink = _ink(a);
-  c.save();
-  c.translate(at.dx, at.dy);
-  c.scale(s);
-  c.drawPath(
-    Path()
-      ..moveTo(-50, 0)
-      ..lineTo(50, 0)
-      ..lineTo(36, 16)
-      ..lineTo(-38, 16)
-      ..close(),
-    ink,
-  );
-  c.drawLine(const Offset(0, 0), const Offset(0, -70), ink..strokeWidth = 3);
-  c.drawPath(
-    Path()
-      ..moveTo(4, -66)
-      ..quadraticBezierTo(40, -40, 4, -8)
-      ..close(),
-    ink,
-  );
-  _punchRow(c, const Offset(-40, 8), const Offset(30, 8), 6, 2, a);
-  c.restore();
-}
 
 /// Boş kalan satırlar: her satır kendi tasviriyle; son perde baştan sona.
 void _heroExtra(Canvas canvas, PerdeScene scene, double time, double u) {
