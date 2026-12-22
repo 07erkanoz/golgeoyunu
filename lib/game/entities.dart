@@ -981,6 +981,36 @@ class Bird extends PositionComponent with HasGameReference<GolgeGame> {
     }
   }
 
+  /// Suyun içinde Hüdhüd kendi hava kabarcığında gider.
+  void _bubble(Canvas canvas, double a) {
+    final r = Rect.fromCenter(
+      center: const Offset(0, -9),
+      width: 45 + 1.6 * math.sin(_t * 2.3),
+      height: 45 - 1.6 * math.sin(_t * 2.3),
+    );
+    canvas.drawOval(
+      r,
+      Paint()
+        ..shader = Gradient.radial(
+          r.center,
+          23,
+          [
+            const Color(0xFFE6FFFA).withValues(alpha: 0.05 * a),
+            const Color(0xFFE6FFFA).withValues(alpha: 0.10 * a),
+            const Color(0xFFE6FFFA).withValues(alpha: 0.34 * a),
+          ],
+          const [0, 0.72, 1],
+        ),
+    );
+    final edge = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 1
+      ..color = const Color(0xFFE6FFFA).withValues(alpha: 0.55 * a);
+    canvas.drawOval(r, edge);
+    canvas.drawArc(r.deflate(4.5), -2.5, 0.8, false, edge..strokeWidth = 2.4);
+  }
+
   @override
   void render(Canvas canvas) {
     final a = _alpha.clamp(0.0, 1.0);
@@ -989,6 +1019,10 @@ class Bird extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.save();
     canvas.scale(scaleArt);
     glowDot(canvas, const Offset(0, -8), 24, kLight, 0.26 * a);
+    if (game.level.seaTop != null &&
+        game.level.inWater(position.x, position.y - 6)) {
+      _bubble(canvas, a);
+    }
     if (_look < 0) canvas.scale(-1, 1);
     final bob = _flying ? 0.0 : math.sin(_t * 2) * 0.6;
     canvas.translate(0, bob);

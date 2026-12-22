@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 
@@ -150,7 +151,19 @@ class DolphinPod extends Component with HasGameReference<GolgeGame> {
   }
 
   static void _drawDolphin(Canvas canvas, double t) {
-    final ink = Paint()..color = _ink;
+    // Sırtı ay ışığını alır, karnı açık renk; koyu ama düz kara değil.
+    final ink = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, -16),
+        const Offset(0, 11),
+        const [
+          Color(0xFF6E9AA0),
+          Color(0xFF24444E),
+          Color(0xFF2C525C),
+          Color(0xFFA8C8C4),
+        ],
+        const [0, 0.24, 0.62, 1],
+      );
     final body = Path()
       ..moveTo(40, 1)
       ..quadraticBezierTo(34, -3, 24, -4) // gaga
@@ -189,14 +202,11 @@ class DolphinPod extends Component with HasGameReference<GolgeGame> {
         ..close(),
       ink,
     );
-    canvas.drawLine(
-      const Offset(20, -2),
-      const Offset(-20, -4),
-      Paint()
-        ..color = _line
-        ..strokeWidth = 1,
+    canvas.drawCircle(
+      const Offset(19, -5),
+      1.4,
+      Paint()..color = const Color(0xFF071312),
     );
-    canvas.drawCircle(const Offset(19, -5), 1.4, Paint()..color = _eye);
     canvas.drawPath(
       Path()
         ..moveTo(38, 1)
@@ -379,9 +389,16 @@ class Wreck extends PositionComponent with HasGameReference<GolgeGame> {
 
   @override
   void render(Canvas canvas) {
-    final ink = Paint()..color = const Color(0xFF0B1D1E);
+    // Üstü soluk ışıkta, dibi kumun karanlığında.
+    final ink = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, -150),
+        const Offset(0, 8),
+        const [Color(0xFF2E5450), Color(0xFF17302F), Color(0xFF08181B)],
+        const [0, 0.45, 1],
+      );
     final plank = Paint()
-      ..color = const Color(0xFF1C3836)
+      ..color = const Color(0x80060F12)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4;
     canvas.save();
@@ -654,7 +671,13 @@ class FriendlyShoal extends Component with HasGameReference<GolgeGame> {
 
   @override
   void render(Canvas canvas) {
-    final ink = Paint()..color = _ink;
+    final ink = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, -4),
+        const Offset(0, 4),
+        const [Color(0xFF2A4C54), Color(0xFF6E9C9A), Color(0xFFD0E8DE)],
+        const [0, 0.55, 1],
+      );
     for (final (pos, vel, ph) in _fish) {
       canvas.save();
       canvas.translate(pos.x, pos.y);

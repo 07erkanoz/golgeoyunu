@@ -25,6 +25,7 @@ import 'vistas.dart';
 import 'creatures.dart';
 import 'albasti.dart';
 import 'deniz.dart';
+import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
 import 'erzurum.dart';
@@ -77,6 +78,7 @@ import 'realism.dart';
 import 'rig.dart';
 import '../settings.dart';
 import 'strings.dart';
+import 'su.dart';
 import 'terrain.dart';
 import 'yerebatan_perde_art.dart';
 
@@ -370,6 +372,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     YerebatanPerdeArt.load(),
     TasvirImages.load(),
     SayeKukla.load(),
+    Su.load(),
   ]);
 
   @override
@@ -2873,8 +2876,9 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       SeaWater(top),
       SeaTint(top),
       SeaCaustics(top),
-      SeaShafts(top),
       SeaMotes(),
+      UzakDeniz(top),
+      DenizCanlilari(top),
       for (final (c0, c1) in d.kelpBeds) ...kelpBed(level, c0, c1, seed: c0),
       for (final (c, r, n) in d.fishSchools)
         FishSchool(

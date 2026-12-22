@@ -8,36 +8,6 @@ import 'golge_game.dart';
 import 'level.dart';
 import 'puzzles.dart';
 
-/// Açılış perdesindeki sakin sarnıç suyu, dünya koordinatlarında.
-abstract final class CisternWater {
-  static const palette = [Color(0xFF29252A), Color(0xFF101015)];
-  static const surfaceLight = Color(0xFFE4B585);
-
-  static void edge(
-    Canvas canvas,
-    double left,
-    double right,
-    double top,
-    double time, {
-    double agitation = 0,
-  }) {
-    final edge = Path()..moveTo(left, top + 1);
-    for (var x = left + 4; x <= right; x += 4) {
-      final y =
-          math.sin(x * 0.085 + time * (1.5 + agitation * 2)) *
-          (0.65 + agitation * 1.35);
-      edge.lineTo(x, top + 1 + y);
-    }
-    canvas.drawPath(
-      edge,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.35 + agitation
-        ..color = surfaceLight.withValues(alpha: 0.37 + agitation * 0.29),
-    );
-  }
-}
-
 /// Sızan su tavandan düşer, ilk yüzeye değdiğinde ses ve küçük bir iz bırakır.
 class CisternDrips extends Component with HasGameReference<GolgeGame> {
   CisternDrips(this._level) : super(priority: 28) {
