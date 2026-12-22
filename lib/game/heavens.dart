@@ -315,7 +315,21 @@ class ScorchZone extends PositionComponent with HasGameReference<GolgeGame> {
     return area.left + kTile + s * (area.width - 2 * kTile);
   }
 
-  int get _facing => ((_t / sweep) % 2) < 1 ? 1 : -1;
+  /// Uçta yavaşlar, döner: yönü konumla aynı saatten, yumuşakça.
+  double get _facing {
+    final k = (_t / sweep) % 2;
+    // Uçlara (0 ve 1) uzaklık, dönüş süresine göre (0,3 sn).
+    final w = 0.15 / sweep;
+    double near(double at) => ((k - at) / w).clamp(-1.0, 1.0).toDouble();
+    // İlk uçuşta (ve beklerken) dönmüş hâlde başlar.
+    final v = k < 0.5
+        ? (_t < sweep ? 1.0 : near(0))
+        : k < 1.5
+        ? -near(1)
+        : near(2);
+    final s = math.sin(v * math.pi / 2);
+    return s.abs() < 0.12 ? (s < 0 ? -0.12 : 0.12) : s;
+  }
 
   bool inShade(double x) => (x - birdX).abs() < shade;
 

@@ -162,11 +162,15 @@ abstract final class _Acilis {
       );
     }
     final fear = u < 2 ? 0.0 : PerdePainter._span(d, 2.14, 2.4);
-    if (u < 3) {
+    // Kandil sönünce karanlıkta kalır; yerini ateşböceklerinin seçtirdiği
+    // siluet alır (4. sahne).
+    if (u < 3.1) {
       _sayeWaiting(
         canvas,
         time,
-        PerdePainter._span(u, 0.16, 0.3) * booth,
+        PerdePainter._span(u, 0.16, 0.3) *
+            booth *
+            (1 - PerdePainter._span(u, 3.02, 3.1)),
         fear,
       );
     }
@@ -392,6 +396,9 @@ abstract final class _Acilis {
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18);
       for (var i = 0; i < 7; i++) {
         final drift = (time * 9 + i * 37) % 90;
+        // Her öbek belirip dağılır; başa dönerken göz kırpmaz.
+        puff.color = const Color(0xFF241008)
+            .withValues(alpha: 0.72 * smoke * math.sin(math.pi * drift / 90));
         canvas.drawCircle(
           Offset(-20 + i * 34 + drift * 0.6, 300 - i * 26 - drift * 0.4),
           58 + (i % 3) * 14,
@@ -453,8 +460,9 @@ abstract final class _Acilis {
           pt,
           4.2 - j * 0.3,
           Paint()
-            ..color = const Color(0xFFFFE2A0)
-                .withValues(alpha: 0.9 * (1 - j / 9))
+            ..color = const Color(0xFFFFE2A0).withValues(
+              alpha: 0.9 * (1 - j / 9) * math.min(1, math.min(q, 1 - q) * 8),
+            )
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
         );
       }
@@ -481,6 +489,13 @@ abstract final class _Acilis {
       final (x, y, sz) = roofs[i];
       for (var j = 0; j < 4; j++) {
         final rise = (time * 14 + j * 38 + i * 17) % 150;
+        smoke.color = const Color(0xFF1E0A04).withValues(
+          alpha:
+              0.46 *
+              a *
+              math.min(1, rise / 30) *
+              math.min(1, (150 - rise) / 60),
+        );
         canvas.drawCircle(
           Offset(
             x + math.sin(time * 0.7 + j + i) * 14 + rise * 0.25,
@@ -678,7 +693,11 @@ abstract final class _Acilis {
       canvas.translate(-mx, -my);
       // Oymasız: deliklerin ışığı düğme gibi görünmesin.
       canvas.translate(mx, my + math.sin(time * 1.7 + 2.9) * 1.2);
-      canvas.scale(dragged ? 1.35 : -1.35, 1.35);
+      final face = -math.cos(math.pi * span(2.54, 2.66));
+      canvas.scale(
+        1.35 * (face.abs() < 0.12 ? (dragged ? 0.12 : -0.12) : face),
+        1.35,
+      );
       PerdePainter.drawMaster(canvas, PerdePainter._inkPaint(rise));
       canvas.restore();
       // Zincir: ustanın arkada bağlı ellerinden Kandilcinin eline.
@@ -787,6 +806,8 @@ abstract final class _Acilis {
       440,
       s2,
       faceLeft: u > 2.6,
+      // Ustayı alınca ağır ağır sola döner.
+      turn: (math.cos(math.pi * span(2.54, 2.66))).abs(),
       a: a2,
       glow: 0.3,
       blur: 7 * (1 - in2),
@@ -807,7 +828,9 @@ abstract final class _Acilis {
           )!,
           6 - j * 0.35,
           Paint()
-            ..color = const Color(0xFFFFE2A0).withValues(alpha: 1 - j / 12)
+            ..color = const Color(0xFFFFE2A0).withValues(
+              alpha: (1 - j / 12) * math.min(1, math.min(q, 1 - q) * 8),
+            )
             ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
         );
       }
@@ -817,7 +840,7 @@ abstract final class _Acilis {
   /// Perdenin kararmasının üstünde çizilenler: ustanın kavanozu ve
   /// ateşböcekleri, onların aydınlattığı.
   static void glow(Canvas canvas, double time, double u) {
-    if (u < 3.04) {
+    if (u < 3) {
       final fear = u < 2 ? 0.0 : PerdePainter._span(_d3(u), 2.14, 2.4);
       final swing =
           math.sin(time * 1.1) * 0.05 + math.sin(time * 17) * 0.1 * fear;
@@ -894,7 +917,7 @@ abstract final class _Acilis {
     for (var i = 0; i < 5; i++) {
       final rise = ease(span(4.02 + i * 0.03, 4.22 + i * 0.03));
       if (rise <= 0) continue;
-      final start = Offset(372 + i * 14, 430);
+      final start = Offset(372 + i * 14, 490);
       final lead = Offset(
         origin.dx + front + (i - 2) * 22 + math.sin(time * 3 + i) * 10,
         cy + math.sin(time * 2.6 + i * 1.7) * 34,
@@ -903,7 +926,7 @@ abstract final class _Acilis {
         origin.dx + (i + 0.5) / 5 * w + math.sin(time * 1.8 + i) * 8,
         cy - 56 + math.sin(time * 2.2 + i * 1.3) * 10,
       );
-      final dive = Offset(390 + (i - 2) * 30, 450);
+      final dive = Offset(390 + (i - 2) * 30, 500);
       var at = Offset.lerp(start, lead, rise)!;
       at = Offset.lerp(at, settle, ease(span(4.68, 4.8)))!;
       at = Offset.lerp(at, dive, ease(span(4.86, 5.0)))!;
@@ -1060,12 +1083,22 @@ abstract final class _Acilis {
     // Kavanoz: ip kopar, devrilerek düşer.
     final jf = span(3.04, 3.72);
     const jar0 = Offset(716, -6 + 80 + 7.2 * _jarScale);
-    final jarAt = jar0 + Offset(-230 * jf, 340 * jf * jf);
-    final jarRot = -2.4 * ease(math.min(1, jf * 2.2)) - 1.2 * jf;
+    // Asılıyken salınıyordu: kopana dek salınımı sürer.
+    final hang = 1 - span(3.02, 3.14);
+    final swing = math.sin(time * 1.1) * 0.05 + math.sin(time * 17) * 0.1;
+    final jarAt =
+        jar0 +
+        Offset(math.sin(swing) * _jarString * hang - 230 * jf, 340 * jf * jf);
+    final jarRot = -swing * hang - 2.4 * ease(math.min(1, jf * 2.2)) - 1.2 * jf;
     // Kopan ipin ucu bir an sallanır.
     final snap = 1 - span(3.04, 3.2);
     if (snap > 0) {
-      final end = _jarHook + Offset(math.sin(time * 9) * 10 * snap, 120);
+      final loose = span(3.04, 3.07);
+      final end = Offset.lerp(
+        jarAt - Offset(0, 6.6 * _jarScale),
+        _jarHook + Offset(math.sin(time * 9) * 10 * snap, 96),
+        loose,
+      )!;
       canvas.drawLine(
         _jarHook,
         end,
@@ -1089,11 +1122,14 @@ abstract final class _Acilis {
     // Ateşböcekleri birer birer kavanozun ağzından saçılır, Sâye'nin
     // çevresinde döner, onunla birlikte iner.
     final flies = <Offset>[];
+    final born = <double>[];
     var spilled = 0.0;
     for (var i = 0; i < 5; i++) {
       final at0 = 3.1 + i * 0.05;
       if (u < at0) continue;
-      spilled += 0.2;
+      final out0 = span(at0, at0 + 0.05);
+      spilled += 0.2 * out0;
+      born.add(out0);
       final go = ease(span(at0, at0 + 0.24));
       final orbit = Offset(
         math.cos(time * 1.7 + i * 1.26) * (26 + i * 5),
@@ -1122,11 +1158,11 @@ abstract final class _Acilis {
         feet + const Offset(2, -52),
         feet + const Offset(30, 120),
         3.6,
-        0.6 * rodA,
+        0.6 * rodA * span(3.0, 3.1),
       );
     }
     for (var i = 0; i < flies.length; i++) {
-      _firefly(canvas, flies[i], out, time, i);
+      _firefly(canvas, flies[i], out * born[i], time, i);
     }
     // Sâye: ateşböceklerinin ışığına karşı koyu bir siluet. Çubuktan
     // kopunca havada (oyundaki düşüş hâli): kolları açılır, çırpınır,
@@ -1138,7 +1174,7 @@ abstract final class _Acilis {
         saye,
         time,
         rot: sayeRot,
-        a: out,
+        a: out * span(3.0, 3.1),
         mode: falling ? KuklaMode.air : null,
         vy: falling ? 320 + 780 * fall : 0,
       );
@@ -1646,8 +1682,11 @@ abstract final class _Acilis {
     }
 
     // Ateşböcekleri.
-    var inJar = 0;
+    var inJar = 0.0;
     final flies = <Offset>[];
+    final shine = <double>[];
+    // Karanlıkta Sâye ile birlikte belirirler.
+    final wake = spw(0.0, 0.3);
     for (var i = 0; i < 5; i++) {
       final ph = time * (1.3 + i * 0.17) + i * 1.26;
       // Düşerken Sâye'nin çevresinde: onu karanlıkta seçtiren ışık.
@@ -1670,10 +1709,10 @@ abstract final class _Acilis {
       at = Offset.lerp(at, near, ease(sp(2.6, 3.0)))!;
       at = Offset.lerp(at, shelter, ease(sp(3.9 + i * 0.05, 4.3 + i * 0.05)))!;
       final enter = ease(sp(5.15 + i * 0.16, 5.45 + i * 0.16));
-      if (enter >= 1) {
-        inJar++;
-        continue;
-      }
+      // Kavanoza girerken kendi ışığı söner, kavanozunki artar.
+      final inside = sp(5.38 + i * 0.16, 5.52 + i * 0.16);
+      inJar += inside;
+      if (inside >= 1) continue;
       if (enter > 0) {
         // Kavanozun çevresinde dönerek içine iner.
         final spin =
@@ -1681,6 +1720,7 @@ abstract final class _Acilis {
         at = Offset.lerp(at, jarAt + spin, enter)!;
       }
       flies.add(at);
+      shine.add(wake * (1 - inside));
     }
 
     // Umay'ın fidanı: filizlenir, ışığı tacından yayılır, çaputlar kalkar.
@@ -1737,7 +1777,7 @@ abstract final class _Acilis {
       }
     }
     for (var i = 0; i < flies.length; i++) {
-      _firefly(canvas, flies[i], 1, time, i);
+      _firefly(canvas, flies[i], shine[i], time, i);
     }
 
     // 7: uzaktaki Kandilcinin feneri; Sâye çömelip kavanozun ışığını
@@ -1943,6 +1983,7 @@ abstract final class _Acilis {
     double a = 1,
     double glow = 0.4,
     double blur = 0,
+    double turn = 1,
   }) {
     final dir = faceLeft ? -1.0 : 1.0;
     final phase = (dir * x / s / illustratedGuardStride(0)) % 1.0;
@@ -1950,7 +1991,7 @@ abstract final class _Acilis {
     final art = guardLampArt(phase, 1, 0, 0, swing, illustrated: true);
     final k = guardArtScale * s;
     final lantern = Offset(
-      x + dir * (art.dx - guardArtFeet.dx) * k,
+      x + dir * turn * (art.dx - guardArtFeet.dx) * k,
       y + (art.dy - guardArtFeet.dy) * k,
     );
     final cold = Cartoon.danger;
@@ -1972,7 +2013,7 @@ abstract final class _Acilis {
       );
     }
     canvas.translate(x, y);
-    canvas.scale(dir * s, s);
+    canvas.scale(dir * s * math.max(0.12, turn), s);
     if (ShadowArt.ready) {
       drawShadowGuard(
         canvas,

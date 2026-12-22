@@ -625,6 +625,7 @@ class StoneGiant extends PositionComponent
   bool fallen = false;
   double _fallT = 0;
   int _dir = 1;
+  final _turn = Turn(0.45);
 
   /// Yürüyüş evresi: yalnızca yürürken ilerler. Bacaklar ve adım sesi aynı
   /// evreden çıkar; ayak yere bastığı anda gümbürtü duyulur.
@@ -707,6 +708,7 @@ class StoneGiant extends PositionComponent
     _t += dt;
     _flinch.update(0, dt);
     _tick(dt);
+    if (!fallen) _turn.update(_dir, dt);
     _refreshPose();
   }
 
@@ -1057,12 +1059,12 @@ class StoneGiant extends PositionComponent
       canvas.translate(w / 2 + px, h + sink);
       canvas.rotate(a);
       canvas.translate(-px, 0);
-      canvas.scale(_dir * s, s);
+      canvas.scale((fallen ? _dir : _turn.scale) * s, s);
       pp.drawPose(canvas, pp.fallPose);
     } else {
       final p = _pose ?? pp.pose();
       canvas.translate(w / 2, h);
-      canvas.scale(_dir * s, s);
+      canvas.scale((fallen ? _dir : _turn.scale) * s, s);
       pp.drawPose(canvas, p, boulderAt: pp.boulder(p, _throwStage, _throwK));
     }
     canvas.restore();

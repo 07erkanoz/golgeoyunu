@@ -80,7 +80,22 @@ void _tasvirDemirci(Canvas c, Offset feet, double s, double time, double a) {
   const skin = Color(0xFFE0B080);
   const green = Color(0xFF3A6A3A);
   // Örs ve akkor demir (önde, sağda).
-  final strike = math.pow((time * 0.9) % 1, 4).toDouble();
+  // Çekiç: iner, geri seker, ağır ağır kalkar, tepede bir an durur, hızla
+  // vurur (eskiden vurduğu karede tepeye geri atlıyordu).
+  final beat = (time * 0.9) % 1;
+  double rise(double x) {
+    final k = x.clamp(0.0, 1.0);
+    return k * k * (3 - 2 * k);
+  }
+
+  final strike = beat < 0.1
+      ? 1 - 0.14 * math.sin(beat / 0.1 * math.pi / 2)
+      : beat < 0.68
+      ? 0.86 * (1 - rise((beat - 0.1) / 0.58))
+      : beat < 0.8
+      ? 0.0
+      : math.pow((beat - 0.8) / 0.2, 2.4).toDouble();
+  final sparkT = beat / 0.2;
   _fillRim(
     c,
     Path()
@@ -103,12 +118,13 @@ void _tasvirDemirci(Canvas c, Offset feet, double s, double time, double a) {
     ),
     _hole(a),
   );
-  if (strike > 0.92) {
-    final sp = _hole(a);
+  if (sparkT < 1) {
+    final sp = _hole(a * (1 - sparkT));
     for (var i = 0; i < 9; i++) {
       final ang = -math.pi / 2 + (i - 4) * 0.33;
       c.drawCircle(
-        const Offset(116, -74) + Offset(math.cos(ang), math.sin(ang)) * 22,
+        const Offset(116, -74) +
+            Offset(math.cos(ang), math.sin(ang)) * (8 + 26 * sparkT),
         2.2,
         sp,
       );

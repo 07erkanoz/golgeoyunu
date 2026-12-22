@@ -831,7 +831,7 @@ class PerdePainter {
       canvas.drawCircle(
         Offset(x + f * 2, base - 70 * s - (time * 12 + x) % 40),
         9 * s,
-        _inkPaint(a * 0.35),
+        _inkPaint(a * 0.45 * math.sin(math.pi * ((time * 12 + x) % 40) / 40)),
       );
     }
   }
@@ -1689,10 +1689,11 @@ class PerdePainter {
         ..close(),
       _inkPaint(a),
     );
-    final p = ((u - 2.085) / (2.72 - 2.085)).clamp(0.0, 1.0) * 8;
+    // Dört düşüşü görürüz; çentikler sekize dek dolar.
+    final p = ((u - 2.085) / (2.72 - 2.085)).clamp(0.0, 1.0) * 4;
     final fly = _span(u, 2.72, 2.98);
-    final i = math.min(p.floor(), 7);
-    final f = p >= 8 ? 1.0 : p - p.floor();
+    final i = math.min(p.floor(), 3);
+    final f = p >= 4 ? 1.0 : p - p.floor();
     const h = 140.0;
     double x;
     double y;
@@ -1702,7 +1703,7 @@ class PerdePainter {
       x = 520 + fly * 150;
       y = slopeY(520) - fly * 150;
       rot = -0.25 * fly;
-      flap = 0.45 + math.sin(time * 5) * 0.15;
+      flap = 0.15 + (0.30 + math.sin(time * 5) * 0.15) * _ease(fly * 6);
       // Rüzgâr çizgileri: onu kaldıran esinti.
       for (var k = 0; k < 5; k++) {
         final wx = (k * 97.0 + time * 160) % 700 + 20;
@@ -1716,16 +1717,16 @@ class PerdePainter {
         );
       }
     } else {
-      final x0 = 80.0 + i * 55;
-      final run = _ease(f / 0.35);
-      x = x0 + run * 40 + _ease((f - 0.35) / 0.15) * 25;
-      y = slopeY(x);
-      final hopUp = f > 0.35 && f < 0.5
-          ? math.sin((f - 0.35) / 0.15 * math.pi) * 30
-          : 0.0;
-      y -= hopUp;
-      rot = 1.75 * _ease((f - 0.38) / 0.12) * (1 - _ease((f - 0.75) / 0.25));
-      flap = 0.15 + 0.2 * math.sin(time * 9) * (f < 0.5 ? 1 : 0);
+      final x0 = 80.0 + i * 110;
+      // Koşar, sıçrar, yüzüstü düşer, doğrulur; sonraki deneme kalktığı
+      // yerden başlar (her denemede geri zıplamasın).
+      final hop = ((f - 0.22) / 0.33).clamp(0.0, 1.0);
+      x = x0 + _ease(f / 0.4) * 60 + hop * 50;
+      y = slopeY(x) - math.sin(hop * math.pi) * 28;
+      rot = 1.6 * _ease((f - 0.36) / 0.2) * (1 - _ease((f - 0.68) / 0.32));
+      flap =
+          0.15 +
+          0.2 * math.sin(time * 9) * math.sin(math.min(1, f * 1.6) * math.pi);
     }
     c.save();
     c.translate(x, y);
@@ -1734,7 +1735,7 @@ class PerdePainter {
     _person(c, Offset.zero, h, a, _hezarfenFly, arm: -2.5);
     c.restore();
     // Dokuz deneme: dokuz çentik.
-    final tries = fly > 0 ? 9 : i + 1;
+    final tries = fly > 0 ? 9 : math.min(8, (p * 2).floor() + 1);
     for (var k = 0; k < 9; k++) {
       c.drawCircle(
         Offset(560 + k * 22.0, 372),
@@ -1889,8 +1890,9 @@ class PerdePainter {
       c.scale(1 - 0.5 * k);
       c.translate(-390, -400);
       for (var i = 0; i < 8; i++) {
-        final p = Offset(80 + i * 90.0, 300 - ((time * 12 + i * 31) % 90));
-        c.drawCircle(p, 18, _inkPaint(0.18 * a0));
+        final up = (time * 12 + i * 31) % 90;
+        final p = Offset(80 + i * 90.0, 300 - up);
+        c.drawCircle(p, 18, _inkPaint(0.24 * a0 * math.sin(math.pi * up / 90)));
       }
       // Şehir yan yana üç kez: küçülünce de perdenin iki yanına uzansın.
       for (final dx in [-780.0, 0.0, 780.0]) {
@@ -1993,17 +1995,20 @@ class PerdePainter {
       final out = _span(u, 2.62, 2.72);
       final bow = _span(u, 2.72, 2.82);
       if (fall < 1) {
-        // Sönmüş fişek de düşer.
+        // Sönmüş fişek de düşer; suya girerken batar.
         c.save();
-        c.translate(180 + 30 * fall, 60 + 250 * fall * fall);
+        c.clipRect(const Rect.fromLTWH(0, 0, 780, sea + 2));
+        c.translate(180 + 30 * fall, 60 + 420 * fall * fall);
         c.rotate(-0.4 + 2 * fall);
         _person(c, Offset.zero, 110, a2, _lagari, arm: -2.8);
         c.restore();
       } else {
         final x = 210 + 300 * swim + 40 * out;
-        final y = out > 0 ? g + 10 - (1 - out) * 30 : sea + 62;
+        // Batar, sonra başı ve kolları sudan çıkar; kıyıya yürüyerek çıkar.
+        final up = _span(u, 2.24, 2.36);
+        final y = sea + 62 + 130 * (1 - up) - (sea + 62 - g - 10) * out;
         c.save();
-        if (out <= 0) c.clipRect(Rect.fromLTWH(0, 0, 780, sea + 2));
+        c.clipRect(Rect.fromLTWH(0, 0, 780, sea + 2 + (400 - sea) * out));
         c.translate(x, y);
         c.rotate(0.55 * bow);
         _person(
@@ -2012,12 +2017,12 @@ class PerdePainter {
           110,
           a2,
           _lagari,
-          arm: out > 0 ? -0.8 : -2.6 + math.sin(time * 9) * 0.8,
+          arm: (-2.6 + math.sin(time * 9) * 0.8) * (1 - out) - 0.8 * out,
         );
         c.restore();
         if (bow > 0) {
           // Kahkaha: ağzından taşan ışık kıvrımları.
-          final ha = _holePaint(0.8 * a2)
+          final ha = _holePaint(0.8 * a2 * bow)
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1.6;
           for (var i = 0; i < 3; i++) {
@@ -2308,18 +2313,20 @@ class PerdePainter {
       final ring = _span(u, 1.05, 1.5);
       for (var i = 0; i < 26; i++) {
         final t = i / 26 * math.pi * 2;
-        if (i / 26 > ring) continue;
+        // Dağlar sırayla yerden yükselir.
+        final up = _ease((ring * 30 - i) / 4);
+        if (up <= 0) continue;
         final p = wc + Offset(math.cos(t) * 205, math.sin(t) * 74);
         final back = math.sin(t) < 0;
         c.drawPath(
           Path()
             ..moveTo(p.dx - 18, p.dy + 8)
-            ..lineTo(p.dx - 4, p.dy - 34)
-            ..lineTo(p.dx + 3, p.dy - 26)
-            ..lineTo(p.dx + 10, p.dy - 40)
+            ..lineTo(p.dx - 4, p.dy + 8 - 42 * up)
+            ..lineTo(p.dx + 3, p.dy + 8 - 34 * up)
+            ..lineTo(p.dx + 10, p.dy + 8 - 48 * up)
             ..lineTo(p.dx + 20, p.dy + 8)
             ..close(),
-          _inkPaint(a1 * (back ? 0.6 : 1)),
+          _inkPaint(a1 * (back ? 0.6 : 1) * up),
         );
       }
       // Tepede Simurg.

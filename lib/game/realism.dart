@@ -110,7 +110,11 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
       switch (c) {
         case Guard g:
           final l = g.lanternWorld.toOffset();
-          if (view.inflate(300).contains(l)) out.add((l, _cyan, 320, false));
+          if (view.inflate(300).contains(l)) {
+            // Dönerken fener öbür yana geçer: ışığı arada kısılır.
+            final k = 0.1 + 0.9 * g.beamLevel;
+            out.add((l, _cyan.withValues(alpha: k), 320, false));
+          }
         case Watcher w:
           final l = w.lamp.toOffset();
           if (view.inflate(300).contains(l)) out.add((l, _violet, 300, false));
@@ -227,8 +231,8 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
           at,
           radius,
           [
-            color.withValues(alpha: 0.42 * a),
-            color.withValues(alpha: 0.14 * a),
+            color.withValues(alpha: color.a * 0.42 * a),
+            color.withValues(alpha: color.a * 0.14 * a),
             color.withValues(alpha: 0),
           ],
           const [0, 0.48, 1],
@@ -260,8 +264,8 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
                 at,
                 reach,
                 [
-                  color.withValues(alpha: 0.42 * a * lit),
-                  color.withValues(alpha: 0.13 * a * lit),
+                  color.withValues(alpha: color.a * 0.42 * a * lit),
+                  color.withValues(alpha: color.a * 0.13 * a * lit),
                   color.withValues(alpha: 0),
                 ],
                 const [0, 0.42, 1],
@@ -292,8 +296,8 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
             at,
             glowR,
             [
-              color.withValues(alpha: isPlayer ? 0.05 : 0.13),
-              color.withValues(alpha: isPlayer ? 0.02 : 0.04),
+              color.withValues(alpha: color.a * (isPlayer ? 0.05 : 0.13)),
+              color.withValues(alpha: color.a * (isPlayer ? 0.02 : 0.04)),
               color.withValues(alpha: 0),
             ],
             const [0, 0.5, 1],
@@ -310,8 +314,8 @@ class RealismLayer extends Component with HasGameReference<GolgeGame> {
               at,
               radius * 0.22,
               [
-                color.withValues(alpha: 0.28),
-                color.withValues(alpha: 0.08),
+                color.withValues(alpha: color.a * 0.28),
+                color.withValues(alpha: color.a * 0.08),
                 color.withValues(alpha: 0),
               ],
               const [0, 0.4, 1],

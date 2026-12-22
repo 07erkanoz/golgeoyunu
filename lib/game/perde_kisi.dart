@@ -1018,6 +1018,7 @@ void paintKaragozHacivat(
   var hRot = 0.0;
   var hArm = 0.0;
   var hFlip = false;
+  var hTurn = 1.0;
   // Karagöz.
   var kx = 1.7 - 1.25 * ease(span(0.2, 1.2));
   var ky = 0.0;
@@ -1045,17 +1046,18 @@ void paintKaragozHacivat(
   if (t >= 3.9 && t < 5.0) {
     // Hacivat fırıl fırıl döner, savrulur.
     final k = span(3.9, 5.0);
-    hFlip = (t * 9).floor().isOdd;
+    // Kâğıt gibi yanıp sönmez: üç tam tur, sonuna doğru yavaşlar.
+    hTurn = math.cos(2 * math.pi * 3 * (1 - (1 - k) * (1 - k)));
     hx = -0.45 - 0.45 * math.sin(k * math.pi * 0.5);
     hy = -math.sin(k * math.pi) * 18;
-    hRot = 0.3 * math.sin(t * 20);
+    hRot = 0.3 * math.sin(t * 20) * math.sin(math.pi * k);
     kx = 0.15 + 0.25 * k;
   }
   if (t >= 5.0 && t < 5.9) {
     // Karagöz hoplayarak güler.
     kx = 0.4;
     ky = -math.sin((t - 5.0) * 14).abs() * 6;
-    kArm = -2.4 + 0.3 * math.sin(t * 14);
+    kArm = (-2.4 + 0.3 * math.sin(t * 14)) * ease(span(5.0, 5.25));
     hx = -0.9 + 0.45 * ease(span(5.2, 5.9));
   }
   if (t >= 5.9) {
@@ -1075,6 +1077,10 @@ void paintKaragozHacivat(
   if (hImg != null && kImg != null) {
     // Gerçek tasvirler (British Museum): kolları ayrı oynamaz; selam,
     // söze başlama ve gösterme bütün bedenin eğilişiyle anlatılır.
+    c.save();
+    c.translate(ground.dx + hx * h, 0);
+    c.scale(hTurn.abs() < 0.12 ? (hTurn < 0 ? -0.12 : 0.12) : hTurn, 1);
+    c.translate(-ground.dx - hx * h, 0);
     TasvirImages.draw(
       c,
       hImg,
@@ -1085,6 +1091,7 @@ void paintKaragozHacivat(
       rot: hRot + hArm * 0.06,
       a: a,
     );
+    c.restore();
     TasvirImages.draw(
       c,
       kImg,

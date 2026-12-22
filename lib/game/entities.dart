@@ -645,7 +645,7 @@ class Guard extends PositionComponent
       halo,
       Paint()
         ..shader = ui.Gradient.radial(lantern, halo, [
-          beam.withValues(alpha: 0.55 * flicker),
+          beam.withValues(alpha: 0.55 * flicker * beamLevel),
           beam.withValues(alpha: 0),
         ]),
     );

@@ -168,8 +168,14 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
   void _occludedCut(Canvas canvas, Offset c, double radius, double s) {
     final shape = _visible(c, radius);
     if (shape == null) {
-      // Hiçbir yerde kaya yok: düz daire (daha ucuz).
-      _light(canvas, c, radius, s);
+      // Hiçbir yerde kaya yok: düz daire (daha ucuz). Yumuşak kenarda yedi
+      // katmanın toplamıyla aynı parlaklıkta: ışık duvara değdiği an bütün
+      // çember birden açılıp koyulaşmasın.
+      if (SoftEdge.on) {
+        _openLight(canvas, c, radius, s);
+      } else {
+        _light(canvas, c, radius, s);
+      }
       return;
     }
     if (!SoftEdge.on) {
@@ -197,11 +203,44 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
     }
   }
 
-  /// Görsel ışığın kayada kesilmiş şekilleri: merkez iki birime, yarıçap
-  /// dört birime yuvarlanıp saklanır. Duran ya da az kıpırdayan ışık (yumuşak
-  /// kenar için yedi tarama) her karede yeniden taranmaz. Oynanıştaki ışık
-  /// sorguları bunu kullanmaz.
-  final _shapes = <(int, int, int), Path?>{};
+  /// Testler: tek bir ışığı karanlıktan keser.
+  void debugOccluded(Canvas canvas, Offset c, double radius) {
+    _view = Rect.fromCircle(center: c, radius: radius * 2);
+    _occludedCut(canvas, c, radius, 1);
+  }
+
+  static const _openStops = [
+    0.0, 0.08, 0.16, 0.24, 0.324, 0.4, 0.45, 0.55, 0.64, 0.72, 0.86, 1.0, //
+  ];
+
+  /// [_occludedCut]'ın katmanlarının tek degradede toplamı.
+  void _openLight(Canvas canvas, Offset c, double radius, double s) {
+    double g(double t) => t >= 1
+        ? 0
+        : t < 0.45
+        ? 1 - t
+        : 0.55 * (1 - t) / 0.55;
+    final core = (s * 0.92).clamp(0.0, 1.0);
+    final each = math.min(1.0, s * 1.35 / 6);
+    _cut.shader = ui.Gradient.radial(c, radius, [
+      for (final t in _openStops)
+        Color.fromRGBO(
+          0,
+          0,
+          0,
+          1 -
+              (1 - core * g(t / 0.72)) *
+                  math.pow(1 - each * g(t), 6).toDouble(),
+        ),
+    ], _openStops);
+    canvas.drawCircle(c, radius, _cut);
+  }
+
+  /// Görsel ışığın kayada kesilmiş şekilleri: duran ışık (yumuşak kenar
+  /// için yedi tarama) her karede yeniden taranmaz. Kıpırdayan ışığın şekli
+  /// tam yerinden kurulur; yuvarlanınca duvardaki gölge kenarı ışığın
+  /// ardından zıplayarak geliyordu.
+  final _shapes = <(double, double, double), Path?>{};
   Level? _shapesOf;
 
   Path? _visible(Offset c, double radius) {
@@ -210,13 +249,10 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
       _shapes.clear();
       _shapesOf = lv;
     }
-    final key = ((c.dx / 2).round(), (c.dy / 2).round(), (radius / 4).round());
+    final key = (c.dx, c.dy, radius);
     if (_shapes.containsKey(key)) return _shapes[key];
-    if (_shapes.length > 160) _shapes.clear();
-    return _shapes[key] = lv.visibility(
-      Offset(key.$1 * 2.0, key.$2 * 2.0),
-      key.$3 * 4.0,
-    );
+    if (_shapes.length > 40) _shapes.clear();
+    return _shapes[key] = lv.visibility(c, radius);
   }
 
   /// Karanlık bölgeler örtünün altında daha da kararır; kenarları yumuşak.
@@ -267,7 +303,8 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           _light(canvas, s.glowCenter, s.glowRadius, s.glowStrength);
         case Guard g when _view.overlaps(g.drawnArea):
           final lantern = g.lanternWorld;
-          _light(canvas, lantern.toOffset(), 90, 0.9);
+          // Dönerken fener bir yandan öbürüne geçer: ışığı arada kısılır.
+          _light(canvas, lantern.toOffset(), 90, 0.15 + 0.75 * g.beamLevel);
           // Fenerin konisi de karanlığı yarar: kayada kesilir (fener duvarın
           // ardını aydınlatmaz), ucu düz değil, uzaklıkla söner; kenarı
           // yumuşak.
@@ -325,20 +362,26 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           }
         case Lever l when !l.pulled:
           _light(canvas, l.position.toOffset().translate(0, -14), 46, 0.5);
-        case Watcher w when w.dazzled > 0:
-          _light(canvas, w.lamp.toOffset(), 40, 0.5);
         case Watcher w:
-          _light(canvas, w.lamp.toOffset(), 70, 0.8);
+          // Kamaşınca projektör söner (tek karede değil).
+          final lit = ((w.beamLevel - 0.12) / 0.88).clamp(0.0, 1.0);
+          _light(canvas, w.lamp.toOffset(), 40 + 30 * lit, 0.5 + 0.3 * lit);
+          if (lit <= 0.01) break;
           _cut.shader = ui.Gradient.radial(
             w.lamp.toOffset(),
             Watcher.beamLength,
-            [const Color(0xC0000000), const Color(0x00000000)],
+            [Color.fromRGBO(0, 0, 0, 0.753 * lit), const Color(0x00000000)],
           );
           SoftEdge.beam(canvas, (k) => w.beamPath(k), _cut);
         case WingsPickup k:
           _light(canvas, k.position.toOffset().translate(0, -10), 110, 0.9);
         case FireVent v when v.burning:
-          _light(canvas, v.position.toOffset().translate(0, -40), 120, 0.9);
+          _light(
+            canvas,
+            v.position.toOffset().translate(0, -40),
+            90 + 30 * v.glow,
+            0.9 * v.glow,
+          );
         case LanternBalloon b:
           _light(canvas, b.lanternAt.toOffset(), 60, 0.8);
         case MedusaHead m when m.eyes > 0.2:
@@ -671,7 +714,12 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
         case MemoryShard m:
           glow(m.position.toOffset(), 56, kWarmLight, 0.16);
         case FireVent v when v.burning:
-          glow(v.position.toOffset().translate(0, -40), 90, kWarmLight, 0.2);
+          glow(
+            v.position.toOffset().translate(0, -40),
+            90,
+            kWarmLight,
+            0.2 * v.glow,
+          );
         case CandleTray t:
           glow(
             (t.position + Vector2(kTile, -8)).toOffset(),

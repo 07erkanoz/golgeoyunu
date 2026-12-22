@@ -564,43 +564,49 @@ class Level {
   bool rectSolid(double left, double top, double right, double bottom) =>
       rectHits(left, top, right, bottom, (ch) => ch == '#');
 
-  /// Işığın kayada kesildiği görünür bölge: [c] merkezinden [from]..[to]
-  /// açıları arasında ışınlar taranır, her biri ilk kaya hücresinde durur.
-  /// Hiçbir ışın kayaya değmediyse null (düz şekil yeter).
-  Path? visibility(
-    Offset c,
-    double radius, {
-    double from = 0,
-    double to = 2 * math.pi,
-    int rays = 72,
-  }) {
-    const step = 5.0;
-    final full = (to - from) >= 2 * math.pi - 1e-6;
-    final shape = Path();
-    if (!full) shape.moveTo(c.dx, c.dy);
-    var blocked = false;
-    final n = full ? rays : rays + 1;
-    for (var i = 0; i < n; i++) {
-      final a = from + (to - from) * i / rays;
-      final dx = math.cos(a);
-      final dy = math.sin(a);
-      var d = step;
-      while (d < radius) {
-        if (cellAt(c.dx + dx * d, c.dy + dy * d) == '#') break;
-        d += step;
-      }
-      if (d < radius) blocked = true;
-      // Kayanın yüzüne kadar (biraz içeri: kenarı aydınlık görünsün).
-      final r = math.min(radius, d + step * 0.6);
-      final x = c.dx + dx * r;
-      final y = c.dy + dy * r;
-      if (full && i == 0) {
-        shape.moveTo(x, y);
-      } else {
-        shape.lineTo(x, y);
+  /// Işığın kayada kesildiği görünür bölge: [c] çevresinde [radius] içinde.
+  /// Hiçbir ışın kayaya değmiyorsa null (düz daire yeter). Işınlar düzenli
+  /// aralıkla ve her kaya köşesinin iki yanından geçer: ışık kaydıkça gölge
+  /// kenarı basamak basamak atlamaz.
+  Path? visibility(Offset c, double radius) {
+    // Kayanın yüzü de aydınlansın diye ışık biraz içeri girer.
+    const bite = 3.0;
+    const n = 48;
+    final c0 = ((c.dx - radius) / kTile).floor();
+    final c1 = ((c.dx + radius) / kTile).ceil();
+    final r0 = ((c.dy - radius) / kTile).floor();
+    final r1 = ((c.dy + radius) / kTile).ceil();
+    var any = false;
+    final angles = <double>[
+      for (var i = 0; i < n; i++) (2 * i / n - 1) * math.pi,
+    ];
+    for (var r = r0; r <= r1; r++) {
+      for (var k = c0; k <= c1; k++) {
+        final a = solid(k - 1, r - 1), b = solid(k, r - 1);
+        final d = solid(k - 1, r), e = solid(k, r);
+        any = any || a || b || d || e;
+        // Düz yüz ya da boşluk: köşe değil.
+        if ((a == b && d == e) || (a == d && b == e)) continue;
+        final x = k * kTile - c.dx, y = r * kTile - c.dy;
+        if (x * x + y * y > radius * radius) continue;
+        final t = math.atan2(y, x);
+        angles
+          ..add(t - 1e-4)
+          ..add(t + 1e-4);
       }
     }
-    return blocked ? (shape..close()) : null;
+    if (!any) return null;
+    angles.sort();
+    var blocked = false;
+    final pts = <Offset>[];
+    for (final a in angles) {
+      final dx = math.cos(a), dy = math.sin(a);
+      final d = rayToRock(c, dx, dy, radius);
+      if (d < radius) blocked = true;
+      final r = math.min(radius, d + bite);
+      pts.add(Offset(c.dx + dx * r, c.dy + dy * r));
+    }
+    return blocked ? (Path()..addPolygon(pts, true)) : null;
   }
 
   /// [c]'den ([dx], [dy]) birim yönünde ilk kaya yüzüne uzaklık; [reach]

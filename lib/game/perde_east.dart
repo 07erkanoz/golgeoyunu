@@ -8,6 +8,7 @@ typedef _P = PerdePainter;
 Paint _ink(double a) => _P._inkPaint(a);
 Paint _hole(double a) => _P._holePaint(a);
 double _span(double u, double a, double b) => _P._span(u, a, b);
+double _ease(double x) => _P._ease(x);
 double _shown(double u, double a, double b, [double fade = 0.25]) =>
     _P._shown(u, a, b, fade);
 
@@ -731,18 +732,20 @@ void _agStoneHead(
   );
   c.drawLine(const Offset(18, -12), const Offset(26, -13), cut);
   // Göz: kapalıyken çizgi, açıkken ışık.
-  if (eyes < 0.5) {
-    c.drawLine(const Offset(18, -35), const Offset(26, -34), cut);
-  } else {
+  // Kapak ağır ağır aralanır.
+  c.drawLine(const Offset(18, -35), const Offset(26, -34), cut);
+  if (eyes > 0) {
+    final lid = math.min(1.0, eyes * 3);
     c.drawOval(
       Rect.fromCenter(
         center: const Offset(22, -35),
-        width: 10,
-        height: 3 + 4 * eyes,
+        width: 6 + 4 * lid,
+        height: 7 * eyes,
       ),
-      Paint()..color = const Color(0xFFFFF4D6).withValues(alpha: a * alpha),
+      Paint()
+        ..color = const Color(0xFFFFF4D6).withValues(alpha: a * alpha * lid),
     );
-    c.drawCircle(const Offset(24, -35), 1.6, ink);
+    c.drawCircle(const Offset(24, -35), 1.6 * eyes.clamp(0.0, 1.0), ink);
   }
   if (tear > 0) {
     final ty = -31 + 26 * tear;
@@ -753,7 +756,11 @@ void _agStoneHead(
         ..quadraticBezierTo(tp.dx + 3.5, tp.dy, tp.dx, tp.dy + 3)
         ..quadraticBezierTo(tp.dx - 3.5, tp.dy, tp.dx, tp.dy - 5)
         ..close(),
-      Paint()..color = const Color(0xFFFFF8E8).withValues(alpha: a * alpha),
+      Paint()
+        ..color = const Color(0xFFFFF8E8).withValues(
+          // Gözde birikir, düşerken söner.
+          alpha: a * alpha * math.min(1, math.min(tear, 1 - tear) * 6),
+        ),
     );
     c.drawLine(const Offset(25, -31), tp, cut);
   }
@@ -981,14 +988,17 @@ void _agGodsHeads(Canvas c, double time, double u, double a) {
   final mainSize = _agLerp(175, 225, close);
   final mainX = _agLerp(470, 440, close);
   final eyes = _span(u, 0.72, 0.85);
-  final tear = u > 3.2 ? ((u - 3.2) / 0.45) % 1 : 0.0;
+  final tear = u > 3.2 ? ((u - 3.2) / 0.375) % 1 : 0.0;
   _agStoneHead(c, const Offset(150, g + 2), 115, a, rot: 0.12, kind: 1);
-  if (stele <= 0 && close < 0.5) {
+  // Sağdaki baş: kabartma belirirken ve taş baş yaklaşırken söner.
+  final right =
+      (1 - _span(u, 1.0, 1.12)) + (u > 2.5 ? _ease((0.5 - close) * 2) : 0.0);
+  if (right > 0) {
     _agStoneHead(
       c,
       const Offset(690, g + 2),
       120,
-      a,
+      a * right,
       rot: -0.3,
       flip: true,
       kind: 2,
@@ -1005,7 +1015,8 @@ void _agGodsHeads(Canvas c, double time, double u, double a) {
     eyes: eyes,
     tear: u > 3.2 && u < 3.95 ? tear : 0,
   );
-  _agSnowDrifts(c, a, [150, mainX, if (stele <= 0) 690]);
+  _agSnowDrifts(c, a, [150, mainX]);
+  if (right > 0) _agSnowDrifts(c, a * right, [690]);
   // Konuşan taş baş: ağzından söz yayları.
   if (u > 1.0 && u < 5.0) {
     final talk = 1 - _span(u, 1.85, 1.95) + _span(u, 2.95, 3.1);
@@ -1207,7 +1218,7 @@ void _agDawnFront(
     time,
     a,
     smile: smile,
-    rot: run > 0 && run < 1 ? 0.12 : 0,
+    rot: 0.12 * math.min(1, math.sin(math.pi * run) * 3),
     seed: 11,
   );
   c.restore();
@@ -1511,6 +1522,9 @@ void _agNemrudMosquito(Canvas c, double time, double u, double a) {
   );
   final fly = _span(u, 3.05, 3.4);
   if (fly < 1) {
+    // Burnuna girerken küçülür.
+    final gone = _ease((1 - fly) * 14);
+    a *= gone;
     final p = Offset(
       _agLerp(760, 556, fly),
       _agLerp(80, 140, fly) + math.sin(time * 9) * 10 * (1 - fly),
@@ -1523,7 +1537,7 @@ void _agNemrudMosquito(Canvas c, double time, double u, double a) {
         trail,
       );
     }
-    _agMosquito(c, p, 2.6, time, a, flip: true);
+    _agMosquito(c, p, 2.6 * (0.4 + 0.6 * gone), time, a, flip: true);
   }
 }
 
@@ -2211,10 +2225,11 @@ void _agKafMirror(Canvas c, double time, double u, double a) {
     final ty = 340.0 + (tx - 600) * 0.12 + row * 9;
     final from = Offset(820 + (i % 7) * 20, 40.0 + (i % 5) * 26);
     final p = Offset.lerp(from, Offset(tx, ty), land)!;
-    if (land < 1) {
-      _P._bird(c, p, time, a, i * 0.7);
-    } else {
-      final ink = _ink(a);
+    // Yere değerken kanatlarını toplar: uçan kuş yavaşça konmuşa döner.
+    final sit = _span(u, 0.42 + (i % 5) * 0.012, 0.5 + (i % 5) * 0.012);
+    if (sit < 1) _P._bird(c, p, time, a * (1 - sit), i * 0.7);
+    if (sit > 0) {
+      final ink = _ink(a * sit);
       c.drawOval(
         Rect.fromCenter(center: p.translate(0, -5), width: 13, height: 8),
         ink,
@@ -2235,6 +2250,9 @@ void _agKafMirror(Canvas c, double time, double u, double a) {
   final simurg = _span(u, 0.3, 0.75) * (1 - _span(u, 0.92, 1.15));
   final mirrorSelf = _span(u, 1.0, 1.2) * (1 - _span(u, 2.0, 2.2));
   final vision = _span(u, 2.05, 2.3);
+  // Sâye aynadaki gölgesinden önce çizilir: kuklayı o yürütür, aynadaki
+  // aynı duruşun (ışıksız) kopyasıdır.
+  _agSaye(c, Offset(sx, g + 6), 1.9, time, a, raise: raise);
   _agMirrorGlass(c, mc, a, () {
     _agSimurgInMirror(c, mc, time, a * simurg);
     if (mirrorSelf > 0) {
@@ -2255,11 +2273,11 @@ void _agKafMirror(Canvas c, double time, double u, double a) {
     }
     _agVision(c, mc, time, a * vision);
   }, dim: 0.35 * vision);
-  _agSaye(c, Offset(sx, g + 6), 1.9, time, a, raise: raise);
   // Hüdhüd: 0'da Sâye'nin kulağına fısıldar, 1'de geride bekler, 2'de
   // aynanın önüne gelip konuşur, sonra kendi yoluna uçar.
   final Offset hp;
-  var hflip = false;
+  // Dönüş: ince bir tasvir gibi yan döner (genişliği -1 ile 1 arası).
+  var turn = 1.0;
   if (u < 1) {
     hp = Offset(sx - 46, 150);
   } else if (u < 2) {
@@ -2276,20 +2294,31 @@ void _agKafMirror(Canvas c, double time, double u, double a) {
       const Offset(90, 70),
       go,
     )!;
-    hflip = come > 0.5 && go < 0.1;
+    turn = 1 - 2 * _span(u, 2.3, 2.38) + 2 * _span(u, 2.72, 2.78);
   }
   final hgone = 1 - _span(u, 2.8, 2.98);
-  _agHudhud(c, hp, 1.0, time, a * hgone, flip: hflip);
+  c.save();
+  c.translate(hp.dx, 0);
+  c.scale(turn.abs() < 0.12 ? (turn < 0 ? -0.12 : 0.12) : turn, 1);
+  c.translate(-hp.dx, 0);
+  _agHudhud(c, hp, 1.0, time, a * hgone);
+  c.restore();
   if (u < 1) {
     _agWhisper(
       c,
       hp + const Offset(46, 2),
       const Offset(1, 0.3),
       time,
-      a * _span(u, 0.15, 0.3),
+      a * _span(u, 0.15, 0.3) * (1 - _span(u, 0.9, 1.0)),
     );
   } else if (u > 2.3 && u < 2.75) {
-    _agWhisper(c, hp + const Offset(-46, 2), const Offset(-1, 0.3), time, a);
+    _agWhisper(
+      c,
+      hp + const Offset(-46, 2),
+      const Offset(-1, 0.3),
+      time,
+      a * _shown(u, 2.34, 2.75, 0.08),
+    );
   }
 }
 
@@ -2382,6 +2411,8 @@ void _agAyazAta(
   }
   if (hand > 0) {
     // "Dur": açık el öne kalkar.
+    // Cübbenin içinden çıkar.
+    final armInk = _ink(a * math.min(1, hand * 5));
     c.save();
     c.translate(4, -76);
     c.rotate(-0.4 - 1.5 * hand);
@@ -2392,17 +2423,17 @@ void _agAyazAta(
         ..lineTo(2.5, 26)
         ..lineTo(-2.5, 26)
         ..close(),
-      ink,
+      armInk,
     );
     c.drawOval(
       Rect.fromCenter(center: const Offset(0, 30), width: 7, height: 10),
-      ink,
+      armInk,
     );
     for (var i = 0; i < 4; i++) {
       c.drawLine(
         Offset(-2.4 + i * 1.6, 33),
         Offset(-3.2 + i * 2.1, 38),
-        ink..strokeWidth = 1.4,
+        armInk..strokeWidth = 1.4,
       );
     }
     c.restore();
@@ -3383,8 +3414,9 @@ void _krCaravan(Canvas c, double time, double u) {
         final p =
             Offset.lerp(lampAt, to, fly)! +
             Offset(0, -math.sin(fly * math.pi) * 40);
-        _krGlow(c, p, 22, a2 * vis);
-        c.drawCircle(p, 4, _krLight(a2 * vis));
+        final fa = a2 * vis * math.min(1.0, math.min(fly, 1 - fly) * 8);
+        _krGlow(c, p, 22, fa);
+        c.drawCircle(p, 4, _krLight(fa));
       }
     }
     // Görüntü kırılır: ışık kırıkları dağılır.
@@ -4108,7 +4140,8 @@ void _krAvalancheMass(
     final behind = front - ds[i];
     final r =
         math.min(maxR, 10 + ds[i] * grow) *
-        (0.55 + 0.45 * _span(behind, 0, 90)) *
+        // Öndeki küme sıfırdan kabarır (iri topaklar pat diye çıkmasın).
+        (0.55 * _span(behind, 0, 40) + 0.45 * _span(behind, 0, 90)) *
         (1 + 0.1 * math.sin(time * 6 + i * 1.7));
     c.drawCircle(pts[i] + Offset(0, -r * 0.55), r, light);
   }
@@ -4116,6 +4149,7 @@ void _krAvalancheMass(
   final chunk = _ink(0.75 * a);
   for (var i = 0; i < pts.length; i += 3) {
     final r = math.min(maxR, 10 + ds[i] * grow) * 0.6;
+    if (front - ds[i] < 24) continue;
     final ang = time * 5 + i;
     c.drawCircle(
       pts[i] +
@@ -4125,7 +4159,14 @@ void _krAvalancheMass(
     );
   }
   if (pts.isNotEmpty) {
-    final tip = pts.last;
+    // Uç, kümeler eklendikçe değil sürekli ilerler.
+    var tip = pts.last;
+    if (pts.length > 1) {
+      final step = pts.last - pts[pts.length - 2];
+      if (step.distance > 0) {
+        tip += step / step.distance * (front - ds.last).clamp(0.0, 10.0);
+      }
+    }
     for (var i = 0; i < 12; i++) {
       final k = (time * 1.4 + i / 12) % 1;
       c.drawCircle(
@@ -4360,7 +4401,14 @@ void _krChimneyRows(Canvas c, double a, {double near = 0, double grow = 1}) {
     (600.0, 200.0),
     (730.0, 160.0),
   ]) {
-    _krChimney(c, x, h * g, 34, _ink(0.55 * a), holes: grow > 0.9 ? 0.6 : 0);
+    _krChimney(
+      c,
+      x,
+      h * g,
+      34,
+      _ink(0.55 * a),
+      holes: 0.6 * _ease((grow - 0.7) / 0.3),
+    );
   }
   if (near > 0) {
     for (final (x, h, t) in [
@@ -4575,7 +4623,7 @@ void _fairiesScene(
   // 1-5: Kapadokya; bacalar sıra sıra.
   final rows = _krL(u, 1, 6);
   if (rows > 0) {
-    final grow = u < 1.5 ? _span(u, 1.0, 1.6) : 1.0;
+    final grow = _span(u, 1.0, 1.6);
     final moon = _krL(u, 1, 6) * _span(u, 1.5, 2.2);
     _krMoon(c, const Offset(640, 70), 24, moon);
     // Erciyes uzakta, ağzında ince duman.

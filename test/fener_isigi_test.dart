@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/entities.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/level.dart';
+import 'package:golge/game/lighting.dart';
 
 const _hz = 120;
 
@@ -121,4 +122,49 @@ void main() {
     expect(b.width, closeTo(240, 0.5));
     expect(b.height, closeTo(308, 0.5));
   });
+
+  testWithGame<GolgeGame>(
+    'Sâye\'nin ışığı duvara değince çember birden değişmez',
+    GolgeGame.new,
+    (game) async {
+      game.onGameResize(Vector2(760, 686));
+      // Gökyolu: bol boşluk.
+      game.debugLoadLevel(2);
+      await game.ready();
+      final layer = game.descendants().whereType<LightingLayer>().first;
+      final lv = game.level;
+      const r = 200.0;
+      // Işığın kayaya yeni değdiği yer: 6 birim önce hiç değmiyordu.
+      Offset? open;
+      for (var y = 250.0; y < lv.pixelHeight - 250 && open == null; y += 32) {
+        for (var x = 250.0; x < 6000 && open == null; x += 6) {
+          final o = Offset(x, y);
+          if (lv.visibility(o, r) == null &&
+              lv.visibility(o + const Offset(6, 0), r) != null) {
+            open = o;
+          }
+        }
+      }
+      expect(open, isNotNull);
+      Future<List<int>> cut(Offset o) async {
+        final rec = PictureRecorder();
+        final canvas = Canvas(rec)
+          ..drawPaint(Paint()..color = const Color(0xFF000000))
+          ..translate(200 - o.dx, 200 - o.dy);
+        layer.debugOccluded(canvas, o, r);
+        final img = await rec.endRecording().toImage(400, 400);
+        final b = (await img.toByteData())!;
+        // Merkezden sola: kayadan uzaktaki yarı.
+        return [
+          for (final x in const [30, 60, 90, 120, 150, 180, 200])
+            b.getUint8((200 * 400 + x) * 4 + 3),
+        ];
+      }
+
+      final a = await cut(open!), b = await cut(open + const Offset(6, 0));
+      for (var i = 0; i < a.length; i++) {
+        expect((a[i] - b[i]).abs(), lessThan(14), reason: '$a\n$b');
+      }
+    },
+  );
 }

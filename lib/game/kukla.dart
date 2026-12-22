@@ -2251,7 +2251,8 @@ class SayeKukla {
     c.save();
     c.translate(jar.dx, jar.dy);
     c.rotate(_jarA * 0.6);
-    c.scale(jarScale * _px);
+    // Işığı bitmek üzereyken kavanoz küçülerek kaybolur (pat diye değil).
+    c.scale(jarScale * _px * (_light / 0.2).clamp(0.0, 1.0));
     final body = ui.RRect.fromRectAndRadius(
       const ui.Rect.fromLTWH(-11, -12, 22, 26),
       const ui.Radius.circular(6.5),
@@ -2370,6 +2371,10 @@ abstract final class PerdeSaye {
   /// yürümez; çizimden önce açılıp sonra kapatılır.
   static bool riding = false;
 
+  // Çömelince ışığını örtmesi ve ışığının gücü: oyundaki gibi yumuşak.
+  // (Perdede bir anda örtülüyor, ışık tek karede sönüp yanıyordu.)
+  static double _shield = 0, _light = 1;
+
   /// Kanatla uçarken: havada süzülür (bacaklar yürümez).
   static bool flying = false;
 
@@ -2483,6 +2488,91 @@ abstract final class PerdeSaye {
   static final _menuIn = KuklaInput();
   static double? _menuLast;
 
+  // Perdede aynı anda birden çok Sâye olabilir (sahne geçişi, aynadaki
+  // gölge): her birinin kendi kuklası ve adımı vardır. Tek kukla
+  // paylaşılırken ikincisi belirince ilki yana sıçrıyor, ışığı sönüyordu.
+  // [_pick] bu çizime en yakın duran kuklayı (yoksa yenisini) öne alır.
+  static final _others = <_SayeState>[];
+  static double _unit = 0;
+
+  static _SayeState _store() => _SayeState(
+    k: _k,
+    last: _last,
+    x: _lastX,
+    y: _lastY,
+    unit: _unit,
+    vx: _vx,
+    vy: _vy,
+    off: _off,
+    gx: _gx,
+    going: _going,
+    lockIdx: _lockIdx,
+    lockX: _lockX,
+    dirSign: _dirSign,
+    dirNet: _dirNet,
+    runSign: _runSign,
+    shield: _shield,
+    light: _light,
+  );
+
+  static void _load(_SayeState s) {
+    _k = s.k;
+    _last = s.last;
+    _lastX = s.x;
+    _lastY = s.y;
+    _unit = s.unit;
+    _vx = s.vx;
+    _vy = s.vy;
+    _off = s.off;
+    _gx = s.gx;
+    _going = s.going;
+    _lockIdx = s.lockIdx;
+    _lockX = s.lockX;
+    _dirSign = s.dirSign;
+    _dirNet = s.dirNet;
+    _runSign = s.runSign;
+    _shield = s.shield;
+    _light = s.light;
+  }
+
+  static void _pick(double time, double x, double y, double unit) {
+    // Zaman geri giderse ya da perde değişirse hepsi baştan.
+    bool stale(double? t) => t == null || time < t - 0.001 || time - t > 0.5;
+    _others.removeWhere((s) => stale(s.last));
+    // Uygunluk: aynı boyda, yakında ve bu karede başka yerde çizilmemiş.
+    double miss(double? t, double sx, double sy, double u) {
+      if (stale(t) || u <= 0 || (u / unit - 1).abs() > 0.12) {
+        return double.infinity;
+      }
+      final d = math.sqrt((x - sx) * (x - sx) + (y - sy) * (y - sy)) / unit;
+      if ((time - t!).abs() < 1e-9) return d < 0.5 ? d : double.infinity;
+      return d < 40 ? d : double.infinity;
+    }
+
+    var best = miss(_last, _lastX, _lastY, _unit);
+    var at = -1;
+    for (var i = 0; i < _others.length; i++) {
+      final s = _others[i];
+      final d = miss(s.last, s.x, s.y, s.unit);
+      if (d < best) {
+        best = d;
+        at = i;
+      }
+    }
+    if (at >= 0) {
+      final next = _others[at];
+      _others[at] = _store();
+      _load(next);
+    } else if (best == double.infinity) {
+      if (!stale(_last)) _others.add(_store());
+      _last = null;
+    }
+    _unit = unit;
+  }
+
+  static double _approachTo(double v, double to, double dt, double tau) =>
+      to + (v - to) * math.exp(-dt / tau);
+
   /// Menünün perdesinde yerinde duran Sâye (ayak noktası orijinde).
   static void drawMenu(ui.Canvas c, double scale, double time) {
     if (!ready) return;
@@ -2546,14 +2636,18 @@ abstract final class PerdeSaye {
     bool driven = false,
   }) {
     if (!ready || a <= 0) return;
-    final last = _last;
     final m = c.getTransform();
-    final sx = math.sqrt(m[0] * m[0] + m[1] * m[1]);
+    // Dikey ölçek: yan dönerken incelen tasvirde boy değişmez.
+    final sx = math.sqrt(m[4] * m[4] + m[5] * m[5]);
     final screenX = m[0] * feet.dx + m[4] * feet.dy + m[12];
     final screenY = m[1] * feet.dx + m[5] * feet.dy + m[13];
     final unit = scale * (sx > 0 ? sx : 1); // ekran pikseli / oyun birimi
     // Ekranda yüzü hangi yana: perdenin aynalaması ile [faceLeft].
     final facing = (m[0] < 0 ? -1.0 : 1.0) * (faceLeft ? -1 : 1);
+    _pick(time, screenX, screenY, unit);
+    final last = _last;
+    // Aynı karenin aynı yerdeki ikinci çizimi (ışıyan gölgesi).
+    final copy = last != null && (time - last).abs() < 1e-9;
     if (last == null || time < last - 0.001 || time - last > 2) {
       // Yeni perde: kukla baştan (yaylı parçalar yerine otursun).
       _k = SayeKukla();
@@ -2575,6 +2669,11 @@ abstract final class PerdeSaye {
         ..ledgeContact = false
         ..crouching = crouch
         ..reach = reach;
+      _shield = crouch && reach < 0.05 ? 1 : 0;
+      _light = jar.clamp(0.0, 1.0);
+      _in
+        ..shield = _shield
+        ..light = _light;
       for (var i = 0; i < 30; i++) {
         _k.step(1 / 60, _in);
       }
@@ -2715,10 +2814,15 @@ abstract final class PerdeSaye {
             ? _unrotate(grip, rot, faceLeft) / scale
             : null
         ..crouching = crouch
-        ..shield = crouch && reach < 0.05 ? 1 : 0
+        ..shield = _shield = _approachTo(
+          _shield,
+          crouch && reach < 0.05 ? 1 : 0,
+          dt0,
+          0.12,
+        )
         ..exactArms = driven
         ..longStride = driven && !naturalMotion
-        ..light = jar.clamp(0.0, 1.0);
+        ..light = _light = _approachTo(_light, jar.clamp(0.0, 1.0), dt0, 0.10);
       final dtTotal = (time - last).clamp(0.0, 0.25);
       final steps = (dtTotal / (1 / 60)).ceil().clamp(1, 15);
       final subDt = dtTotal / steps;
@@ -2757,10 +2861,44 @@ abstract final class PerdeSaye {
     if (tint != null) {
       _k.paintSolid(c, tint);
     } else {
-      _k.paint(c, rim: 0.35, jar: jar > 0.05);
+      final shown = copy ? jar.clamp(0.0, 1.0) : _light;
+      final kept = _k._light;
+      _k._light = shown;
+      _k.paint(c, rim: 0.35, jar: shown > 0.02);
+      _k._light = kept;
     }
     if (w != null) _wing(c, back, w, time, near: true, tint: tint);
     if (layer) c.restore();
     c.restore();
   }
+}
+
+/// Perdedeki bir Sâye'nin süren hâli (kuklası, adımı, ışığı).
+class _SayeState {
+  const _SayeState({
+    required this.k,
+    required this.last,
+    required this.x,
+    required this.y,
+    required this.unit,
+    required this.vx,
+    required this.vy,
+    required this.off,
+    required this.gx,
+    required this.going,
+    required this.lockIdx,
+    required this.lockX,
+    required this.dirSign,
+    required this.dirNet,
+    required this.runSign,
+    required this.shield,
+    required this.light,
+  });
+
+  final SayeKukla k;
+  final double? last;
+  final double x, y, unit, vx, vy, off, gx;
+  final bool going;
+  final int lockIdx;
+  final double lockX, dirSign, dirNet, runSign, shield, light;
 }

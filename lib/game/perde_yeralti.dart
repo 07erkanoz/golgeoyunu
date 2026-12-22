@@ -265,7 +265,9 @@ void _karabasan(
       arm,
     );
   }
-  final blink = (time % 4) < 0.15 ? 0.2 : 1.0;
+  // Göz kırpma: kapanıp açılır.
+  final bt = (time % 4) / 0.28;
+  final blink = bt < 1 ? 1 - 0.85 * math.sin(math.pi * bt) : 1.0;
   for (final dx in [-14.0, 14.0]) {
     c.drawOval(
       Rect.fromCenter(
@@ -924,10 +926,21 @@ void _otukenScene(Canvas canvas, double time, double u) {
     final shrink = _span(u, 5.05, 5.5) * (1 - _span(u, 6.0, 6.3));
     final walk = _span(u, 6.3, 7.9);
     final x = 345 - 30 * shrink + 25 * walk;
-    final flip = u >= 2.1 && u < 3.0;
+    // Kama döner, sonra yine ağaca: ince bir tasvir gibi yan döner.
+    final face = 1 - 2 * _span(u, 2.06, 2.14) + 2 * _span(u, 2.96, 3.04);
     c.save();
     c.clipRect(const Rect.fromLTWH(0, 0, 780, g + 12));
-    _sayeJ(c, Offset(x, g + 12 + (1 - rise) * 160), 1.7, time, sa, flip: flip);
+    c.translate(x, 0);
+    c.scale(face.abs() < 0.12 ? 0.12 : face.abs(), 1);
+    c.translate(-x, 0);
+    _sayeJ(
+      c,
+      Offset(x, g + 12 + (1 - rise) * 160),
+      1.7,
+      time,
+      sa,
+      flip: face < 0,
+    );
     c.restore();
   }
 }
@@ -1093,7 +1106,7 @@ void _akAnaScene(Canvas canvas, double time, double u) {
       1.8,
       time,
       under,
-      rot: 0.5 * (1 - slide) * (slide > 0 ? 1 : 0) + 0.22 * lean,
+      rot: 0.5 * (1 - slide) * _span(u, 0.0, 0.12) + 0.22 * lean,
     );
   }
   if (u < 0.86) return;
@@ -1147,7 +1160,7 @@ void _akAnaScene(Canvas canvas, double time, double u) {
         rot = 2.85 + 0.29 * dive;
       } else {
         x = 460 + 20 * surface;
-        y = top + 140 - 76 * surface;
+        y = top + 120 - 56 * surface;
         rot = math.pi * (1 - surface);
       }
       // Suya düştüğü yerde halkalar.
@@ -1163,24 +1176,19 @@ void _akAnaScene(Canvas canvas, double time, double u) {
         );
       }
       // Suyun altında soluk, üstünde koyu.
-      final wet = u >= 3.48;
+      final wet = _span(u, 3.38, 3.5);
       for (final above in [true, false]) {
         c.save();
-        if (wet) {
-          c.clipRect(
-            above
-                ? const Rect.fromLTWH(0, 0, 780, top + 3)
-                : const Rect.fromLTWH(0, top + 3, 780, 400),
-          );
-        } else if (!above) {
-          c.restore();
-          continue;
-        }
+        c.clipRect(
+          above
+              ? const Rect.fromLTWH(0, 0, 780, top + 3)
+              : const Rect.fromLTWH(0, top + 3, 780, 400),
+        );
         _person(
           c,
           Offset(x, y),
           140,
-          kisi * (above ? 1 : 0.45),
+          kisi * (above ? 1 : 1 - 0.55 * wet),
           _kisi,
           rot: rot,
           arm: -2.3 * surface * (1 - hide) - 2.8 * hide,
@@ -1192,16 +1200,24 @@ void _akAnaScene(Canvas canvas, double time, double u) {
       if (surface > 0) {
         final hand = Offset(x + 30, y - 128 + 26 * hide);
         final earth = Offset.lerp(hand, Offset(x + 10, y - 120), hide)!;
-        c.drawCircle(earth, 9 - 4 * hide, _ink(kisi));
+        c.drawCircle(
+          earth,
+          9 - 4 * hide,
+          _ink(kisi * math.min(1, surface * 5)),
+        );
         for (var i = 0; i < 3; i++) {
           c.drawCircle(
             earth + Offset(-3.0 + i * 3, -2.0 + (i % 2) * 3),
             1.1,
-            _hole(0.6 * kisi * (1 - hide)),
+            _hole(0.6 * kisi * (1 - hide) * math.min(1, surface * 5)),
           );
         }
-        if (hide > 0.9) {
-          c.drawCircle(Offset(x + 9, y - 121), 2, _hole(kisi));
+        if (hide > 0.7) {
+          c.drawCircle(
+            Offset(x + 9, y - 121),
+            2,
+            _hole(kisi * (hide - 0.7) / 0.3),
+          );
         }
       }
     }
@@ -1213,7 +1229,18 @@ void _akAnaScene(Canvas canvas, double time, double u) {
   final rise2 = _span(u, 2.05, 2.35) * (1 - _span(u, 2.7, 2.95));
   if (rise2 > 0) {
     final point = _span(u, 2.3, 2.42) * (1 - _span(u, 2.6, 2.72));
-    _akAnaRise(c, 560, top, 250, 1, rise2, time, full: true, arm: -1.6 * point);
+    _akAnaRise(
+      c,
+      560,
+      top,
+      250,
+      // Derinden belirir, derine silinir.
+      math.min(1, rise2 * 4),
+      rise2,
+      time,
+      full: true,
+      arm: -1.6 * point,
+    );
     final word = _span(u, 2.35, 2.45) * (1 - _span(u, 2.6, 2.75));
     if (word > 0) {
       final from = Offset(548, top + 250 * (1.05 - rise2) - 225);
@@ -1248,8 +1275,9 @@ void _akAnaScene(Canvas canvas, double time, double u) {
       final start = Offset(120 + (i * 53) % 260.0, -10);
       final end = const Offset(430, 380);
       final p = Offset.lerp(start, end, k)!;
-      c.drawCircle(p, 4, _hole(a4 * (k < 0.15 ? k / 0.15 : 1) * (1 - k * 0.6)));
-      c.drawCircle(p, 10, _hole(0.15 * a4));
+      final ends = math.min(1.0, math.min(k / 0.15, (1 - k) / 0.1));
+      c.drawCircle(p, 4, _hole(a4 * ends * (1 - k * 0.6)));
+      c.drawCircle(p, 10, _hole(0.15 * a4 * ends));
     }
     // Kıyıdaki kök: Sâye'nin durduğu yer.
     c.drawPath(
@@ -1273,20 +1301,31 @@ void _akAnaScene(Canvas canvas, double time, double u) {
           width: 40 + 80 * ring,
           height: 10 + 8 * ring,
         ),
-        _stroke(_hole(0.8 * (1 - ring * 0.5)), 2),
+        _stroke(_hole(0.8 * math.min(1, ring * 5) * (1 - ring * 0.5)), 2),
       );
     }
-    c.save();
-    if (dive > 0.7) c.clipRect(const Rect.fromLTWH(0, 0, 780, top + 2));
-    _sayeJ(
+    // Suya girince altta kalan yanı koyu suda silinir.
+    final sunk = _span(dive, 0.6, 0.85);
+    void saye(double k) => _sayeJ(
       c,
       Offset(x, y - 6 * breath * (1 - dive)),
       1.5 + 0.06 * breath * (1 - dive),
       time,
-      a4,
+      a4 * k,
       rot: 2.6 * dive,
     );
-    c.restore();
+    if (sunk <= 0) {
+      saye(1);
+    } else {
+      c.save();
+      c.clipRect(const Rect.fromLTWH(0, 0, 780, top + 2));
+      saye(1);
+      c.restore();
+      c.save();
+      c.clipRect(const Rect.fromLTWH(0, top + 2, 780, 400));
+      saye(1 - sunk);
+      c.restore();
+    }
   }
 }
 
@@ -1551,7 +1590,11 @@ void _sayeSit(
   final drop = 22 * s * sit;
   c.save();
   if (sit > 0) {
-    c.clipRect(Rect.fromLTRB(0, 0, 780, feet.dy - 8 * s * sit + 0.5));
+    // Kırpma çizgisi aşağıdan gelir: yerdeki ışık birden kesilmez.
+    final cut = _P._ease(sit * 2.2);
+    c.clipRect(
+      Rect.fromLTRB(0, 0, 780, 430 + (feet.dy - 8 * s * sit + 0.5 - 430) * cut),
+    );
   }
   _sayeJ(c, feet + Offset(0, drop), s, time, a, flip: flip);
   c.restore();
@@ -1671,7 +1714,7 @@ void _ergenekonScene(Canvas canvas, double time, double u) {
         c,
         pos + const Offset(0, 2),
         38,
-        a * (t > 0 ? 1 : 0),
+        a * math.min(1, t * 12),
         const [_nukuz, _woman2, _kiyan, _woman][i],
         time: time + i,
       );
@@ -1699,14 +1742,16 @@ void _ergenekonScene(Canvas canvas, double time, double u) {
   // 2: dört yüz yıl: boy çoğalır, vadi dar gelir; dört yanda aşılmaz dağ.
   memory(2, (a) {
     final grow = _span(u, 2.1, 2.85);
-    final n = 3 + (grow * 13).floor();
-    for (var i = 0; i < n; i++) {
+    // Boy birer birer çoğalır: her yeni kişi yerinde büyüyerek belirir.
+    final many = 3 + grow * 13;
+    for (var i = 0; i < many; i++) {
       final row = i % 2;
+      final born = _P._ease(many - i);
       _person(
         c,
         Offset(30 + (i ~/ 2) * 58.0 + row * 28, g + 4 - row * 24),
-        70 - row * 10.0,
-        a * (row == 1 ? 0.8 : 1),
+        (70 - row * 10.0) * (0.55 + 0.45 * born),
+        a * (row == 1 ? 0.8 : 1) * born,
         const [_shepherd, _woman, _kiyan, _woman2, _worker][i % 5],
         flip: i.isOdd,
         time: time + i,
@@ -1727,14 +1772,15 @@ void _ergenekonScene(Canvas canvas, double time, double u) {
   // 3: dedenin dedesinin dedesi demirci: "Şu dağ demirdir!" Yetmiş körük.
   memory(3, (a) {
     final rows = _span(u, 3.25, 3.75);
-    final count = (rows * 9).ceil();
-    for (var i = 0; i < count; i++) {
+    final many = rows * 9;
+    for (var i = 0; i < many; i++) {
+      final born = _P._ease(many - i);
       final pump = 0.5 + 0.5 * math.sin(time * 6 + i * 0.9);
       _bellows(
         c,
         Offset(330 + (i % 3) * 52.0 + (i ~/ 3) * 12, g - (i ~/ 3) * 26.0),
-        40,
-        a,
+        40 * (0.6 + 0.4 * born),
+        a * born,
         pump,
       );
     }
