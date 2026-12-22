@@ -1350,6 +1350,8 @@ void _kAt(
   double cirpis = 0,
   double bak = 0,
   double a = 1,
+  bool kanatli = true,
+  (Color, Color)? don,
 }) {
   if (a <= 0.01) return;
   final k = h / 100;
@@ -1366,8 +1368,16 @@ void _kAt(
       p,
       Paint()
         ..shader = ui.Gradient.linear(b.topCenter, b.bottomCenter, [
-          Color.lerp(const Color(0xFFFFF6E0), const Color(0xFFC89A68), g)!,
-          Color.lerp(const Color(0xFFF0D8B0), const Color(0xFFA87848), g)!,
+          Color.lerp(
+            don?.$1 ?? const Color(0xFFFFF6E0),
+            don == null ? const Color(0xFFC89A68) : const Color(0xFF241008),
+            g,
+          )!,
+          Color.lerp(
+            don?.$2 ?? const Color(0xFFF0D8B0),
+            don == null ? const Color(0xFFA87848) : const Color(0xFF241008),
+            g,
+          )!,
         ]),
     );
     c.drawPath(
@@ -1493,7 +1503,7 @@ void _kAt(
     return y..close();
   }
 
-  kanatCiz(0.42, 5);
+  if (kanatli) kanatCiz(0.42, 5);
   bacak(const Offset(20, -47), 0.10, false, true);
   bacak(const Offset(-25, -48), 0.60, true, true);
   // Kuyruk.
@@ -1597,7 +1607,7 @@ void _kAt(
   );
   c.restore();
   c.restore();
-  kanatCiz(0, 0);
+  if (kanatli) kanatCiz(0, 0);
   if (a < 0.99) c.restore();
   c.restore();
 }

@@ -206,7 +206,6 @@ const _nukuz = _Look(
 const _woman = _Look(hat: _Hat.hotoz, garb: _Garb.dress, belt: true);
 const _woman2 = _Look(hat: _Hat.veil, garb: _Garb.dress, belt: true);
 const _peri = _Look(hat: _Hat.hair, garb: _Garb.dress, belt: true, wings: true);
-const _periBare = _Look(hat: _Hat.hair, garb: _Garb.dress);
 const _periQueen = _Look(
   wings: true,
   hat: _Hat.byzCrown,

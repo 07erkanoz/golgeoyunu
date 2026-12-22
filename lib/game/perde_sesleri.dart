@@ -147,7 +147,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.02, 'crumble', volume: 0.9),
     PerdeCue(4.36, 'howl', volume: 0.7),
   ],
-  // perde_east.dart _fairiesScene: kıvılcım 2,05; dev savaşı 3,15; demir
+  // perde_peri.dart periler: kıvılcım 2,05; dev savaşı 3,15; demir
   // kapı 4,0; Albastı 4,1.
   PerdeScene.fairies: [
     PerdeCue(2.05, 'firefly', volume: 0.45),
@@ -156,11 +156,11 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.0, 'gate', volume: 0.6),
     PerdeCue(4.1, 'growl', volume: 0.5),
   ],
-  // perde_east.dart _undergroundScene: yer yarılır 2,08; dev yatar 2,3;
+  // perde_peri.dart yer altı: yer yarılır 2,08; dev düşer 2,24;
   // taş kapı 3,15; kuyu ipi 4,05; ensede nefes 4,42.
   PerdeScene.underground: [
     PerdeCue(2.08, 'crumble', volume: 0.7),
-    PerdeCue(2.3, 'land', volume: 0.5),
+    PerdeCue(2.24, 'land', volume: 0.5),
     PerdeCue(3.15, 'grind', volume: 0.7),
     PerdeCue(4.05, 'creak', volume: 0.4),
     PerdeCue(4.42, 'breath', volume: 0.55),
