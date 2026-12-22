@@ -12,6 +12,9 @@ import 'dart:ui';
 
 import 'level.dart';
 
+/// Duvarın ışık almayan yerlerinin karanlığı (0 – 1).
+const double kuleGolge = 0.8;
+
 /// Koyu demir ve ahşap.
 const _wallInk = Color(0xFF160E0A);
 
@@ -270,6 +273,43 @@ class _WallTile {
           ]),
       );
     }
+    // Karanlık: taş yalnız pencerenin ve kandilin ışığı vurduğu yerde
+    // görünür, gerisi gölgede kalır.
+    c.save();
+    c.clipPath(
+      Path.combine(PathOperation.difference, Path()..addRect(bounds), cut),
+    );
+    c.saveLayer(bounds, Paint());
+    c.drawRect(
+      bounds,
+      Paint()..color = const Color(0xFF0B0605).withValues(alpha: kuleGolge),
+    );
+    void isik(Offset m, double r, double k) => c.drawCircle(
+      m,
+      r,
+      Paint()
+        ..blendMode = BlendMode.dstOut
+        ..shader = Gradient.radial(
+          m,
+          r,
+          [
+            Color.fromRGBO(0, 0, 0, k),
+            Color.fromRGBO(0, 0, 0, k * 0.45),
+            const Color(0x00000000),
+          ],
+          const [0, 0.5, 1],
+        ),
+    );
+    for (final win in holes) {
+      isik(
+        win.center.translate(0, win.height * 0.12),
+        win.longestSide * (floor == _Floor.belfry ? 0.75 : 0.95),
+        0.62,
+      );
+    }
+    if (lamp case final l?) isik(l, h * 0.30, 0.72);
+    c.restore();
+    c.restore();
     // Kandil tası: demir kol ve çanak.
     final l = lamp;
     if (l != null) {
@@ -934,7 +974,7 @@ void _stone(
       final tone = _hash(shift == 0 ? n : (c + s) * 977 + r * 262 + 77, 5);
       final col = Color.lerp(
         const Color(0xFF16100D),
-        Color.lerp(const Color(0xFF35271E), const Color(0xFF4C3A2D), tone)!,
+        Color.lerp(const Color(0xFF241A14), const Color(0xFF33271E), tone)!,
         k.clamp(0.0, 1.0),
       )!;
       canvas.drawRect(vis, Paint()..color = col);
