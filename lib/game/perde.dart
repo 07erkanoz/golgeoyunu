@@ -23,6 +23,14 @@ part 'perde_gokyolu.dart';
 part 'perde_kaf.dart';
 part 'perde_ayna.dart';
 part 'perde_gemi.dart';
+part 'perde_nemrut.dart';
+part 'perde_hayvan.dart';
+part 'perde_kar.dart';
+part 'perde_peri.dart';
+part 'perde_kok.dart';
+part 'perde_demir.dart';
+part 'perde_oyun.dart';
+part 'perde_motif.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';
@@ -431,25 +439,27 @@ class PerdePainter {
         case PerdeScene.flood:
           _gemiPerdesi(canvas, time, progress);
         case PerdeScene.gods:
-          _godsScene(canvas, time, progress);
+          _nemrutPerdesi(canvas, time, progress);
         case PerdeScene.dawn:
-          _godsScene(canvas, time, progress, dawn: true);
-        case PerdeScene.caravan || PerdeScene.dragons:
-          _caravanScene(canvas, time, progress);
+          _gunDogumuPerdesi(canvas, time, progress);
+        case PerdeScene.caravan:
+          _kervanPerdesi(canvas, time, progress);
+        case PerdeScene.dragons:
+          _ejderPerdesi(canvas, time, progress);
         case PerdeScene.avalanche:
-          _caravanScene(canvas, time, progress, avalanche: true);
+          _cigPerdesi(canvas, time, progress);
         case PerdeScene.fairies:
-          _fairiesScene(canvas, time, progress);
+          _periPerdesi(canvas, time, progress);
         case PerdeScene.underground:
-          _fairiesScene(canvas, time, progress, underground: true);
+          _yeraltiPerdesi(canvas, time, progress);
         case PerdeScene.otuken:
-          _otukenScene(canvas, time, progress);
+          _otukenPerdesi(canvas, time, progress);
         case PerdeScene.akAna:
-          _akAnaScene(canvas, time, progress);
+          _akAnaPerdesi(canvas, time, progress);
         case PerdeScene.erlik:
-          _erlikScene(canvas, time, progress);
+          _erlikPerdesi(canvas, time, progress);
         case PerdeScene.ergenekon:
-          _ergenekonScene(canvas, time, progress);
+          _ergenekonPerdesi(canvas, time, progress);
         case PerdeScene.gok:
           _gokScene(canvas, time, progress);
         case PerdeScene.ulgen:

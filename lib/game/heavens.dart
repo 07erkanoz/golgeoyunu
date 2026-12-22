@@ -13,6 +13,7 @@ import 'myth_figures.dart';
 import 'myth_shapes.dart';
 import 'player.dart';
 import 'strings.dart';
+import 'perde.dart' show Tasvir;
 
 // XVI · Göğün Katları (docs/MITOLOJI.md §5): Kam'ın davulu, ay katı, gün
 // katı, Umay kuşunun gölgesi, Ülgen'in kapısı, Tulpar'la fırtınadan kaçış.
@@ -594,10 +595,12 @@ class TulparMount extends PositionComponent with HasGameReference<GolgeGame> {
     // Uçarken kanatlar hızlı çırpar.
     final p = game.player;
     final fly = game.onHorse && p != null && !p.onGround;
-    MythFigures.tulpar(
+    Tasvir.tulpar(
       canvas,
-      fly ? _t * 4 : _t,
-      shape: MythFigures.horseRun(_phase, weight: _gait, leap: _leap),
+      _t,
+      adim: _phase,
+      guc: math.max(_gait, _leap),
+      cirpis: fly ? 1 : 0.4,
     );
     canvas.restore();
   }

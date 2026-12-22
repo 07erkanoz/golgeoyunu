@@ -4,7 +4,7 @@ part of 'perde.dart';
 // boyalı, oymalı (nevreganla delinmiş) deri; kalça, diz, omuz, dirsek ve
 // boyun çivili eklemlerdir. Boy 100 birim, ayaklar orijinde, sağa bakar.
 
-enum _DBaslik { sarik, kavuk, bork, kulah, acik, tul }
+enum _DBaslik { sarik, kavuk, bork, kulah, acik, tul, tac }
 
 enum _DSakal { yok, kisa, uzun }
 
@@ -23,6 +23,8 @@ class _DeriLook {
     this.pelerin,
     this.uzun = false,
     this.genis = 1,
+    this.nurlu = false,
+    this.motif = _Mo.lale,
   });
 
   final Color kaftan, astar, salvar, kusak, cizme, baslikRenk, sakalRenk;
@@ -35,6 +37,13 @@ class _DeriLook {
   /// Kaftan bileğe dek iner (padişah, bilge).
   final bool uzun;
   final double genis;
+
+  /// Peygamber: yüzü çizilmez; minyatürlerdeki gibi peçeli, başı nurdan
+  /// alevle çevrilidir.
+  final bool nurlu;
+
+  /// Kaftanına işlenen motif: kişinin kimliği.
+  final _Mo motif;
 }
 
 /// Eklemlerin açıları. Kollar: omuz açısı 0 aşağı, artı öne; dirsek artı
@@ -485,7 +494,14 @@ class _Deri {
     final boy = l.uzun ? 41.0 : 25.0;
     c.save();
     c.translate(hip.dx, hip.dy - 4);
-    c.rotate(p.egim * 0.35 - p.etek);
+    c.rotate(
+      p.egim * 0.35 * (l.uzun ? 1 - (p.kalca / 34).clamp(0.0, 1.0) : 1) -
+          p.etek,
+    );
+    // Çökünce uzun kaftan yere serilir, yere batmaz.
+    if (l.uzun && p.kalca > 2) {
+      c.scale(1 + p.kalca * 0.010, (42 - p.kalca) / 42);
+    }
     final yay = l.uzun ? 15.0 : 13.0;
     final etek = Path()
       ..moveTo(-7.5 * w, -2)
@@ -522,9 +538,9 @@ class _Deri {
       if (x > 2 * w && x < 9 * w) continue;
       _delik(Offset(x, boy - 0.2 - (i - 3).abs() * 0.25), 0.8);
     }
-    _lale(Offset(-5.2 * w, boy * 0.36), 2.3);
-    _lale(Offset(-8.0 * w, boy * 0.64), 2.3);
-    if (l.uzun) _lale(Offset(-2.4 * w, boy * 0.72), 2.3);
+    _mCiz(c, l.motif, Offset(-4.4 * w, boy * 0.34), 3.6, a: 0.92);
+    _mCiz(c, l.motif, Offset(-7.6 * w, boy * 0.66), 3.6, a: 0.92);
+    if (l.uzun) _mCiz(c, l.motif, Offset(-1.6 * w, boy * 0.72), 3.6, a: 0.92);
     c.restore();
 
     // Göğüs.
@@ -610,7 +626,7 @@ class _Deri {
       c.drawCircle(q + const Offset(0.4, 0.6), 0.6, Paint()..color = _kontur);
     }
     for (var i = 0; i < 4; i++) {
-      _lale(Offset(-9.5 * w - i * 0.9, 16 + i * 14.0), 2.6);
+      _mCiz(c, l.motif, Offset(-9.5 * w - i * 0.9, 16 + i * 14.0), 4, a: 0.92);
     }
     c.restore();
   }
@@ -678,6 +694,11 @@ class _Deri {
     c.save();
     c.translate(boyun.dx, boyun.dy);
     c.rotate(aci);
+    if (l.nurlu) {
+      _nurluBas(l);
+      c.restore();
+      return;
+    }
     // Karagöz tasvirleri gibi: iri, badem göz; belirgin burun.
     _deri(
       Path()
@@ -758,6 +779,87 @@ class _Deri {
     }
     _baslik(l);
     c.restore();
+  }
+
+  void _nurluBas(_DeriLook l) {
+    const m = Offset(1, -12);
+    c.drawCircle(
+      m,
+      34,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          m,
+          34,
+          [
+            const Color(0xFFFFF6D8),
+            const Color(0xAAFFE6A0),
+            const Color(0x00FFE6A0),
+          ],
+          const [0, 0.45, 1],
+        ),
+    );
+    // Nurdan alev: tepeye doğru uzar.
+    for (var i = 0; i < 11; i++) {
+      final q = -math.pi / 2 + (i - 5) * 0.34;
+      final d = Offset(math.cos(q), math.sin(q));
+      final n = Offset(-d.dy, d.dx) * 3.4;
+      final b = 25.0 - (i - 5).abs() * 1.7;
+      final p = m + d * 10;
+      c.drawPath(
+        Path()
+          ..moveTo((p + n).dx, (p + n).dy)
+          ..quadraticBezierTo(
+            (m + d * (b * 0.8) + n * 0.7).dx,
+            (m + d * (b * 0.8) + n * 0.7).dy,
+            (m + d * b).dx,
+            (m + d * b).dy,
+          )
+          ..quadraticBezierTo(
+            (m + d * (b * 0.8) - n * 0.7).dx,
+            (m + d * (b * 0.8) - n * 0.7).dy,
+            (p - n).dx,
+            (p - n).dy,
+          )
+          ..close(),
+        Paint()..color = const Color(0xFFF6C860),
+      );
+    }
+    // Peçe.
+    final p = Path()
+      ..moveTo(-8, -16)
+      ..cubicTo(-7, -24, 8, -24, 9.4, -15)
+      ..cubicTo(11, -8, 10.5, 0, 8, 9)
+      ..quadraticBezierTo(1, 13, -6, 8)
+      ..cubicTo(-8.6, 0, -9, -8, -8, -16)
+      ..close();
+    c.drawPath(
+      p,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          const Offset(0, -22),
+          const Offset(0, 11),
+          const [Color(0xFFFFFDF2), Color(0xFFE8D4AC)],
+        ),
+    );
+    c.drawPath(
+      p,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7
+        ..color = const Color(0xFFB08A50),
+    );
+    for (final x in const [-3.0, 1.5, 5.6]) {
+      c.drawPath(
+        Path()
+          ..moveTo(x * 0.8, -13)
+          ..quadraticBezierTo(x * 1.3, -2, x, 8.4),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.5
+          ..color = const Color(0x88B08A50),
+      );
+    }
+    _baslik(l);
   }
 
   void _baslik(_DeriLook l) {
@@ -895,6 +997,31 @@ class _Deri {
           l.baslikRenk,
         );
         _sira(const Offset(-6.6, -18), const Offset(7, -18.6), 5, 0.7);
+      case _DBaslik.tac:
+        // Saç ve sivri dilimli altın taç.
+        _deri(
+          Path()
+            ..moveTo(-7.6, -5)
+            ..cubicTo(-12, -12, -9.6, -21, -4, -21)
+            ..lineTo(8, -17)
+            ..quadraticBezierTo(0, -15.6, -2.4, -10)
+            ..quadraticBezierTo(-4, -5.6, -7.6, -5)
+            ..close(),
+          l.sakalRenk,
+        );
+        final t = Path()..moveTo(-8.6, -14.6);
+        for (var i = 0; i < 5; i++) {
+          t
+            ..lineTo(-10.4 + i * 4.4, -29.0 - (i == 2 ? 4 : 0))
+            ..lineTo(-7.4 + i * 4.0, -21);
+        }
+        t
+          ..lineTo(9.4, -28)
+          ..lineTo(9, -15.8)
+          ..quadraticBezierTo(0, -18.6, -8.6, -14.6)
+          ..close();
+        _deri(t, l.baslikRenk);
+        _sira(const Offset(-8, -17.6), const Offset(8.6, -18), 5, 0.9);
       case _DBaslik.acik:
         _deri(
           Path()

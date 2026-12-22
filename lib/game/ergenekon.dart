@@ -12,10 +12,10 @@ import 'golge_game.dart';
 import 'konya.dart';
 import 'level.dart';
 import 'mechanics.dart';
-import 'myth_figures.dart';
 import 'player.dart';
 import 'puzzles.dart';
 import 'strings.dart';
+import 'perde.dart' show Tasvir;
 
 // XV · Ergenekon (docs/MITOLOJI.md §5): dört yanı aşılmaz dağlarla çevrili
 // vadi. Demirci dağın demir damarını eritmeyi önerir; dağın dibine odun ve
@@ -487,7 +487,7 @@ class Anvil extends PositionComponent with HasGameReference<GolgeGame> {
     }
     canvas.save();
     canvas.scale(facing * drawScale, drawScale);
-    MythFigures.demirci(canvas, _t);
+    Tasvir.demirci(canvas, _t);
     canvas.restore();
   }
 }

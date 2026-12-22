@@ -13,6 +13,7 @@ import 'nemrut.dart';
 import 'puzzles.dart';
 import 'strings.dart';
 import 'su_iyesi.dart';
+import 'perde.dart' show Tasvir;
 
 /// Mevcut bölümlere serpiştirilen kısa, bir kezlik görünüşler
 /// (docs/MITOLOJI.md §4). Hiçbiri oynanışı zorlaştırmaz; ilk görülünce
@@ -145,7 +146,7 @@ class CameoWarden extends Component with HasGameReference<GolgeGame> {
           game.world.add(
             Apparition(
               Vector2((c + 0.5) * kTile, (row + 1) * kTile.toDouble()),
-              draw: kind == 'kam' ? MythFigures.kam : MythFigures.ulgenLight,
+              draw: kind == 'kam' ? Tasvir.kam : MythFigures.ulgenLight,
               drawScale: kind == 'kam' ? 0.36 : 1,
               facing: p.center.x < cell.x ? -1 : 1,
               glow: kind == 'kam'
@@ -171,7 +172,7 @@ class CameoWarden extends Component with HasGameReference<GolgeGame> {
           game.world.add(
             Apparition(
               Vector2((c + 0.5) * kTile, (row + 1) * kTile.toDouble()),
-              draw: kind == 'asena' ? MythFigures.asena : MythFigures.demirci,
+              draw: kind == 'asena' ? MythFigures.asena : Tasvir.demirci,
               drawScale: kind == 'asena' ? 0.42 : 0.36,
               facing: p.center.x < cell.x ? -1 : 1,
               glow: kind == 'asena'
@@ -618,7 +619,7 @@ class TulparFlight extends Component with HasGameReference<GolgeGame> {
     );
     canvas.translate(x, y + 30);
     canvas.scale(-0.5, 0.5);
-    MythFigures.tulpar(canvas, _t * 2.2);
+    Tasvir.tulpar(canvas, _t, adim: _t * 1.55, guc: 1, cirpis: 1);
     canvas.restore();
   }
 }
@@ -656,7 +657,7 @@ class AkAnaRise extends PositionComponent with HasGameReference<GolgeGame> {
       Paint()..color = Color.fromRGBO(0, 0, 0, alpha),
     );
     canvas.scale(drawScale);
-    MythFigures.akAna(canvas, _t);
+    Tasvir.akAna(canvas, _t);
     canvas.restore();
   }
 }
@@ -713,7 +714,9 @@ class AlbastiShade extends PositionComponent with HasGameReference<GolgeGame> {
     final f = (game.player?.facing ?? 1).toDouble();
     canvas.translate(0, math.sin(_t * 1.3) * 1.2);
     canvas.scale(f * drawScale, drawScale);
-    MythFigures.albasti(canvas, _t);
+    // Kıpırdamadan durdukça eğilip elini ışığa uzatır.
+    final u = ((_t - 1.2) / 9).clamp(0.0, 1.0);
+    Tasvir.albasti(canvas, _t, uzan: u * u * (3 - 2 * u));
     canvas.restore();
   }
 }

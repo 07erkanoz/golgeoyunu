@@ -95,8 +95,8 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.25, 'chain', volume: 0.6),
     PerdeCue(5.08, 'splash', volume: 0.5),
   ],
-  // perde_east.dart: taş baş gözünü açar 0,72; deprem 2,55
-  // (_agGodsTomb), baş yuvarlanır 2,6; Kandilciler 4,3.
+  // perde_nemrut.dart: taş baş gözünü açar 0,72; deprem 2,55
+  // (_tTepe), baş yuvarlanır 2,6; Kandilciler 4,3.
   PerdeScene.gods: [
     PerdeCue(0.72, 'grind', volume: 0.4),
     PerdeCue(2.55, 'thunder', volume: 0.8),
@@ -104,7 +104,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(2.95, 'land', volume: 0.6),
     PerdeCue(4.3, 'sting', volume: 0.5),
   ],
-  // perde_east.dart _dawnTale: kartallar 1,05; ok 1,8; İbrahim'in ateşi
+  // perde_nemrut.dart: kartallar 1,05; ok 1,8; İbrahim'in ateşi
   // 2,3, güle döner 2,62; deprem 4,02, taş dev 4,1.
   PerdeScene.dawn: [
     PerdeCue(1.05, 'glide', volume: 0.5),
@@ -114,8 +114,8 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.02, 'thunder', volume: 0.8),
     PerdeCue(4.1, 'grind', volume: 0.6),
   ],
-  // perde_east.dart _krCaravan: usta zincirde 0,9; alev çalınır 2,1;
-  // görüntü kırılır 2,58; palanlar dökülür 4,2 / 4,42.
+  // perde_kar.dart kervan: usta zincirde 0,9; alev çalınır 2,1;
+  // görüntü kırılır 2,58; palanlar dökülür 4,75 / 4,97.
   PerdeScene.caravan: [
     PerdeCue(0.1, 'memory', volume: 0.4),
     PerdeCue(0.9, 'chain', volume: 0.55),
@@ -124,13 +124,13 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.75, 'crumble', volume: 0.5),
     PerdeCue(4.97, 'crumble', volume: 0.5),
   ],
-  // perde_east.dart _krDragons: ejderler dalar 1,0; kar 2,4; fırtına 3,6.
+  // perde_kar.dart ejderler: ejderler dalar 1,0; kar 2,4; fırtına 3,6.
   PerdeScene.dragons: [
     PerdeCue(1.0, 'growl', volume: 0.7),
     PerdeCue(2.32, 'bell', volume: 0.35),
     PerdeCue(3.6, 'gust', volume: 0.7),
   ],
-  // perde_east.dart _krAvalanche: dağın kalbi (time·1,6) 2,15'e dek; dağ
+  // perde_kar.dart çığ: dağın kalbi (time·1,6) 2,15'e dek; dağ
   // nefes alır 2,08; ejderin gözü 2,72; çığ 3,02; kurt 4,36.
   PerdeScene.avalanche: [
     PerdeCue(
@@ -147,7 +147,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.02, 'crumble', volume: 0.9),
     PerdeCue(4.36, 'howl', volume: 0.7),
   ],
-  // perde_east.dart _fairiesScene: kıvılcım 2,05; dev savaşı 3,15; demir
+  // perde_peri.dart periler: kıvılcım 2,05; dev savaşı 3,15; demir
   // kapı 4,0; Albastı 4,1.
   PerdeScene.fairies: [
     PerdeCue(2.05, 'firefly', volume: 0.45),
@@ -156,17 +156,17 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.0, 'gate', volume: 0.6),
     PerdeCue(4.1, 'growl', volume: 0.5),
   ],
-  // perde_east.dart _undergroundScene: yer yarılır 2,08; dev yatar 2,3;
+  // perde_peri.dart yer altı: yer yarılır 2,08; dev düşer 2,24;
   // taş kapı 3,15; kuyu ipi 4,05; ensede nefes 4,42.
   PerdeScene.underground: [
     PerdeCue(2.08, 'crumble', volume: 0.7),
-    PerdeCue(2.3, 'land', volume: 0.5),
+    PerdeCue(2.24, 'land', volume: 0.5),
     PerdeCue(3.15, 'grind', volume: 0.7),
     PerdeCue(4.05, 'creak', volume: 0.4),
     PerdeCue(4.42, 'breath', volume: 0.55),
     PerdeCue(4.6, 'growl', volume: 0.45),
   ],
-  // perde_yeralti.dart Ötüken: kök sarar 0,1; topraktan 1,02; Umay 3,25;
+  // perde_kok.dart Ötüken: kök sarar 0,1; topraktan 1,02; Umay 3,25;
   // Karabasan 5,05, geri çekilir 6,1; ışık 6,0.
   PerdeScene.otuken: [
     PerdeCue(0.1, 'creak', volume: 0.45),
@@ -177,7 +177,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(6.0, 'solve', volume: 0.45),
     PerdeCue(6.1, 'fizzle', volume: 0.4),
   ],
-  // perde_yeralti.dart Ak Ana: taşın ardında su 0,4; kara kaz 1,05; Ak Ana
+  // perde_kok.dart Ak Ana: taşın ardında su 0,4; kara kaz 1,05; Ak Ana
   // 2,05; Kişi düşer 3,44; dalış 4,58.
   PerdeScene.akAna: [
     PerdeCue(0.4, 'drip', volume: 0.4),
@@ -187,7 +187,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.3, 'breath', volume: 0.5),
     PerdeCue(4.83, 'splash', volume: 0.6),
   ],
-  // perde_yeralti.dart Erlik: Kişi düşer, Erlik olur 0,4; kafesler 3,0;
+  // perde_demir.dart Erlik: Kişi düşer, Erlik olur 0,4; kafesler 3,0;
   // Körmösler 3,2.
   PerdeScene.erlik: [
     PerdeCue(0.4, 'land', volume: 0.5),
@@ -196,9 +196,9 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.0, 'creak', volume: 0.4),
     PerdeCue(3.2, 'bats', volume: 0.4),
   ],
-  // perde_yeralti.dart Ergenekon: demircinin çekici (perde_tasvir.dart
-  // _tasvirDemirci, time·0,9) satır 3 ve 5'te; dağ erir 4,0; ustanın eli
-  // (sin(time·5,5)) 5,45–6,2; körükler susar 6,05.
+  // perde_demir.dart Ergenekon: demircinin çekici (_vCekic,
+  // time·0,9) satır 3 ve 5'te; dağ erir 4,0; ihtiyarın eli
+  // 5,45–6,1; körükler susar 6,05.
   PerdeScene.ergenekon: [
     PerdeCue(3.02, 'bell', volume: 0.25, every: 1.1111, until: 3.82),
     PerdeCue(4.0, 'fire', volume: 0.7),

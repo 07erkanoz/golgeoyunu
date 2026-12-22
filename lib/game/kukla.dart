@@ -2935,7 +2935,8 @@ abstract final class PerdeSaye {
     final screenY = m[1] * feet.dx + m[5] * feet.dy + m[13];
     final unit = scale * (sx > 0 ? sx : 1); // ekran pikseli / oyun birimi
     // Ekranda yüzü hangi yana: perdenin aynalaması ile [faceLeft].
-    final facing = (m[0] < 0 ? -1.0 : 1.0) * (faceLeft ? -1 : 1);
+    final facing =
+        (m[0] * m[5] - m[1] * m[4] < 0 ? -1.0 : 1.0) * (faceLeft ? -1 : 1);
     _pick(time, screenX, screenY, unit);
     final last = _last;
     // Aynı karenin aynı yerdeki ikinci çizimi (ışıyan gölgesi).
