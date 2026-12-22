@@ -419,11 +419,25 @@ class SayeKukla {
   static const _sF = V(905, 770), _eF = V(1085, 960), _hF = V(1420, 955);
   // Uzaktaki kol ve bacak öndekinin hemen ardında; bacaklar başın altında.
   static const _backArm = V(-55, 0),
-      _nearLeg = V(-100, 0),
-      _backLeg = V(-122, 0);
+      _nearLeg = V(-84, 0),
+      _backLeg = V(-106, 0);
   static const _legH = V(900, 1330),
       _legK = V(921, 1540),
       _legA = V(957, 1732.5);
+  // Gövdenin yan hatları: (y, eski sırt, eski karın, yeni sırt, yeni karın).
+  static const _torsoLine = <(double, double, double, double, double)>[
+    (690, 762, 812, 762, 812),
+    (750, 724, 938, 726, 930),
+    (800, 707, 961, 712, 942),
+    (900, 691, 985, 702, 942),
+    (1000, 682, 1002, 700, 946),
+    (1050, 683, 1020, 700, 955),
+    (1100, 666, 1041, 688, 972),
+    (1200, 624, 1085, 650, 1016),
+    (1300, 569, 1127, 600, 1064),
+    (1370, 533, 1158, 566, 1094),
+    (1450, 620, 1080, 640, 1030),
+  ];
   // Tabanın yere değen iki ucu: topuğun dibi ve burnun altı.
   static const _toe = V(1110, 1892.5), _heel = V(925, 1892.5);
   static const _sole = 1892.5;
@@ -490,7 +504,10 @@ class SayeKukla {
             v +
                 shift +
                 V(
-                  0,
+                  // Şalvarın dizdeki kabarıklığı biraz alınır.
+                  -0.26 *
+                      math.max(0.0, v.dx - 930) *
+                      math.exp(-math.pow((v.dy - 1530) / 130, 2)),
                   0.114 *
                       math.max(0.0, v.dx - 945) *
                       sm((v.dy - (_legA.dy + 10)) / 90),
@@ -499,6 +516,26 @@ class SayeKukla {
     ];
     _braidLine = pts(data['braid']);
     _scarfLine = pts(data['scarf']);
+
+    // Çizimde gövde öne, arkaya taştığının iki katı taşıyordu ve beli yoktu
+    // (göbekli duruyordu): sırt ve karın hattı [_torsoLine]'a çekilir.
+    double warp(V v) {
+      var i = 0;
+      while (i < _torsoLine.length - 2 && v.dy > _torsoLine[i + 1].$1) {
+        i++;
+      }
+      final a = _torsoLine[i], b = _torsoLine[i + 1];
+      final t = ((v.dy - a.$1) / (b.$1 - a.$1)).clamp(0.0, 1.0);
+      double mix(double p, double q) => p + (q - p) * t;
+      final b0 = mix(a.$2, b.$2), f0 = mix(a.$3, b.$3);
+      final b1 = mix(a.$4, b.$4), f1 = mix(a.$5, b.$5);
+      return b1 + (v.dx - b0) / (f0 - b0) * (f1 - b1);
+    }
+
+    List<List<V>> bodyRings() => [
+      for (final r in ringsOf(L['govde']))
+        [for (final v in r) V(warp(v), v.dy)],
+    ];
 
     Layer layer(
       List<List<V>> rings,
@@ -568,8 +605,8 @@ class SayeKukla {
           ink,
           (v) => leg(v, _nearLeg, _thF, _shF, _ftF),
         ),
-        'govde': layer(ringsOf(L['govde']), ink, (v) {
-          final kk = sm((v.dy - 1000) / 160);
+        'govde': layer(bodyRings(), ink, (v) {
+          final kk = sm((v.dy - 940) / 300);
           return [if (kk < 1) (_torso, 1 - kk), if (kk > 0) (_skirt, kk)];
         }),
         'bas': layer(ringsOf(L['bas']), ink, (v) => [(_head, 1)]),
@@ -1809,7 +1846,7 @@ class SayeKukla {
 
     final load = math.sin(2 * math.pi * (phase - 0.18));
     final hip = V(
-      i.chainRail / i.chainScale - 5.45 + 0.68 * load,
+      i.chainRail / i.chainScale - 5.79 + 0.68 * load,
       _standY - 2.0 + 0.62 * load,
     );
     final lean = 0.12 + 0.045 * load;
