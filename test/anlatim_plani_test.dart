@@ -19,8 +19,8 @@ void main() {
       expect(whisperPlan[l]?.length, n, reason: 'bölüm $l');
       expect(
         places.where((p) => p == WhisperPlace.yazi).length,
-        lessThanOrEqualTo(1),
-        reason: 'bölüm $l: oynanış sırasında en çok bir süs sözü',
+        inInclusiveRange(2, 4),
+        reason: 'bölüm $l: oynanış sırasında iki ile dört söz',
       );
       expect(
         places.where((p) => p == WhisperPlace.tehlike).length,
@@ -140,6 +140,35 @@ void main() {
       ]);
       expect(at, isNotNull);
       expect(at!.y, greaterThan(184 * kTile));
+    },
+  );
+
+  testWithGame<GolgeGame>(
+    'başka söz varken gelen önemli söz kaybolmaz, ardından söylenir',
+    GolgeGame.new,
+    (game) async {
+      S.lang = Lang.tr;
+      game.debugLoadLevel(0);
+      await game.ready();
+      game.cinematic = false;
+      game.narration.resetScene();
+      const busy = 'Hatıra · Kandilin ışığı duvara düşerdi.';
+      game.narration.whisper(busy);
+      // Fener dersi: "Fener neye değerse onu alır."
+      final text = levels[0].whisperTexts[1];
+      final cell = game.level.triggers.firstWhere((t) => t.$1 == 1).$2;
+      final p = game.player!;
+      p.position.setFrom(Level.standOn(cell, Player.w, Player.h));
+      p.velocity.setZero();
+      var together = false, heard = false;
+      for (var i = 0; i < 60 * 12 && !heard; i++) {
+        game.update(1 / 60);
+        final on = game.narration.debugWhispers;
+        together = together || on.length > 1;
+        heard = on.contains(text);
+      }
+      expect(heard, isTrue);
+      expect(together, isFalse, reason: 'tek seferde tek söz');
     },
   );
 }
