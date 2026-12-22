@@ -52,6 +52,12 @@ FOREST = {'kMapOtuken'}
 # parmaklıktan ve gölge yarığından geçer; ipi 12 kare). Taşa varılınca 12
 # kare içindeki kol çekilmiş, gölge eşiğinin (shadowPlates) kapısı açılmış
 # sayılır; gölgenin yolu oyun içi sınamalarla doğrulanır (golge_*_test).
+# Derinkuyu'nun hava kapakları (levels.dart breathLids): varılan hücre →
+# açtığı kapının sütunu. Üçüncüsünü yarıktan geçen gölge açar: gölge taşına
+# varmak yeter. Kuyunun rüzgârı üçü de açılınca eser (öncesinde kapılar yolu
+# keser).
+BREATH_LIDS = {'kMapDerinkuyu': [((74, 15), 85), ((226, 23), 246),
+                                 ((262, 43), 270)]}
 SHADOW_STONES = {
     'kMapYerebatan': [(380, 13)],
     'kMapKarYolu': [(320, 15)],
@@ -652,6 +658,10 @@ def audit(idx):
                 shadow_goal[c] = st
                 if abs(c[0] - st[0]) <= SHADOW_TETHER and ('P', c) not in used:
                     new.append((('P', c), nearest_gate(gs, opened_gates, c)))
+        for lid, col in BREATH_LIDS.get(name, []):
+            if lid in reach and ('lid', lid) not in used:
+                kapi = [x for x in gs if x[0] == col and x not in opened_gates]
+                new.append((('lid', lid), kapi[0] if kapi else None))
         for c in CAGES.get(name, []):
             if c in reach and ('L', c) not in used:
                 new.append((('L', c), nearest_gate(gs, opened_gates, c)))

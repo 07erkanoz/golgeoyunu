@@ -29,6 +29,7 @@ import 'deniz.dart';
 import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
+import 'doku_derinkuyu.dart';
 import 'erzurum.dart';
 import 'kil_kopru.dart';
 import 'maps.dart';
@@ -1244,7 +1245,18 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         for (final (c, r) in level.def.shadowPlates)
           ShadowPlate(Vector2(c * kTile.toDouble(), r * kTile.toDouble())),
         for (final (c, r, side) in level.def.rollingDoors)
-          RollingDoor(c, r, inside: side),
+          RollingDoor(
+            c,
+            r,
+            inside: side,
+            acik: level.def.openDoors.contains(c),
+          ),
+        for (final (c, r, kapi, golge) in level.def.breathLids)
+          NefesKapagi(
+            Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
+            gateCol: kapi,
+            golgeyle: golge,
+          ),
         for (final (c0, c1, r) in level.def.hairBridges) HairBridge(c0, c1, r),
         for (final (c0, c1, r) in level.def.houses) ErzurumHouse(c0, c1, r),
         for (final (c, r) in level.def.irons)
@@ -1376,6 +1388,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
               level.lampCells[0].y - kTile - 24,
             ),
           ),
+        if (level.def.breathLids.isNotEmpty) DerinkuyuMekan(),
         if (level.def.erzurum > 0)
           SehirUfku(level.def.erzurum, level.exitCell.x ~/ kTile),
         if (skiSurface != null) SkiTerrain(skiSurface!),

@@ -2354,6 +2354,11 @@ void main() {
           g.removeFromParent();
         }
         final stone = game.world.children.whereType<MillStone>().first;
+        // Taşın önündeki kapıyı ahırların hava kapağı açar.
+        for (final k in game.world.children.whereType<Gate>()) {
+          if (k.position.x ~/ kTile == 85) k.opening = true;
+        }
+        run(game, 2.5);
         keys(game).right = true;
         for (var i = 0; i < _hz * 6 && stone.position.y < 22 * kTile; i++) {
           game.update(_dt);
@@ -2395,7 +2400,7 @@ void main() {
     );
 
     testWithGame<GolgeGame>(
-      'sürgü taşı olmadan şapelden rafa çıkılmaz; kanat ıslanır, süzülünmez',
+      'sürgü taşı olmadan şırahaneden rafa çıkılmaz, süzülerek de varılmaz',
       GolgeGame.new,
       (game) async {
         final p = await place(game, 12, 104, 23);

@@ -537,7 +537,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     final vyBefore = velocity.y;
     // Kanatlar: havada zıplamayı basılı tutunca süzülür.
     final wasGliding = gliding;
-    final inWind = level.cellAt(center.x, center.y) == 'r';
+    final inWind = level.windAt(center.x, center.y);
     // Rüzgâr akımında açık kanat kapanmaz: akım onu yukarı taşır.
     gliding = hasWings && !onGround && jump && (velocity.y > -40 || inWind);
     if (gliding && !wasGliding) GameAudio.instance.play('glide', volume: 0.7);

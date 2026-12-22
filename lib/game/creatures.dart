@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 
 import 'ark_animals.dart';
 import 'audio.dart';
+import 'derinkuyu.dart' show RollingDoor;
 import 'game_rng.dart';
 import 'entities.dart';
 import 'golge_game.dart';
@@ -698,6 +699,10 @@ class Karabasan extends PositionComponent with HasGameReference<GolgeGame> {
       return;
     }
     if (!_awake) {
+      // Derinkuyu: şehrin son hava kapağı açılınca uyanır.
+      if (game.level.def.breathLids.isNotEmpty && !game.level.breathOpen) {
+        return;
+      }
       if (p.center.x > startX && !p.isDead) {
         _awake = true;
         position.setValues(p.center.x - 360, p.center.y);
@@ -710,7 +715,7 @@ class Karabasan extends PositionComponent with HasGameReference<GolgeGame> {
       return;
     }
     _fade = math.min(1, _fade + dt * 1.5);
-    if (p.center.x > endX) {
+    if (p.center.x > endX && _shutOut(p.center)) {
       _gone = true;
       GameAudio.instance.dread(0);
       return;
@@ -741,6 +746,21 @@ class Karabasan extends PositionComponent with HasGameReference<GolgeGame> {
     if (gap < 46 && (p.center.y - position.y).abs() < 90) {
       p.die(cause: DeathCause.dark);
     }
+  }
+
+  /// Kaçış bitti mi: yolun sonunda sürgü taşı varsa kapanmasını (ya da
+  /// Sâye'nin rüzgârla yükselip gitmesini) bekler.
+  bool _shutOut(Vector2 p) {
+    for (final d in game.world.children.whereType<RollingDoor>()) {
+      final x = d.col * kTile;
+      if ((x - endX).abs() > 8 * kTile) continue;
+      if (p.y < d.position.y - 5 * kTile) return true;
+      if (!d.solid || position.x > x) return false;
+      GameAudio.instance.play('growl', volume: 0.9);
+      game.shake(5);
+      return true;
+    }
+    return true;
   }
 
   @override

@@ -175,6 +175,9 @@ class LevelDef {
     this.shadowBridges = const [],
     this.lessons = const [],
     this.rollingDoors = const [],
+    this.openDoors = const {},
+    this.breathLids = const [],
+    this.breathShaft,
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -320,6 +323,15 @@ class LevelDef {
   /// Derinkuyu: yuvarlak taş kapılar (sütun, geçidin alt satırı, içerinin
   /// yönü: 1 sağ, -1 sol); yalnız içeriden yuvarlanır.
   final List<(int, int, int)> rollingDoors;
+
+  /// Bölüm başında açık duran sürgü taşlarının sütunları.
+  final Set<int> openDoors;
+
+  /// Hava kapakları: (sütun, satır, açtığı kapının sütunu, yalnız gölge mi).
+  final List<(int, int, int, bool)> breathLids;
+
+  /// Rüzgârı ancak bütün hava kapakları açılınca esen kuyu (ilk, son sütun).
+  final (int, int)? breathShaft;
 
   /// Erlik'in katı: kıl köprüler (ilk sütun, son sütun, satır); koşanın
   /// altında sallanır.
@@ -2227,7 +2239,18 @@ const levels = <LevelDef>[
     bardEn: 'The bard says: the fairy chimneys stretch in shadow; the red shade wants your light and fears iron.',
     cameos: [('albasti', 277, 25)],
     // Kızıl Vadi: Albastı ışığa gelir, demir nalların çevresine giremez.
-    irons: [(207, 25), (222, 25), (237, 25), (252, 25), (262, 25), (487, 25), (500, 25), (513, 25), (526, 25), (539, 25)],
+    irons: [
+      (207, 25),
+      (222, 25),
+      (237, 25),
+      (252, 25),
+      (262, 25),
+      (487, 25),
+      (500, 25),
+      (513, 25),
+      (526, 25),
+      (539, 25),
+    ],
     // Çıkış zincirinin önünde uçurum: gölge taşından gönderilen gölge
     // boşlukta yürür, ardında mürekkep köprü bırakır.
     shadowStones: [(629, 25)],
@@ -2311,7 +2334,7 @@ const levels = <LevelDef>[
     legends: ['derinkuyu'],
     bard: 'Ozan der ki: Yerin altı kat kattır; en dipte bir ses seni adınla çağırır.',
     bardEn: 'The bard says: the underworld lies layer upon layer; at the bottom a voice calls you by name.',
-    cameos: [('erlik', 266, 43)],
+    cameos: [('erlik', 312, 43)],
     pawTrails: [(262, 318, 43)],
     gokboruHelp: true,
     subtitle: 'Yerin altında, unutulmuş bir şehir.',
@@ -2322,28 +2345,26 @@ const levels = <LevelDef>[
     place: 'Derinkuyu · Kapadokya, Aralık 1660',
     placeEn: 'Derinkuyu · Cappadocia, December 1660',
     areas: [
-      'Mahzen',
+      'Kilerler',
       'Ahırlar',
-      'Şapel',
+      'Şırahane',
       'Havalandırma Bacası',
       'Derin Kuyu',
-      'Devlerin Kapısı',
-      'Yukarıya',
-      'Karanlık Galeri',
-      'Rüzgâr Bacası',
-      'Yeraltı Pazarı',
+      'Tonozlu Salon',
+      'Kaya Kilise',
+      'Kuyunun Ağzı',
+      'Taş Kemer',
     ],
     areasEn: [
-      'The Cellar',
+      'The Storerooms',
       'The Stables',
-      'The Chapel',
+      'The Winery',
       'The Air Shaft',
       'The Deep Well',
-      'The Giants\' Gate',
-      'Upward',
-      'The Dark Gallery',
-      'The Wind Shaft',
-      'The Underground Market',
+      'The Vaulted Hall',
+      'The Rock Church',
+      'The Mouth of the Well',
+      'The Stone Arch',
     ],
     whispers: [
       'Yerin altında bir şehir var; ne zaman kazıldığını kimse bilmez. Kimi Friglere der, kimi daha eskilere. Bugün kimse onu hatırlamıyor.',
@@ -2354,9 +2375,7 @@ const levels = <LevelDef>[
       'Kuyunun suyu en dipten gelir. Dipteki vanayı çeviren, suyu yukarı çağırır.',
       'Peri Padişahı devleri yeraltına sürmüştü. Derinkuyu\'nun en dibinde hâlâ uyurlar; uykuları ışığı yer. Ateşböceklerini sakla, onlar senin nefesin.',
       'Kuyunun en dibinde taşın arasından kökler sarkıyor. Yukarıdan reçine ve yaprak kokusu geliyor; bu kokuyu hiç bilmiyordun.',
-      'Karanlık galeri. Burada karanlık ışığı yer; ateşböceklerin birer birer söner. Yolda yenilerini topla, gözlere aldırma.',
-      'Rüzgâr bacası. Şehir buradan nefes alır. Taşın altından geç, bacanın alevini kolla; sonra rüzgâra yaslan, seni yukarı taşır.',
-      'Yeraltı pazarı. Kandilci tezgâhların arasında dolaşır. Gölgede bekle; kol tezgâhın üstünde, sandığı basamak yap.',
+      'Çıkışın son salonu. Kandilci küplerin arasında dolaşır. Gölgede bekle; kol setin üstünde, sandığı basamak yap.',
     ],
     whispersEn: [
       'There is a city beneath the earth; no one knows when it was dug. Some say the Phrygians, some say older still. Today no one remembers it.',
@@ -2367,9 +2386,7 @@ const levels = <LevelDef>[
       'The well\'s water comes from the very bottom. Whoever turns the valve below calls the water up.',
       'The Fairy King drove the giants underground. At the very bottom of Derinkuyu they sleep still, and their sleep devours light. Guard your fireflies; they are your breath.',
       'At the very bottom of the well, roots hang between the stones. From above comes a smell of resin and leaves, a smell you have never known.',
-      'The dark gallery. Here the dark eats the light; your fireflies die out one by one. Gather new ones along the way, and pay no heed to the eyes.',
-      'The wind shaft. The city breathes through here. Pass beneath the stone, watch the flame of the flue; then lean on the wind, and it will carry you up.',
-      'The underground market. A Lamplighter wanders between the stalls. Wait in the shadow; the lever is on the stall, so make the crate your step.',
+      'The last hall before the way out. A Lamplighter wanders between the jars. Wait in the shadow; the lever is on the ledge, so make the crate your step.',
     ],
     memories: [
       'Hatıra · Ustam bir gece yerin altında bir şehir olduğunu anlattı. İnanmadım. "İnanmadığın her yer, bir gün seni bekler."',
@@ -2385,11 +2402,22 @@ const levels = <LevelDef>[
     ],
     map: kMapDerinkuyu,
     // İki Kandilcinin koridoru: gölge önden gider, onlar ona bakarken geçilir.
-    shadowStones: [(206, 23)],
+    shadowStones: [(206, 23), (262, 43)],
+    // Kapalı odanın duvarındaki yarık: üçüncü kapağı yalnız gölge açar.
+    shadowCracks: [(259, 41, 43)],
+    // Şehrin üç hava kapağı: ahırlar, tonozlu salon, kaya kilisenin yanı.
+    breathLids: [
+      (74, 15, 85, false),
+      (226, 23, 246, false),
+      (254, 43, 270, true),
+    ],
+    breathShaft: (320, 330),
     // Yuvarlak taş kapı: içerisi sağda. Dışarıdan gelen alttaki ahırlardan
     // dolaşıp içeri girer; içerideki Kandilci'yi ateşböceğiyle dışarı çekip
-    // kapıyı ardından kapatabilir.
-    rollingDoors: [(62, 15, 1)],
+    // kapıyı ardından kapatabilir. İkincisi kuyunun ağzında açık bekler:
+    // Karabasan'dan kaçan, taşı ardından kapatır.
+    rollingDoors: [(62, 15, 1), (320, 43, 1)],
+    openDoors: {320},
   ),
   LevelDef(
     title: 'XX · ŞEB-İ ARÛS',

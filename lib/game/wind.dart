@@ -61,7 +61,7 @@ class WindCurrents extends Component with HasGameReference<GolgeGame> {
   void render(Canvas canvas) {
     final view = game.camera.visibleWorldRect.inflate(64);
     for (final z in _zones) {
-      if (!z.overlaps(view)) continue;
+      if (!z.overlaps(view) || game.level.breathBlocked(z.left)) continue;
       _zone(canvas, z);
     }
     _trail(canvas);
