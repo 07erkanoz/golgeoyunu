@@ -631,55 +631,6 @@ void _heroOverlay(Canvas canvas, PerdeScene scene, double time, double u) {
 
 // ------------------------------------------------------------- Yerebatan
 
-/// Güvercin: yuvarlak gövde, küçük baş, yelpaze kuyruk, kalkık kanatlar.
-void _dove(
-  Canvas c,
-  Offset at,
-  double s,
-  double time,
-  double a, {
-  bool flip = false,
-}) {
-  if (a <= 0) return;
-  final ink = _ink(a);
-  c.save();
-  c.translate(at.dx, at.dy);
-  c.scale(flip ? -s : s, s);
-  c.drawOval(Rect.fromCenter(center: Offset.zero, width: 34, height: 18), ink);
-  c.drawCircle(const Offset(16, -7), 7, ink);
-  c.drawPath(
-    Path()
-      ..moveTo(22, -7)
-      ..lineTo(29, -5)
-      ..lineTo(22, -3)
-      ..close(),
-    ink,
-  );
-  c.drawPath(
-    Path()
-      ..moveTo(-14, -2)
-      ..lineTo(-30, -9)
-      ..lineTo(-32, 4)
-      ..lineTo(-14, 4)
-      ..close(),
-    ink,
-  );
-  final flap = math.sin(time * 10) * 0.5;
-  c.save();
-  c.rotate(-0.3 + flap);
-  c.drawPath(
-    Path()
-      ..moveTo(-6, -4)
-      ..quadraticBezierTo(-10, -34, 8, -40)
-      ..quadraticBezierTo(4, -20, 6, -4)
-      ..close(),
-    ink,
-  );
-  c.restore();
-  c.drawCircle(const Offset(18, -8), 1.4, _hole(a));
-  c.restore();
-}
-
 /// Boş kalan satırlar: her satır kendi tasviriyle; son perde baştan sona.
 void _heroExtra(Canvas canvas, PerdeScene scene, double time, double u) {
   _P._c = canvas;

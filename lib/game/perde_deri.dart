@@ -183,7 +183,11 @@ const _dPadisah = _DeriLook(
 
 /// Tasviri çizen el.
 class _Deri {
-  _Deri(this.c, this.a);
+  _Deri(this.c, this.a, [this.nur = 0]);
+
+  /// Boyanın kısılmaması (0-1): ışıklı kişiler (Ak Ana, melek).
+  final double nur;
+  Color _r(Color k) => nur <= 0 ? _b(k) : Color.lerp(_b(k), k, nur)!;
 
   final Canvas c;
 
@@ -220,6 +224,7 @@ class _Deri {
     bool flip = false,
     double rot = 0,
     Offset? mihver,
+    double nur = 0,
   }) {
     if (a <= 0.01) return;
     c.save();
@@ -236,7 +241,7 @@ class _Deri {
     if (layer) {
       c.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, a));
     }
-    _Deri(c, a)._hepsi(l, p);
+    _Deri(c, a, nur)._hepsi(l, p);
     if (layer) c.restore();
     c.restore();
   }
@@ -254,9 +259,9 @@ class _Deri {
           b.center,
           math.max(6, b.longestSide * 0.62),
           [
-            Color.lerp(_b(boya), _isik, 0.16)!,
-            _b(boya),
-            Color.lerp(_b(boya), _kontur, 0.55)!,
+            Color.lerp(_r(boya), _isik, 0.16)!,
+            _r(boya),
+            Color.lerp(_r(boya), _kontur, 0.55)!,
           ],
           const [0, 0.55, 1],
         ),
@@ -267,7 +272,9 @@ class _Deri {
         ..style = PaintingStyle.stroke
         ..strokeWidth = kontur * 0.9
         ..strokeJoin = StrokeJoin.round
-        ..color = _kontur,
+        ..color = nur <= 0
+            ? _kontur
+            : Color.lerp(_kontur, const Color(0xFF8A6850), nur * 0.75)!,
     );
   }
 
@@ -288,7 +295,7 @@ class _Deri {
       ..strokeWidth = w
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = renk == _kontur || renk.a < 1 ? renk : _b(renk),
+      ..color = renk == _kontur || renk.a < 1 ? renk : _r(renk),
   );
 
   /// Lale: Osmanlı kumaşının motifi, deriye oyulmuş.
@@ -393,6 +400,25 @@ class _Deri {
     Offset yon(double a) => Offset(math.sin(a), math.cos(a));
     final a = p.omuzOn + p.egim;
     final q = omuz + yon(a) * 17 + yon(a + p.dirsekOn) * 19;
+    final k = h / 100;
+    return feet + Offset((flip ? -q.dx : q.dx) * k, q.dy * k);
+  }
+
+  /// Arkadaki elin yeri.
+  static Offset elArka(
+    Offset feet,
+    double h,
+    _DeriLook l,
+    _DeriPose p, {
+    bool flip = false,
+  }) {
+    final omuz =
+        Offset(0, -46 + p.kalca) +
+        rotKalem(const Offset(0.5, -29), p.egim) +
+        Offset(-2.5 * l.genis, 1);
+    Offset yon(double a) => Offset(math.sin(a), math.cos(a));
+    final a = p.omuzArka + p.egim;
+    final q = omuz + yon(a) * 17 + yon(a + p.dirsekArka) * 19;
     final k = h / 100;
     return feet + Offset((flip ? -q.dx : q.dx) * k, q.dy * k);
   }
@@ -565,6 +591,8 @@ class _Deri {
     c.save();
     c.translate(omuz.dx, omuz.dy);
     c.rotate(p.egim * 0.5 - p.etek * 1.4);
+    // Oturunca, çökünce pelerin yere serilir, yere batmaz.
+    if (p.kalca > 6) c.scale(1, 1 - p.kalca / 62);
     final w = l.genis;
     final yol = Path()
       ..moveTo(2, -2)

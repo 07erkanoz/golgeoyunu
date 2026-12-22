@@ -21,6 +21,8 @@ part 'perde_deri.dart';
 part 'perde_galata.dart';
 part 'perde_gokyolu.dart';
 part 'perde_kaf.dart';
+part 'perde_ayna.dart';
+part 'perde_gemi.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';
@@ -425,9 +427,9 @@ class PerdePainter {
         case PerdeScene.kaf:
           _kafPerdesi(canvas, time, progress);
         case PerdeScene.mirror:
-          _mirror(canvas, time, progress);
+          _aynaPerdesi(canvas, time, progress);
         case PerdeScene.flood:
-          _floodScene(canvas, time, progress);
+          _gemiPerdesi(canvas, time, progress);
         case PerdeScene.gods:
           _godsScene(canvas, time, progress);
         case PerdeScene.dawn:
@@ -1343,12 +1345,6 @@ class PerdePainter {
         ..close(),
       p,
     );
-  }
-
-  /// Kaf'ın aynası, Ağrı'nın eteği, tipi (perde_east.dart).
-  static void _mirror(Canvas canvas, double time, double u) {
-    _c = canvas;
-    _mirrorTale(canvas, time, u);
   }
 
   /// Ana menünün perdesi: kandille aydınlanan bez, oymalı çerçeve, gölge

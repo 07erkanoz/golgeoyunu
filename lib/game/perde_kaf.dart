@@ -186,9 +186,18 @@ const _fRenkler = [
 ];
 
 /// Yandan uçan boyalı kuş; [f] kanat evresi (dönüş). Boyu ~30.
-void _fKus(Canvas c, Offset at, double s, double f, int tur, {double yat = 0}) {
-  final (g, k) = _fRenkler[tur % _fRenkler.length];
-  final el = _Deri(c, 1);
+void _fKus(
+  Canvas c,
+  Offset at,
+  double s,
+  double f,
+  int tur, {
+  double yat = 0,
+  (Color, Color)? renk,
+  double nur = 0,
+}) {
+  final (g, k) = renk ?? _fRenkler[tur % _fRenkler.length];
+  final el = _Deri(c, 1, nur);
   final v = math.sin(f);
   c.save();
   c.translate(at.dx, at.dy + 1.8 * s * math.cos(f));

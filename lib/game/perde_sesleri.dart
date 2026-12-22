@@ -75,7 +75,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(2.02, 'bird', volume: 0.5),
     PerdeCue(3.3, 'bird', volume: 0.4),
   ],
-  // perde_east.dart _mirrorTale: aynada Simurg 0,3; zincirli el 2,05;
+  // perde_ayna.dart: aynada Simurg 0,3; zincirli el 2,05;
   // tipi 5,0; kavanoz titrer 5,5.
   PerdeScene.mirror: [
     PerdeCue(0.02, 'bird', volume: 0.45),
@@ -85,7 +85,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(5.0, 'gust', volume: 0.8),
     PerdeCue(5.5, 'sting', volume: 0.5),
   ],
-  // perde_east.dart _floodScene: güvercin 0,55; kuzgun 2,06; güvercin
+  // perde_gemi.dart: güvercin 0,55; kuzgun 2,06; güvercin
   // 2,42; Kandilci zinciri 3,25; Ak Ana sudan 5,08.
   PerdeScene.flood: [
     PerdeCue(0.55, 'bird', volume: 0.45),
