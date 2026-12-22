@@ -6,14 +6,6 @@ part of 'perde.dart';
 // her perdenin sonunda ana iplik: Sâye ile Hüdhüd önde, Kandilci ustanın
 // ışığını perdeden dışarı taşır.
 
-/// Parçaların arası: deriye kesilmiş ince ışık çizgisi (Karagöz'deki
-/// gibi ayrıntı ışıkla seçilir).
-Paint _rim(double a) => Paint()
-  ..style = PaintingStyle.stroke
-  ..strokeWidth = 1.6
-  ..strokeJoin = StrokeJoin.round
-  ..color = PerdePainter._hole.withValues(alpha: 0.55 * a);
-
 /// Deriye zımbalanmış süs: bir sıra ışık deliği.
 void _punchRow(Canvas c, Offset a, Offset b, int n, double r, double alpha) {
   final p = _hole(0.75 * alpha);
@@ -35,10 +27,6 @@ void _rosette(Canvas c, Offset at, double r, double alpha) {
     );
   }
 }
-
-/// Tasvir giriş/çıkışı: satırda yandan kayarak girer, satır biterken çıkar.
-double _enter(double u, double k) => _span(u, k + 0.02, k + 0.3);
-double _leave(double u, double k) => _span(u, k + 0.82, k + 1.0);
 
 // ------------------------------------------------------------- Demirci
 
@@ -66,9 +54,6 @@ void _tasvirSaye(
 }
 
 // ------------------------------------------------------------ yardımcılar
-
-/// Kahraman satırının görünürlüğü.
-double _heroA(double u, double k) => _enter(u, k) * (1 - _leave(u, k));
 
 /// Kanat çifti (Hezarfen, peri, melek): omuz noktasından açılır.
 void _wings(Canvas c, Offset at, double size, double spread, double a) {

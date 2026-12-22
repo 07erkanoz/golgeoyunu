@@ -11,6 +11,7 @@ import 'palette.dart';
 import 'shadow_art.dart';
 import 'tasvir_images.dart';
 import 'yerebatan_perde_art.dart';
+import 'deer_rig.dart';
 
 part 'perde_acilis.dart';
 part 'perde_acilis_cizim.dart';
@@ -31,6 +32,7 @@ part 'perde_demir.dart';
 part 'perde_gokler.dart';
 part 'perde_dugun.dart';
 part 'perde_yollar.dart';
+part 'perde_sarnic.dart';
 part 'perde_oyun.dart';
 part 'perde_motif.dart';
 part 'perde_kisi.dart';
@@ -692,10 +694,6 @@ class PerdePainter {
 
   /// [a, b] aralığında 0→1 yumuşak geçiş.
   static double _span(double u, double a, double b) => _ease((u - a) / (b - a));
-
-  /// Görünürlük: [a]'da belirir, [b]'de kaybolur.
-  static double _shown(double u, double a, double b, [double fade = 0.25]) =>
-      math.min(_span(u, a, a + fade), 1 - _span(u, b - fade, b));
 
   static Paint _inkPaint(double a) =>
       Paint()..color = _ink.withValues(alpha: 0.92 * a);

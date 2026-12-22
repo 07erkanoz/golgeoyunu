@@ -19,6 +19,8 @@ void _rYol(Canvas c, double time, double u, List<_Mo> motif, List<_Rs> l) {
 
 bool _rKoprule(Canvas c, int level, double t, double u) {
   switch (level) {
+    case 0:
+      _rYol(c, t, u, const [_Mo.su, _Mo.goz], [_sOnceSu, _sIkiBas, _sSalla]);
     case 1:
       _rYol(c, t, u, const [_Mo.yildiz, _Mo.lale], [_rKule, _rSandik, _rKulah]);
     case 2:
@@ -1407,7 +1409,7 @@ void _rYarilan(Canvas c, double t, double k) {
   for (var i = 0; i < 4; i++) {
     final a = math.max(
       0.0,
-      math.sin(math.pi * _span(k, 0.10 + i * 0.2, 0.34 + i * 0.2)),
+      math.sin(math.pi * _span(k, 0.19 + i * 0.235, 0.46 + i * 0.235)),
     );
     if (a <= 0) continue;
     final x = 130.0 + i * 170;
@@ -1432,10 +1434,7 @@ void _rYarilan(Canvas c, double t, double k) {
     c.drawPath(p, _aOyma(0.5, 1.2));
   }
   final x = _agLerp(40, 740, _span(k, 0.02, 0.98));
-  final zip =
-      30 *
-      math.pow(math.max(0, math.sin(math.pi * (x - 45) / 170)), 6).toDouble();
-  _agSaye(c, Offset(x, _tYer(x) + 5 - zip), 1.7, t, 1);
+  _agSaye(c, Offset(x, _tYer(x) + 5), 1.7, t, 1);
 }
 
 /// "Taş kartalın gözünden süzüldü… gizli bir yol buldu."
@@ -2381,15 +2380,7 @@ void _rKubbeyeTirman(Canvas c, double t, double k) {
     _stroke(Paint()..color = const Color(0xFF1C0D07), 3),
   );
   PerdeSaye.riding = true;
-  _agSaye(
-    c,
-    o.translate(0, -4 * math.sin(t * 5).abs()),
-    1.35,
-    t,
-    1,
-    raise: 0.9 + 0.1 * math.sin(t * 5),
-    rot: 0.12,
-  );
+  _agSaye(c, o, 1.35, t, 1, raise: 0.9, rot: 0.12);
   PerdeSaye.riding = false;
   _dKar(c, t, 0.2, 0.95, n: 60);
 }
@@ -2826,7 +2817,7 @@ void _rKatKat(Canvas c, double t, double k) {
   final v = _xVurus(t, 1.1);
   _zHava(c, 0.85, t, yildiz: 26);
   c.save();
-  c.translate(0, 190 * _gEase(k) + 6 * v);
+  c.translate(0, 190 * _gEase(k));
   _xKatlar(
     c,
     const Offset(390, 356),
@@ -2840,7 +2831,7 @@ void _rKatKat(Canvas c, double t, double k) {
   _kBulutlar(c, 330, 280, 0.55, t * 6, tohum: 121, ara: 0.6);
   _wKamOtur(c, const Offset(390, 368), 128, t, vur: v, soz: 0.3);
   c.restore();
-  final y = 330 - 210 * _gEase(k) - 9 * v;
+  final y = 330 - 210 * _gEase(k) + 3 * math.sin(t * 1.1);
   for (var i = 0; i < 12; i++) {
     final q = (t * 0.7 + i / 12) % 1;
     c.drawCircle(
@@ -2985,23 +2976,19 @@ void _rGolgeyeBasma(Canvas c, double t, double k) {
       );
     }
   }
-  for (final (x0, x1) in const [
-    (120.0, 90.0),
-    (270.0, 236.0),
-    (420.0, 390.0),
-    (570.0, 540.0),
-    (716.0, 690.0),
+  // Yaprakların arasından düşen ışık onunla birlikte ilerler.
+  final x = _agLerp(70, 700, _span(k, 0.03, 0.97));
+  for (final (d, a) in const [
+    (-250.0, 0.35),
+    (-125.0, 0.6),
+    (0.0, 1.0),
+    (125.0, 0.7),
+    (250.0, 0.4),
   ]) {
-    _wHuzme(c, x0, x1, 78, 1);
+    _wHuzme(c, x + d + 34, x + d, d == 0 ? 120 : 74, a);
   }
   _zOva(c, _wYer, koyu: 0.6);
-  // Huzmeden huzmeye sıçrar.
-  final q = _span(k, 0.04, 0.96) * 4, i = math.min(3, q.floor());
-  final a = _gEase(((q - i - 0.4) / 0.6).clamp(0.0, 1.0));
-  final x = 90.0 + 150 * (i + a);
-  PerdeSaye.riding = a > 0 && a < 1;
-  _agSaye(c, Offset(x, _wYer(x) + 5 - 46 * math.sin(math.pi * a)), 1.7, t, 1);
-  PerdeSaye.riding = false;
+  _agSaye(c, Offset(x, _wYer(x) + 5), 1.7, t, 1);
 }
 
 /// "Kam davulunu çaldı; kökler kalktı. Ak bir geyik…"
@@ -3010,45 +2997,79 @@ void _rAkGeyik(Canvas c, double t, double k) {
   _wOrman(c, t, gece: 0.45);
   _zOva(c, _wYer, koyu: 0.45);
   _xSes(c, const Offset(172, 290), t, 1.1, 1, b: 150);
-  // Vuruşla kalkan kökler: basamak olur.
-  for (var i = 0; i < 4; i++) {
-    final x = 270.0 + i * 72;
-    final h =
-        (34 + 24 * (i % 2)) *
-        (0.72 + 0.28 * v) *
-        _gEase(_span(k, 0.06 + i * 0.05, 0.16 + i * 0.05));
+  // Davulla kalkan kökler örülüp yol olur; Sâye üstünde yürür.
+  double kok(double x) {
+    final u = ((x - 226) / 330).clamp(0.0, 1.0);
+    return 40 *
+        _gEase((u / 0.22).clamp(0.0, 1.0)) *
+        _gEase(((1 - u) / 0.22).clamp(0.0, 1.0)) *
+        _gEase(_span(k, 0.04, 0.22));
+  }
+
+  for (var j = 0; j < 3; j++) {
     _wKok(
       c,
       [
-        for (var j = 0; j <= 14; j++)
-          Offset(x - 34 + 68 * j / 14, 362 - h * math.sin(math.pi * j / 14)),
+        for (var i = 0; i <= 30; i++)
+          Offset(
+            226 + 330 * i / 30,
+            366 -
+                kok(226 + 330 * i / 30) +
+                5 * math.sin(i * 0.8 + j * 2.1) * math.sin(math.pi * i / 30) +
+                j * 5,
+          ),
       ],
-      17,
       11,
+      9,
+    );
+  }
+  for (var i = 1; i < 7; i++) {
+    final x = 226 + i * 47.0;
+    _wKok(
+      c,
+      _wKivrim(Offset(x, 372 - kok(x)), Offset(x + 6, 384), 4, i * 1.3, 8),
+      9,
+      5,
     );
   }
   _wKamOtur(c, const Offset(116, 366), 148, t, vur: v, soz: 0.3);
   // Ak geyik ışıkların ardından gider, kök kapı açılır.
   final gx = _agLerp(470, 640, _gEase(_span(k, 0.30, 0.85)));
   _rIsik(c, Offset(gx, 290), 150, 0.75, const Color(0xFFFFF4DC));
-  _nHayvan(
+  // Eklemli yürüyüş: adım yola göre, toynak yerde kaymaz.
+  const gs = 0.95;
+  final gf = DeerRig.frame(gx / (DeerRig.walkStride * gs) % 1);
+  c.save();
+  c.translate(gx, 362);
+  c.scale(gs);
+  _Deri(c, 1, 0.95)._deri(gf.shape, const Color(0xFFF4E4C4), kontur: 1.4);
+  c.drawCircle(gf.eye, 1.7, Paint()..color = _Deri._kontur);
+  _mCiz(
     c,
-    MythShapes.deer,
-    Offset(gx, 360),
-    128,
-    const Color(0xFFF4E4C4),
-    isik: 0.8,
-    ak: true,
-    rot: 0.012 * math.sin(t * 2),
+    _Mo.burgu,
+    const Offset(-24, -66),
+    8,
+    r: const Color(0xFFA8683A),
+    a: 0.85,
+    ters: true,
   );
   _mCiz(
     c,
     _Mo.burgu,
-    Offset(gx - 14, 300),
-    9,
+    const Offset(20, -68),
+    7.4,
     r: const Color(0xFFA8683A),
-    a: 0.8,
+    a: 0.85,
   );
+  _mCiz(
+    c,
+    _Mo.agac,
+    const Offset(-2, -64),
+    6.4,
+    r: const Color(0xFFA8683A),
+    a: 0.75,
+  );
+  c.restore();
   for (var i = 0; i < 9; i++) {
     final o = Offset(
       gx + 60 + i * 13 + 8 * math.sin(t * 2 + i),
@@ -3074,12 +3095,7 @@ void _rAkGeyik(Canvas c, double t, double k) {
     );
   }
   final x = _agLerp(190, 560, _span(k, 0.10, 0.96));
-  final b = ((x - 236) / 72).floor();
-  final f = (x - 236) / 72 - b;
-  final z = b >= 0 && b < 4
-      ? (34 + 24 * (b % 2)) * (0.72 + 0.28 * v) * math.sin(math.pi * f)
-      : 0.0;
-  _agSaye(c, Offset(x, 360 - z), 1.6, t, 1);
+  _agSaye(c, Offset(x, 362 - kok(x)), 1.6, t, 1);
 }
 
 /// "Aynalarla gün ışığını aşağıya çevirdi… Karabasan dağılıp gitti."
@@ -3434,12 +3450,9 @@ void _rKaburgalar(Canvas c, double t, double k) {
     );
     _rIsik(c, o, 15, 0.8 * math.sin(math.pi * q));
   }
-  final o = Offset(
-    _agLerp(272, 366, c1),
-    _agLerp(372, 112, c1) - 6 * math.sin(t * 4).abs(),
-  );
+  final o = Offset(_agLerp(272, 366, c1), _agLerp(372, 112, c1));
   PerdeSaye.riding = true;
-  _agSaye(c, o, 1.6, t, 1, raise: 0.9 + 0.1 * math.sin(t * 4), rot: 0.2);
+  _agSaye(c, o, 1.6, t, 1, raise: 0.9, rot: 0.2);
   PerdeSaye.riding = false;
   _dKar(c, t, 0.15, 0.9, n: 50);
 }

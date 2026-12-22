@@ -18,6 +18,7 @@ import 'player.dart';
 import 'rig.dart';
 import 'shadow_art.dart';
 import 'strings.dart';
+import 'perde.dart' show Tasvir;
 
 // ================================================================ Medusa
 
@@ -237,15 +238,18 @@ class MedusaHead extends PositionComponent
     canvas.save();
     canvas.translate(tremble, 0);
     if (ShadowArt.ready) {
-      // Paketteki taş Medusa: canlı yılanlar, kapaklı gözler.
-      drawStoneMedusa(
+      // Perdedeki Medusa: taş yüz, canlı yılanlar, kapaklı gözler.
+      canvas.save();
+      canvas.translate(0, -1.6);
+      Tasvir.medusa(
         canvas,
-        _art,
-        eyesAt: const Offset(0, -1.6),
-        eyes: e,
-        sealed: sealed,
-        lidStrain: warning,
+        _art.snakeTime,
+        guc: _art.energy,
+        goz: e,
+        muhur: sealed,
+        gerin: warning,
       );
+      canvas.restore();
       if (e > 0.2) {
         glowDot(
           canvas,
@@ -736,100 +740,25 @@ class Raft extends Deck {
       x = x.clamp(_minX, _maxX);
       _vx = 0;
     }
+    _it += dt * (0.4 + _vx.abs() * 0.05);
     final bob = math.sin(_t * 1.4) * 1.5;
     moveTo(Vector2(x, _surface + 3 + bob));
   }
 
+  /// Sırığın itiş evresi: salın hızıyla ilerler.
+  double _it = 0;
+
   @override
   void render(Canvas canvas) {
-    final w = size.x;
-    // Sal: yan yana bağlanmış kütükler; yandan bakınca öndeki kütüğün kabuğu
-    // ve iki ucunda yıllık halkalar, üstünde enine çakılı tahtalar, iple
-    // sarılı bağlar. Suyun içinde kalan altı koyu.
-    final log = RRect.fromRectAndRadius(
-      Rect.fromLTWH(1, 0, w - 2, 10),
-      const Radius.circular(5),
-    );
-    canvas.drawRRect(
-      log,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          const Offset(0, 10),
-          const [Color(0xFF6A4428), Color(0xFF3A2414), Color(0xFF140A06)],
-          const [0, 0.5, 1],
-        ),
-    );
-    // Kabuk çizgileri.
-    final bark = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.6
-      ..color = const Color(0xFF1A0E06).withValues(alpha: 0.7);
-    for (var k = 0; k < 3; k++) {
-      final y = 2.4 + k * 2.4;
-      final path = Path()..moveTo(6, y);
-      for (var x = 6.0; x <= w - 6; x += 7) {
-        path.lineTo(x, y + math.sin(x * 0.4 + k * 2) * 0.6);
-      }
-      canvas.drawPath(path, bark);
-    }
-    // Uçlarda yıllık halkalar.
-    for (final x in [5.0, w - 5]) {
-      canvas.drawOval(
-        Rect.fromCenter(center: Offset(x, 5), width: 7, height: 9.4),
-        Paint()..color = const Color(0xFFB08458),
+    // Perdedeki sal: aynı tomruklar, halatlar, kilim ve kıç feneri.
+    Tasvir.sal(canvas, size.x, _t, yat: !carrying);
+    final p = game.player;
+    if (carrying && p != null) {
+      final el = Offset(
+        p.center.x - position.x + 9.0 * p.facing,
+        p.center.y - position.y + 2,
       );
-      for (final r in [2.6, 1.4]) {
-        canvas.drawOval(
-          Rect.fromCenter(center: Offset(x, 5), width: r * 2, height: r * 2.6),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.5
-            ..color = const Color(0xFF6A4428),
-        );
-      }
-    }
-    // Üstteki enine tahtalar.
-    for (var x = 9.0; x < w - 12; x += 13) {
-      canvas.drawRect(
-        Rect.fromLTWH(x, -2.4, 10, 3),
-        Paint()..color = const Color(0xFF7A5232),
-      );
-      canvas.drawLine(
-        Offset(x, -2.2),
-        Offset(x + 10, -2.2),
-        Paint()
-          ..color = kWarmLight.withValues(alpha: 0.5)
-          ..strokeWidth = 0.9,
-      );
-    }
-    // İp bağları.
-    final rope = Paint()
-      ..color = const Color(0xFFC09A68)
-      ..strokeWidth = 1.1;
-    for (final x in [12.0, w / 2, w - 12]) {
-      for (var k = 0; k < 3; k++) {
-        canvas.drawLine(
-          Offset(x - 2 + k * 1.6, -1),
-          Offset(x - 3 + k * 1.6, 10),
-          rope,
-        );
-      }
-    }
-    // Sırık: ahşap, binilmeden önce salın üstüne yatırılmış durur.
-    final pole = Paint()
-      ..color = const Color(0xFF5A3A20)
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-    if (!carrying) {
-      canvas.drawLine(const Offset(4, -5), Offset(w - 2, -8), pole);
-    } else {
-      final sway = math.sin(_t * 3) * 6;
-      canvas.drawLine(
-        Offset(w / 2 + sway, -40),
-        Offset(w / 2 - sway - 10, 30),
-        pole,
-      );
+      Tasvir.sirik(canvas, el, _it, _vx.abs() < 4 ? 0.2 : _vx.sign);
     }
   }
 }

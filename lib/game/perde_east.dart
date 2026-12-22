@@ -8,9 +8,6 @@ typedef _P = PerdePainter;
 Paint _ink(double a) => _P._inkPaint(a);
 Paint _hole(double a) => _P._holePaint(a);
 double _span(double u, double a, double b) => _P._span(u, a, b);
-double _shown(double u, double a, double b, [double fade = 0.25]) =>
-    _P._shown(u, a, b, fade);
-
 // ----------------------------------------------------------------- tufan
 
 // ------------------------------------------------------- Nemrut tanrıları

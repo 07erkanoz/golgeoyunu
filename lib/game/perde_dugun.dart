@@ -1293,11 +1293,7 @@ void _qSonBasamak(Canvas c, double time, double u) {
     bas: 0.42,
   );
   final sx = _agLerp(-24, 176, cik);
-  final sy =
-      _qTepeY(math.max(sx, 40)) +
-      4 +
-      22 * (1 - _span(u, 0.05, 0.34)) -
-      5 * math.sin(cik * math.pi * 5).abs() * (cik < 1 ? 1 : 0);
+  final sy = _qTepeY(math.max(sx, 40)) + 4 + 22 * (1 - _span(u, 0.05, 0.34));
   _agSaye(c, Offset(sx, sy), 1.7, time, 1);
   _dKar(c, time, 0.1, 0.95, n: 60);
 }
