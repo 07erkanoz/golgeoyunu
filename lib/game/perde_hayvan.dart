@@ -283,13 +283,16 @@ void _yKurt(
   double bak = 0,
   double ulu = 0,
   double egil = 0,
+  double? evre,
+  bool isikli = false,
 }) {
-  final el = _Deri(c, 1, 0.22);
-  const kurk = Color(0xFF7C8CA4);
+  // Karanlık bölümde yol gösterirken gök ışığıyla aydınlanır.
+  final el = _Deri(c, 1, isikli ? 0.92 : 0.22);
+  final kurk = isikli ? const Color(0xFFB4CEE8) : const Color(0xFF7C8CA4);
   void boya(Path p, double k) =>
       el._deri(p, Color.lerp(kurk, const Color(0xFF1E222E), k)!, kontur: 1.1);
   final s = h / 100;
-  final f = kos > 0.5 ? (time * 2.3) % 1 : (yol / (h * 0.60)) % 1;
+  final f = (evre ?? (kos > 0.5 ? time * 2.3 : yol / (h * 0.60))) % 1;
   final zip = kos * 5 * math.sin(2 * math.pi * (f + 0.1));
   final eg = kos * 0.09 * math.sin(2 * math.pi * (f + 0.32)) * guc;
   c.save();
@@ -372,6 +375,11 @@ void _yKurt(
       ..close(),
     0,
   );
+  // Omuzda ve sağrıda bozkır kıvrımı, böğründe gök damgası.
+  const gok = Color(0xFFBFE4FF);
+  _mCiz(c, _Mo.burgu, const Offset(-24, -51), 8, r: gok, a: 0.85, ters: true);
+  _mCiz(c, _Mo.burgu, const Offset(27, -47), 7.4, r: gok, a: 0.85);
+  _mCiz(c, _Mo.kurt, const Offset(2, -48), 7, r: gok, a: 0.8);
   // Sırtı boyunca kabarık tüy, karnında saçak.
   for (var i = 0; i < 11; i++) {
     tuy(
@@ -398,7 +406,7 @@ void _yKurt(
   c.save();
   c.translate(27, -58);
   c.rotate(
-    0.10 - 0.14 * kos - 0.95 * ulu + 0.34 * egil + 0.03 * math.sin(time * 1.5),
+    -0.10 + 0.02 * kos - 0.95 * ulu + 0.34 * egil + 0.03 * math.sin(time * 1.5),
   );
   boya(
     Path()
@@ -455,7 +463,7 @@ void _yKurt(
   boya(
     Path()
       ..moveTo(6, 3)
-      ..lineTo(25, 4 + ag)
+      ..lineTo(20.5, 4 + ag)
       ..quadraticBezierTo(16, 8 + ag, 3, 7)
       ..close(),
     0.3,
@@ -464,14 +472,14 @@ void _yKurt(
     Path()
       ..moveTo(-8, 4)
       ..cubicTo(-13, -8, -5, -14, 5, -11)
-      ..cubicTo(11, -9.4, 14, -5, 27, -3.4)
-      ..quadraticBezierTo(31, 0, 28, 2.6)
+      ..cubicTo(11, -9.6, 12.6, -5.4, 22, -3.8)
+      ..quadraticBezierTo(26, -0.4, 23, 2.4)
       ..cubicTo(20, 5, 10, 6, 4, 9)
       ..quadraticBezierTo(-4, 10, -8, 4)
       ..close(),
     0,
   );
-  c.drawCircle(const Offset(28.6, -1), 2.1, Paint()..color = _Deri._kontur);
+  c.drawCircle(const Offset(23.8, -1.4), 2.1, Paint()..color = _Deri._kontur);
   const g = Offset(8.4, -4.4);
   c.drawCircle(
     g,

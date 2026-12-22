@@ -24,6 +24,7 @@ class _DeriLook {
     this.uzun = false,
     this.genis = 1,
     this.nurlu = false,
+    this.motif = _Mo.lale,
   });
 
   final Color kaftan, astar, salvar, kusak, cizme, baslikRenk, sakalRenk;
@@ -40,6 +41,9 @@ class _DeriLook {
   /// Peygamber: yüzü çizilmez; minyatürlerdeki gibi peçeli, başı nurdan
   /// alevle çevrilidir.
   final bool nurlu;
+
+  /// Kaftanına işlenen motif: kişinin kimliği.
+  final _Mo motif;
 }
 
 /// Eklemlerin açıları. Kollar: omuz açısı 0 aşağı, artı öne; dirsek artı
@@ -534,9 +538,9 @@ class _Deri {
       if (x > 2 * w && x < 9 * w) continue;
       _delik(Offset(x, boy - 0.2 - (i - 3).abs() * 0.25), 0.8);
     }
-    _lale(Offset(-5.2 * w, boy * 0.36), 2.3);
-    _lale(Offset(-8.0 * w, boy * 0.64), 2.3);
-    if (l.uzun) _lale(Offset(-2.4 * w, boy * 0.72), 2.3);
+    _mCiz(c, l.motif, Offset(-4.4 * w, boy * 0.34), 3.6, a: 0.92);
+    _mCiz(c, l.motif, Offset(-7.6 * w, boy * 0.66), 3.6, a: 0.92);
+    if (l.uzun) _mCiz(c, l.motif, Offset(-1.6 * w, boy * 0.72), 3.6, a: 0.92);
     c.restore();
 
     // Göğüs.
@@ -622,7 +626,7 @@ class _Deri {
       c.drawCircle(q + const Offset(0.4, 0.6), 0.6, Paint()..color = _kontur);
     }
     for (var i = 0; i < 4; i++) {
-      _lale(Offset(-9.5 * w - i * 0.9, 16 + i * 14.0), 2.6);
+      _mCiz(c, l.motif, Offset(-9.5 * w - i * 0.9, 16 + i * 14.0), 4, a: 0.92);
     }
     c.restore();
   }

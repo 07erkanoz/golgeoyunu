@@ -29,6 +29,8 @@ part 'perde_kar.dart';
 part 'perde_peri.dart';
 part 'perde_kok.dart';
 part 'perde_demir.dart';
+part 'perde_oyun.dart';
+part 'perde_motif.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';

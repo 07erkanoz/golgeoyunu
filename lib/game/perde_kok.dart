@@ -9,6 +9,8 @@ const _wKam = _DeriLook(
   salvar: Color(0xFF3A4A4A),
   kusak: Color(0xFFB4452A),
   baslik: _DBaslik.acik,
+  motif: _Mo.agac,
+  uzun: true,
   sakal: _DSakal.uzun,
   sakalRenk: Color(0xFFD8C8A8),
 );
@@ -21,6 +23,7 @@ const _wKisi = _DeriLook(
 
 void _otukenPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.agac, _Mo.koc];
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
     if (a > 0) _katman(c, a, ciz);
@@ -38,6 +41,7 @@ void _otukenPerdesi(Canvas c, double time, double u) {
 
 void _akAnaPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.su, _Mo.eli];
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
     if (a > 0) _katman(c, a, ciz);
@@ -100,19 +104,38 @@ void _wUmay(Canvas c, Offset o, double s, double time, {double ac = 0.6}) {
     c.scale(y, 1);
     c.translate(8, -56);
     c.rotate(0.62 - 0.62 * ac + 0.035 * nefes);
-    Offset kemik(double t) => Offset(50 * t, -44 * t * (1.5 - 0.6 * t));
-    for (var i = 0; i < 9; i++) {
-      final t = i / 8;
-      _wTuy(el, kemik(0.10 + 0.9 * t), 1.30 - 1.62 * t, 46 + 20 * t, 6, ak);
-    }
-    for (var i = 0; i < 7; i++) {
-      final t = i / 6;
-      _wTuy(el, kemik(0.10 + 0.86 * t), 1.28 - 1.5 * t, 28 + 9 * t, 5.4, altin);
-    }
-    for (var i = 0; i < 6; i++) {
-      final t = i / 5;
-      _wTuy(el, kemik(0.08 + 0.84 * t), 1.25 - 1.4 * t, 14 + 4 * t, 4.4, nar);
-    }
+    c.drawPicture(
+      _sakli('umay kanadi', (c) {
+        final el = _Deri(c, 1, 0.45);
+        Offset kemik(double t) => Offset(50 * t, -44 * t * (1.5 - 0.6 * t));
+        for (var i = 0; i < 9; i++) {
+          final t = i / 8;
+          _wTuy(el, kemik(0.10 + 0.9 * t), 1.30 - 1.62 * t, 46 + 20 * t, 6, ak);
+        }
+        for (var i = 0; i < 7; i++) {
+          final t = i / 6;
+          _wTuy(
+            el,
+            kemik(0.10 + 0.86 * t),
+            1.28 - 1.5 * t,
+            28 + 9 * t,
+            5.4,
+            altin,
+          );
+        }
+        for (var i = 0; i < 6; i++) {
+          final t = i / 5;
+          _wTuy(
+            el,
+            kemik(0.08 + 0.84 * t),
+            1.25 - 1.4 * t,
+            14 + 4 * t,
+            4.4,
+            nar,
+          );
+        }
+      }),
+    );
     c.restore();
   }
   // Saçı ardında, entarisi daldan sarkar.
@@ -151,10 +174,17 @@ void _wUmay(Canvas c, Offset o, double s, double time, {double ac = 0.6}) {
     kontur: 0.8,
   );
   for (var i = 0; i < 6; i++) {
-    el._lale(Offset(d * i / 6, -14 + i * 11.0), 2.5);
+    _mCiz(
+      c,
+      const [_Mo.eli, _Mo.agac][i % 2],
+      Offset(d * i / 6, -16 + i * 11.4),
+      4.6,
+    );
   }
   for (final y in const [-1.0, 1.0]) {
-    el._sira(Offset(y * 14, 8), Offset(y * 22 + d, 45), 6, 0.9);
+    _mCiz(c, _Mo.koc, Offset(y * 16, 6), 5, a: 0.8);
+    _mCiz(c, _Mo.eli, Offset(y * 18 + d * 0.5, 23), 5, a: 0.8);
+    _mCiz(c, _Mo.koc, Offset(y * 20 + d, 39), 5, a: 0.8);
   }
   el._deri(
     Path()
@@ -205,6 +235,24 @@ void _wUmay(Canvas c, Offset o, double s, double time, {double ac = 0.6}) {
     }
     c.drawCircle(Offset(y * 11.6, -27), 2, Paint()..color = altin);
   }
+  // Ant kadehi: çocuklara içirdiği sütlü su.
+  el._deri(
+    Path()
+      ..moveTo(-7.4, -21)
+      ..lineTo(7.4, -21)
+      ..quadraticBezierTo(6.4, -13.6, 1.8, -12.6)
+      ..lineTo(3.4, -9.4)
+      ..lineTo(-3.4, -9.4)
+      ..lineTo(-1.8, -12.6)
+      ..quadraticBezierTo(-6.4, -13.6, -7.4, -21)
+      ..close(),
+    altin,
+    kontur: 0.8,
+  );
+  c.drawOval(
+    Rect.fromCenter(center: const Offset(0, -21), width: 13.6, height: 2.8),
+    _hole(0.95),
+  );
   // Baş.
   c.save();
   c.translate(0, -66);
@@ -336,6 +384,49 @@ void _wKamOtur(
     _stroke(Paint()..color = const Color(0xFF1E0D06), h * 0.022),
   );
   _Deri.ciz(c, yer, h, _wKam, p, flip: sol);
+  // Manyağı (kam cübbesi): demir çıngıraklar, göğsünde ayna, şeritler.
+  c.save();
+  c.translate(yer.dx, yer.dy);
+  c.scale(y * h / 100, h / 100);
+  c.translate(0, -21);
+  c.rotate(p.egim);
+  for (var i = 0; i < 6; i++) {
+    final x = -8.4 + i * 1.1, yy = -25.0 + i * 3.6;
+    final s0 = 0.25 * math.sin(time * 2.1 + i);
+    c.drawLine(
+      Offset(x, yy),
+      Offset(x - 9 + 3 * s0, yy + 11),
+      _stroke(
+        Paint()
+          ..color = [
+            const Color(0xFF9A2E22),
+            const Color(0xFF2F6460),
+            const Color(0xFFC08A3C),
+          ][i % 3],
+        1.7,
+      ),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(x - 9 + 3 * s0, yy + 10)
+        ..lineTo(x - 11.4 + 3 * s0, yy + 15)
+        ..lineTo(x - 7 + 3 * s0, yy + 15)
+        ..close(),
+      Paint()..color = const Color(0xFF6A5A4A),
+    );
+  }
+  c.drawCircle(
+    const Offset(-1.6, -19),
+    4.4,
+    Paint()..color = const Color(0xFFD89A3C),
+  );
+  c.drawCircle(
+    const Offset(-1.6, -19),
+    4.4,
+    _stroke(Paint()..color = _Deri._kontur, 0.9),
+  );
+  _mCiz(c, _Mo.yildiz, const Offset(-1.6, -19), 3, r: _Deri._kontur);
+  c.restore();
   c.save();
   c.translate(e.dx + y * h * 0.045, e.dy - h * 0.02);
   c.rotate(y * 0.12);
@@ -369,15 +460,27 @@ void _wKarabasan(
   double uzan = 0.3,
   double a = 1,
   double kork = 0,
+  bool bulanik = true,
 }) {
   if (a <= 0.01) return;
   double w(double f, double k) => k * math.sin(time * f + k * 3.1);
-  c.saveLayer(
-    const Rect.fromLTRB(-60, -60, 840, 460),
-    Paint()
-      ..color = Color.fromRGBO(0, 0, 0, 0.95 * a)
-      ..imageFilter = ui.ImageFilter.blur(sigmaX: 2.4, sigmaY: 2.4),
-  );
+  if (bulanik) {
+    c.saveLayer(
+      Rect.fromLTRB(
+        math.min(-60, o.dx - 320 * s),
+        math.min(-60, o.dy - 260 * s),
+        math.max(840, o.dx + 320 * s),
+        math.max(460, o.dy + 80 * s),
+      ),
+      Paint()
+        ..color = Color.fromRGBO(0, 0, 0, 0.95 * a)
+        ..imageFilter = ui.ImageFilter.blur(sigmaX: 2.4, sigmaY: 2.4),
+    );
+  } else if (a < 0.99) {
+    c.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, a));
+  } else {
+    c.save();
+  }
   c.translate(o.dx, o.dy);
   c.scale(sol ? -s : s, s);
   final kara = Paint()..color = const Color(0xFF0E0504);
@@ -442,6 +545,33 @@ void _wKarabasan(
     }
   }
   c.restore();
+  // İçinde açılıp kapanan nazar gözleri: yuttuğu düşler.
+  c.save();
+  c.translate(o.dx, o.dy);
+  c.scale(sol ? -s : s, s);
+  for (final (i, (x, y, b)) in const [
+    (-58.0, -74.0, 13.0),
+    (-18.0, -112.0, 11.0),
+    (12.0, -62.0, 14.0),
+    (-34.0, -30.0, 11.0),
+    (44.0, -26.0, 10.0),
+    (-82.0, -34.0, 9.0),
+  ].indexed) {
+    final ac = math.max(0.0, math.sin(time * 0.9 + i * 1.7));
+    c.save();
+    c.translate(x, y);
+    c.scale(1, 0.15 + 0.85 * ac);
+    _mCiz(
+      c,
+      _Mo.goz,
+      Offset.zero,
+      b,
+      r: const Color(0xFFD0602A),
+      a: 0.42 * ac * a,
+    );
+    c.restore();
+  }
+  c.restore();
   // Gözler: iki kesik.
   c.save();
   c.translate(o.dx, o.dy);
@@ -483,28 +613,33 @@ void _wKaz(Canvas c, Offset o, double s, double time, {bool sol = false}) {
     c.translate(4 - 6 * k, -5);
     c.scale(1, 1 - 0.1 * k);
     c.rotate(0.15 - 0.55 * f + 0.2 * k);
-    for (var i = 0; i < 10; i++) {
-      final t = i / 9;
-      _wTuy(
-        el,
-        Offset(-8 - 20 * t, -46 * t),
-        2.9 + 1.35 * t,
-        32 + 22 * t,
-        5.4,
-        kara,
-      );
-    }
-    for (var i = 0; i < 7; i++) {
-      final t = i / 6;
-      _wTuy(
-        el,
-        Offset(-4 - 16 * t, -42 * t),
-        2.95 + 1.2 * t,
-        18 + 7 * t,
-        5,
-        const Color(0xFF6A3A22),
-      );
-    }
+    c.drawPicture(
+      _sakli('kaz kanadi', (c) {
+        final el = _Deri(c, 1);
+        for (var i = 0; i < 10; i++) {
+          final t = i / 9;
+          _wTuy(
+            el,
+            Offset(-8 - 20 * t, -46 * t),
+            2.9 + 1.35 * t,
+            32 + 22 * t,
+            5.4,
+            kara,
+          );
+        }
+        for (var i = 0; i < 7; i++) {
+          final t = i / 6;
+          _wTuy(
+            el,
+            Offset(-4 - 16 * t, -42 * t),
+            2.95 + 1.2 * t,
+            18 + 7 * t,
+            5,
+            const Color(0xFF6A3A22),
+          );
+        }
+      }),
+    );
     c.restore();
   }
 
@@ -527,6 +662,22 @@ void _wKaz(Canvas c, Offset o, double s, double time, {bool sol = false}) {
     kontur: 1.3,
   );
   el._sira(const Offset(-28, -1), const Offset(34, 0), 9, 1.2);
+  _mCiz(c, _Mo.burgu, const Offset(15, -5), 7, a: 0.8);
+  _mCiz(c, _Mo.goz, const Offset(-14, -3), 6, a: 0.7);
+  // Han'dır: başında üç dilimli taç.
+  el._deri(
+    Path()
+      ..moveTo(80, -22)
+      ..lineTo(77, -33)
+      ..lineTo(83, -28)
+      ..lineTo(86, -37)
+      ..lineTo(89, -28)
+      ..lineTo(96, -31)
+      ..lineTo(92, -20)
+      ..close(),
+    const Color(0xFFD89A3C),
+    kontur: 0.9,
+  );
   el._delik(const Offset(88, -17.4), 1.7);
   c.drawPath(
     Path()
@@ -1377,6 +1528,19 @@ void _wAkAna(
     kucak,
     isik,
   );
+  // Eteğinin suya değen kuşağı: analığın elibelindesi, su yolu.
+  if (dalan < 0.4) {
+    for (var i = -2; i <= 2; i++) {
+      _mCiz(
+        c,
+        i.isEven ? _Mo.eli : _Mo.su,
+        su + Offset(i * 12.5, -22 + 0.9 * i * i) * s,
+        6.4 * s,
+        r: const Color(0xFF8A4A24),
+        a: 0.85,
+      );
+    }
+  }
   c.restore();
   c.restore();
 }

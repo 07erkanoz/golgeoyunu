@@ -10,6 +10,7 @@ import 'myth_figures.dart';
 import 'ski.dart';
 import 'winter.dart';
 import 'wolf_rig.dart';
+import 'perde.dart' show Tasvir;
 
 /// İnce buz hücreleri (haritada boş görünür, ince buz bileşeni taşır).
 final _iceCache = Expando<Set<int>>();
@@ -169,9 +170,13 @@ class GokboruSpirit extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.translate(size.x / 2, size.y);
     canvas.scale(facing * drawScale, drawScale);
     if (_pose == WolfPose.walk) {
-      MythFigures.gokboruWalk(canvas, _t, _walkPhase, alpha: alpha);
+      Tasvir.gokboru(canvas, _t, adim: _walkPhase, guc: 1, a: alpha);
     } else {
-      MythFigures.gokboru(canvas, _t, pose: _pose, alpha: alpha);
+      // Uluması: başı kalkar, sesle birlikte iner.
+      final ulu = howling
+          ? math.sin(math.pi * math.min(1, _stateT / 1.9)).clamp(0.0, 1.0)
+          : 0.0;
+      Tasvir.gokboru(canvas, _t, ulu: math.min(1, ulu * 1.6), a: alpha);
     }
     canvas.restore();
   }
@@ -585,7 +590,7 @@ class SkiGuide extends PositionComponent with HasGameReference<GolgeGame> {
     if (alpha <= 0) return;
     canvas.save();
     canvas.scale(drawScale);
-    MythFigures.gokboruRun(canvas, _t, _phase, leap: _leap, alpha: alpha);
+    Tasvir.gokboru(canvas, _t, adim: _phase, kos: 1, guc: 1, a: alpha);
     canvas.restore();
   }
 }

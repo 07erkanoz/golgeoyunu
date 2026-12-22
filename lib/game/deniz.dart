@@ -12,9 +12,9 @@ import 'entities.dart';
 import 'erlik.dart';
 import 'golge_game.dart';
 import 'level.dart';
-import 'myth_figures.dart';
 import 'palette.dart';
 import 'player.dart';
+import 'perde.dart' show Tasvir;
 
 // ================================================================ Ak Ana'nın Denizi
 //
@@ -1554,7 +1554,7 @@ class AkAnaSea extends PositionComponent
     final rise = (1.0 - math.min(1.0, _t / 3)) * 80;
     canvas.translate(0, rise);
     canvas.scale(drawScale);
-    MythFigures.akAna(canvas, _t);
+    Tasvir.akAna(canvas, _t);
     canvas.restore();
   }
 }

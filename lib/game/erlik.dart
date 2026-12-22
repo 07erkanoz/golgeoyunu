@@ -15,6 +15,7 @@ import 'persist.dart';
 import 'player.dart';
 import 'rig.dart';
 import 'puzzles.dart';
+import 'perde.dart' show Tasvir;
 
 // XIV · Erlik'in Katı (docs/MITOLOJI.md §5): yerin altında ışık tehlikeli,
 // karanlık güvenlidir.
@@ -165,7 +166,7 @@ class Kormos extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.save();
     canvas.translate(size.x / 2, size.y + 4 + math.sin(_t * 2) * 1.5);
     canvas.scale(_turn.scale * 0.36, 0.36);
-    MythFigures.kormos(canvas, _t, reach: reach);
+    Tasvir.kormos(canvas, _t, uzan: reach);
     canvas.restore();
   }
 }
@@ -323,11 +324,7 @@ class Calkuyruk extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.translate(size.x / 2, size.y);
     canvas.rotate(-_tilt * facing * 0.6);
     canvas.scale(facing * drawScale, drawScale);
-    MythFigures.calkuyruk(
-      canvas,
-      _t,
-      shape: MythFigures.horseRun(_phase, weight: _gait, leap: _leap),
-    );
+    Tasvir.calkuyruk(canvas, _t, adim: _phase, guc: math.max(_gait, _leap));
     canvas.restore();
   }
 }

@@ -59,6 +59,7 @@ const _dBasat = _DeriLook(
 );
 
 void _nemrutPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.yildiz, _Mo.cinte];
   _P._c = c;
   void sahne(double k, void Function() ciz) {
     final a = _gA(u, k);
@@ -1207,6 +1208,7 @@ void _tFenerler(Canvas c, double time, double u) {
 // ================================================================ gün doğumu
 
 void _gunDogumuPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.yildiz, _Mo.cinte];
   _P._c = c;
   void sahne(double k, void Function() ciz) {
     final a = _gA(u, k);

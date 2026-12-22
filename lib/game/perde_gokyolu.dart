@@ -1352,6 +1352,8 @@ void _kAt(
   double a = 1,
   bool kanatli = true,
   (Color, Color)? don,
+  (Color, Color)? cul,
+  double? evre,
 }) {
   if (a <= 0.01) return;
   final k = h / 100;
@@ -1386,7 +1388,7 @@ void _kAt(
     );
   }
 
-  final f = (time * 1.55) % 1;
+  final f = (evre ?? time * 1.55) % 1;
   final zip = kos * 5.5 * math.sin(2 * math.pi * (f + 0.12));
   final sal = kos * 0.075 * math.sin(2 * math.pi * (f + 0.32));
   c.translate(0, -zip - 2 * kos);
@@ -1472,6 +1474,13 @@ void _kAt(
           Offset(b * 0.88, 0),
           _stroke(Paint()..color = kontur.withValues(alpha: 0.35), 0.6),
         );
+        if (kat == 0) {
+          c.drawCircle(
+            Offset(b * 0.84, 0),
+            1.5,
+            Paint()..color = const Color(0xFFB4342A).withValues(alpha: 1 - g),
+          );
+        }
         c.restore();
       }
     }
@@ -1556,6 +1565,50 @@ void _kAt(
     ),
   );
   bacak(const Offset(23, -48), 0.0, false, false);
+  // Omzunda, sağrısında bozkır kıvrımı; sırtında işlemeli çul.
+  final iz = don == null ? const Color(0xFF9A5A2A) : _zIsik;
+  _mCiz(c, _Mo.burgu, const Offset(25, -57), 6.4, r: iz, a: 0.75);
+  _mCiz(c, _Mo.burgu, const Offset(-26, -59), 6.6, r: iz, a: 0.75, ters: true);
+  if (cul != null) {
+    final p = Path()
+      ..moveTo(-15, -74)
+      ..quadraticBezierTo(-2, -69, 13, -73)
+      ..lineTo(16, -44)
+      ..quadraticBezierTo(0, -39, -17, -44)
+      ..close();
+    el._deri(p, cul.$1);
+    c.save();
+    c.clipPath(p);
+    c.drawPath(
+      Path()
+        ..moveTo(-18, -47.5)
+        ..quadraticBezierTo(0, -42.5, 17, -47.5),
+      _stroke(Paint()..color = _Deri._b(cul.$2), 3.6),
+    );
+    c.restore();
+    _mCiz(c, _Mo.koc, const Offset(-0.6, -58.4), 7.4);
+    for (var i = 0; i < 7; i++) {
+      final x = -14.0 + i * 4.7;
+      final y = -43.6 + 3.4 * (1 - (x / 16) * (x / 16));
+      el._delik(Offset(x, y - 2.8), 0.8);
+      c.drawLine(
+        Offset(x, y),
+        Offset(x - 1.4 * kos + 0.5 * math.sin(time * 3 + i), y + 5),
+        _stroke(Paint()..color = cul.$2, 1.1),
+      );
+    }
+    // Eyer.
+    el._deri(
+      Path()
+        ..moveTo(-11, -72)
+        ..quadraticBezierTo(-12, -80, -7, -79)
+        ..quadraticBezierTo(0, -72, 6, -80)
+        ..quadraticBezierTo(10, -81, 9, -72.4)
+        ..quadraticBezierTo(0, -69, -11, -72)
+        ..close(),
+      cul.$2,
+    );
+  }
   // Yele ve baş.
   c.save();
   c.translate(24, -68);
@@ -1605,6 +1658,36 @@ void _kAt(
       ..quadraticBezierTo(20, 6.6, 18, 7.4),
     _stroke(Paint()..color = kontur, 0.8),
   );
+  if (cul != null) {
+    // Başlık: alında hilal, çenede al püskül.
+    final k = _stroke(Paint()..color = cul.$2, 1.5);
+    c.drawLine(const Offset(13, -5.4), const Offset(12, 9.4), k);
+    c.drawPath(
+      Path()
+        ..moveTo(-1, -8)
+        ..quadraticBezierTo(2, 1, 0, 9.6),
+      k,
+    );
+    c.drawLine(const Offset(1, 0), const Offset(12.6, 2), k);
+    c.drawPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()
+          ..addOval(Rect.fromCircle(center: const Offset(12.6, -4), radius: 3)),
+        Path()..addOval(
+          Rect.fromCircle(center: const Offset(13.8, -4.8), radius: 2.4),
+        ),
+      ),
+      Paint()..color = _zIsik,
+    );
+    for (final q in const [-0.3, 0.0, 0.3]) {
+      c.drawLine(
+        const Offset(4, 10),
+        Offset(4 + 9 * math.sin(q - 0.5 * kos), 10 + 11 * math.cos(q)),
+        _stroke(Paint()..color = const Color(0xFFB4342A), 1.5),
+      );
+    }
+  }
   c.restore();
   c.restore();
   if (kanatli) kanatCiz(0, 0);
@@ -1655,6 +1738,7 @@ void _kTulpar(Canvas c, double time, double u) {
     kos: kos,
     kanat: 0.35 + 0.65 * kos,
     cirpis: time * (1.4 + 7 * kos),
+    cul: _vTulparCul,
     bak: dur * (1 - _span(u, 5.76, 5.8)),
     a: (1 - _span(u, 5.88, 5.97)) * _span(u, 5.02, 5.07),
   );

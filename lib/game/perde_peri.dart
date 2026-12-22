@@ -40,6 +40,7 @@ const _zAkinci = _DeriLook(
 
 void _periPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.eli, _Mo.lale];
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
     if (a > 0) _katman(c, a, ciz);
@@ -55,6 +56,7 @@ void _periPerdesi(Canvas c, double time, double u) {
 
 void _yeraltiPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.goz, _Mo.yildiz];
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
     if (a > 0) _katman(c, a, ciz);
@@ -262,38 +264,46 @@ void _zPeri(
     c.translate(-5, -27);
     c.rotate(-0.30 + 0.24 * cirp + k * 0.36);
     c.scale(1.22);
-    Offset kemik(double t) =>
-        Offset(-26 * t, 0) + Offset(0, -34 * t * (1 - 0.35 * t));
-    for (var i = 0; i < 8; i++) {
-      final t = i / 7;
-      tuy(
-        kemik(0.12 + 0.88 * t),
-        2.35 + 1.62 * t + 0.07 * cirp * (1 - t),
-        29 + 25 * t,
-        5.2,
-        Color.lerp(cam, const Color(0xFF173A3C), k * 0.7)!,
-      );
-    }
-    for (var i = 0; i < 6; i++) {
-      final t = i / 5;
-      tuy(
-        kemik(0.12 + 0.84 * t),
-        2.42 + 1.50 * t,
-        18 + 14 * t,
-        4.6,
-        Color.lerp(altin, const Color(0xFF5A3A18), k * 0.7)!,
-      );
-    }
-    for (var i = 0; i < 5; i++) {
-      final t = i / 4;
-      tuy(
-        kemik(0.10 + 0.82 * t),
-        2.5 + 1.38 * t,
-        9 + 7 * t,
-        3.8,
-        Color.lerp(nar, const Color(0xFF4A1614), k * 0.7)!,
-      );
-    }
+    c.drawPicture(
+      _sakli('peri kanadi $k $golge', (c) {
+        final el = _Deri(c, 1, golge ? 0 : 0.42);
+        Offset kemik(double t) =>
+            Offset(-26 * t, 0) + Offset(0, -34 * t * (1 - 0.35 * t));
+        for (var i = 0; i < 8; i++) {
+          final t = i / 7;
+          _wTuy(
+            el,
+            kemik(0.12 + 0.88 * t),
+            2.35 + 1.62 * t,
+            29 + 25 * t,
+            5.2,
+            Color.lerp(cam, const Color(0xFF173A3C), k * 0.7)!,
+          );
+        }
+        for (var i = 0; i < 6; i++) {
+          final t = i / 5;
+          _wTuy(
+            el,
+            kemik(0.12 + 0.84 * t),
+            2.42 + 1.50 * t,
+            18 + 14 * t,
+            4.6,
+            Color.lerp(altin, const Color(0xFF5A3A18), k * 0.7)!,
+          );
+        }
+        for (var i = 0; i < 5; i++) {
+          final t = i / 4;
+          _wTuy(
+            el,
+            kemik(0.10 + 0.82 * t),
+            2.5 + 1.38 * t,
+            9 + 7 * t,
+            3.8,
+            Color.lerp(nar, const Color(0xFF4A1614), k * 0.7)!,
+          );
+        }
+      }),
+    );
     c.restore();
   }
 
@@ -410,7 +420,13 @@ void _zPeri(
     (-14.0, 26.0),
     (-28.0, 33.0),
   ]) {
-    el._lale(Offset(x, y + 1.6 * f * (y / 33)), 2.5);
+    _mCiz(
+      c,
+      y > 10 && y < 30 ? _Mo.rumi : _Mo.lale,
+      Offset(x, y + 1.6 * f * (y / 33)),
+      3.6,
+      rot: 0.5 * y / 33,
+    );
   }
   // Uzaktaki kol, gövde.
   void kol(double a0, double a1, double k) {
@@ -710,7 +726,7 @@ void _zAlbasti(
       ..shader = ui.Gradient.linear(
         const Offset(0, -108),
         const Offset(0, 6),
-        const [Color(0xFF34140F), Color(0xFF1A0906), Color(0x551A0906)],
+        const [Color(0xFF6E1812), Color(0xFF34100C), Color(0x5534100C)],
         const [0, 0.65, 1],
       ),
   );
@@ -732,6 +748,25 @@ void _zAlbasti(
         ..moveTo(-12.0 + i * 7, -92)
         ..quadraticBezierTo(-24.0 + i * 9, -52, -32.0 + i * 12 + 3 * nef, -14),
       _stroke(Paint()..color = const Color(0x66FFB070), 1),
+    );
+  }
+  // Al entarisine işli: nazar gözleri ters döner, çengeller tutar.
+  for (final (x, y, m, b) in const [
+    (-8.0, -82.0, _Mo.cengel, 7.0),
+    (8.0, -66.0, _Mo.goz, 7.0),
+    (-15.0, -58.0, _Mo.goz, 7.0),
+    (2.0, -46.0, _Mo.cengel, 7.0),
+    (-23.0, -33.0, _Mo.cengel, 6.6),
+    (-5.0, -26.0, _Mo.goz, 6.6),
+    (12.0, -30.0, _Mo.cengel, 6.0),
+  ]) {
+    _mCiz(
+      c,
+      m,
+      Offset(x + nef, y),
+      b,
+      a: 0.72 * (1 - 0.4 * (y + 82) / 82),
+      rot: 0.12,
     );
   }
   for (var i = 0; i < 9; i++) {
@@ -873,6 +908,16 @@ void _zAlbasti(
     const Offset(-8, 8),
     w: 0.8,
   );
+  // Alınlığı: dizi dizi eski paralar.
+  for (var i = 0; i < 6; i++) {
+    final o = Offset(
+      16.4 - i * 5.2,
+      -13.6 + 0.9 * i + 0.35 * (i - 2) * (i - 2),
+    );
+    c.drawCircle(o, 2.5, Paint()..color = const Color(0xFFD89A3C));
+    c.drawCircle(o, 2.5, _stroke(Paint()..color = kontur, 0.7));
+    c.drawCircle(o, 0.8, Paint()..color = kontur);
+  }
   c.restore();
   sac(6, 2.4, const Color(0xFFA8301E), const Color(0xFF7A1C14));
   // Alnına düşen tutamlar.
@@ -945,6 +990,29 @@ void _zErlik(Canvas c, Offset o, double s, double time, {double uyan = 1}) {
         ..quadraticBezierTo(i * 14.0 + 3 * nef, -60, i * 21.0, 8),
       _stroke(Paint()..color = const Color(0x667A5A7E), 1.2),
     );
+  }
+  // Pelerininin ucunda koçboynuzu kuşağı, omuzdan inen çengeller.
+  for (var i = -4; i <= 4; i++) {
+    _mCiz(
+      c,
+      i.isEven ? _Mo.koc : _Mo.yildiz,
+      Offset(i * 23.0, -50 + 0.9 * i * i),
+      8.4,
+      a: 0.62,
+      rot: i * 0.045,
+    );
+  }
+  for (final y in const [-1.0, 1.0]) {
+    for (var i = 0; i < 2; i++) {
+      _mCiz(
+        c,
+        _Mo.cengel,
+        Offset(y * (56 + i * 10), -96 + i * 18),
+        6.4,
+        a: 0.5,
+        ters: y < 0,
+      );
+    }
   }
   // Etekte közden damarlar.
   for (var i = 0; i < 7; i++) {
@@ -1021,6 +1089,20 @@ void _zErlik(Canvas c, Offset o, double s, double time, {double uyan = 1}) {
         w: 0.8,
       );
     }
+  }
+  // Asasına dolanan kara yılan: Erlik'in kamçısı.
+  for (var i = 0; i < 26; i++) {
+    final t = i / 25;
+    final q = t * 4.6 * math.pi + time * 0.5;
+    if (math.cos(q) < -0.15) continue;
+    final o = Offset(8.6 * math.sin(q), -10 - 52 * t);
+    c.drawCircle(o, 4.4 - 1.6 * (1 - t), Paint()..color = _Deri._kontur);
+    c.drawCircle(
+      o,
+      3.2 - 1.4 * (1 - t),
+      Paint()..color = const Color(0xFF3E5230),
+    );
+    if (i.isEven) c.drawCircle(o, 0.9, Paint()..color = _zIsik);
   }
   // Boynuzlar.
   for (final y in const [-1.0, 1.0]) {
@@ -1122,6 +1204,29 @@ void _zErlik(Canvas c, Offset o, double s, double time, {double uyan = 1}) {
         ..close(),
       i.isEven ? const Color(0xFF241A2A) : const Color(0xFF3A2E40),
       w: 0.9,
+    );
+  }
+  // Kulağına dek kıvrılan bıyık, yaban domuzu dişleri.
+  for (final y in const [-1.0, 1.0]) {
+    deri(
+      Path()
+        ..moveTo(y * 1, -166)
+        ..cubicTo(y * 12, -171, y * 24, -160, y * 33, -170)
+        ..cubicTo(y * 40, -178, y * 34, -186, y * 28, -181)
+        ..cubicTo(y * 33, -180, y * 32, -174, y * 28, -172)
+        ..cubicTo(y * 20, -170, y * 12, -158, y * 1, -161)
+        ..close(),
+      const Color(0xFF2E2230),
+      w: 0.9,
+    );
+    deri(
+      Path()
+        ..moveTo(y * 6, -160)
+        ..quadraticBezierTo(y * 15, -162, y * 16, -176)
+        ..quadraticBezierTo(y * 9, -170, y * 5, -165)
+        ..close(),
+      const Color(0xFFF4DCA8),
+      w: 0.8,
     );
   }
   // Demir taç.
@@ -1310,6 +1415,7 @@ void _zDev(
     _stroke(Paint()..color = const Color(0x881E0806), 1.2),
   );
   c.restore();
+  _mCiz(c, _Mo.burgu, const Offset(-14, -72), 7.5, a: 0.55, ters: true);
   // Post peştamal, demir kemer.
   final pes = Path()..moveTo(-20, -37);
   for (var i = 0; i < 6; i++) {
@@ -1347,6 +1453,10 @@ void _zDev(
     Paint()..color = const Color(0xFFC08030),
   );
   c.drawCircle(const Offset(8, -33), 4, _stroke(Paint()..color = kontur, 0.9));
+  _mCiz(c, _Mo.yildiz, const Offset(8, -33), 3, r: kontur);
+  for (final (x, y) in const [(-14.0, -24.0), (-4.0, -21.0), (15.0, -23.0)]) {
+    _mCiz(c, _Mo.koc, Offset(x, y), 4.4, a: 0.7);
+  }
   // Baş: omuzlara gömülü.
   c.save();
   c.translate(7, -80);
@@ -1392,6 +1502,12 @@ void _zDev(
     const Offset(-5, -10),
     const Offset(-15, -10),
     0.8,
+  );
+  // Kulağında halka.
+  c.drawCircle(
+    const Offset(-11, -6),
+    3,
+    _stroke(Paint()..color = const Color(0xFFE0A040), 1.3),
   );
   if (uyku < 0.5) {
     c.drawCircle(
@@ -1635,13 +1751,13 @@ void _zOva(Canvas c, double Function(double) y, {double koyu = 0}) {
   c.drawPath(p, _zTas(y(390) - 10, 400, koyu: 0.3 + 0.7 * koyu));
   c.save();
   c.clipPath(p);
-  for (var j = 1; j < 4; j++) {
-    final q = Path()..moveTo(-60, y(-60) + j * 14);
-    for (var x = -50.0; x <= 840; x += 14) {
-      q.lineTo(x, y(x) + j * 14 + 3 * math.sin(x / 37 + j * 2));
-    }
-    c.drawPath(q, _aOyma(0.12 - 0.02 * j, 1));
-  }
+  c.drawPicture(
+    _sakli(
+      'ova $_mTakim ${y(0).round()} ${y(210).round()} ${y(430).round()} '
+      '${y(777).round()}',
+      (c) => _mZemin(c, y, _mTakim),
+    ),
+  );
   c.restore();
   if (koyu >= 1) return;
   final ot = _stroke(
@@ -2792,6 +2908,17 @@ void _zDegirmen(Canvas c, Offset m, double r, double q) {
       }
       c.drawCircle(Offset.zero, 88, _zCizgi(2.4, 0.5));
       c.drawCircle(Offset.zero, 99, _zCizgi(5));
+      for (var i = 0; i < 8; i++) {
+        final a = i * math.pi / 4 + 0.2;
+        _mCiz(
+          c,
+          i.isEven ? _Mo.yildiz : _Mo.koc,
+          Offset(math.cos(a), math.sin(a)) * 60,
+          12,
+          a: 0.6,
+          rot: a + math.pi / 2,
+        );
+      }
       c.drawCircle(Offset.zero, 17, Paint()..color = _zIsik);
       c.drawCircle(Offset.zero, 17, _zCizgi(4));
     }),

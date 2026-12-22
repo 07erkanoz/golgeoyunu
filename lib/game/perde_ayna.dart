@@ -64,6 +64,7 @@ double _dA(double u, double k0, double k1) =>
     _span(u, k0, k0 + 0.09) * (1 - _span(u, k1 - 0.06, k1));
 
 void _aynaPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.yildiz, _Mo.goz];
   _P._c = c;
   void sahne(double k0, double k1, void Function() ciz) {
     final a = _dA(u, k0, k1);
@@ -238,23 +239,13 @@ void _dKarYer(Canvas c, double Function(double) y, {double koyu = 0}) {
   c.drawPath(kenar, _aOyma(0.75 - 0.35 * koyu, 3));
   c.save();
   c.clipPath(p);
-  for (var j = 1; j < 6; j++) {
-    for (var i = 0; i < 7; i++) {
-      final x = -50 + i * 132.0 + j * 47 % 90;
-      final yy = y(x) + j * 11.0;
-      c.drawPath(
-        Path()
-          ..moveTo(x, yy)
-          ..quadraticBezierTo(x + 34, yy - 7, x + 84, y(x + 84) + j * 11 + 1),
-        _stroke(
-          Paint()
-            ..color = const Color(0xFFFFC27A)
-                .withValues(alpha: 0.26 - 0.03 * j),
-          1.1,
-        ),
-      );
-    }
-  }
+  c.drawPicture(
+    _sakli(
+      'kar $_mTakim ${y(0).round()} ${y(210).round()} ${y(430).round()} '
+      '${y(777).round()}',
+      (c) => _mZemin(c, y, _mTakim, a: 0.28),
+    ),
+  );
   c.restore();
 }
 

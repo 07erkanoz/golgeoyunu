@@ -15,6 +15,7 @@ import 'palette.dart';
 import 'player.dart';
 import 'rig.dart';
 import 'strings.dart';
+import 'perde.dart' show Tasvir;
 
 // =============================================================== Yarasalar
 
@@ -786,76 +787,18 @@ class Karabasan extends PositionComponent with HasGameReference<GolgeGame> {
               .withValues(alpha: 0.5 * a * (1 - k) * (0.4 + 0.6 * menace)),
       );
     }
-    final ink = Paint()
-      ..color = const Color(0xFF020101).withValues(alpha: 0.96 * form);
-    // Kaynayan gövde: tek parça, kenarları nefes alan bir karanlık. Sırtı
-    // kambur, önü sarkık; kenar noktaları ayrı ritimlerle kabarır.
-    const n = 18;
-    final pts = <Offset>[];
-    for (var i = 0; i < n; i++) {
-      final ang = i / n * math.pi * 2;
-      final front = math.max(0.0, math.cos(ang));
-      final r =
-          88 +
-          16 * math.sin(_t * 2.6 + i * 1.9) +
-          10 * math.sin(_t * 4.1 - i * 0.8) -
-          front * 14;
-      pts.add(
-        Offset(
-          math.cos(ang) * r * (0.63 + 0.22 * form) - 36,
-          math.sin(ang) *
-              r *
-              (0.35 + 0.65 * form) *
-              (ang > math.pi ? 0.95 : 0.78),
-        ),
-      );
-    }
-    final body = Path()
-      ..moveTo(
-        (pts.last.dx + pts.first.dx) / 2,
-        (pts.last.dy + pts.first.dy) / 2,
-      );
-    for (var i = 0; i < n; i++) {
-      final p = pts[i];
-      final q = pts[(i + 1) % n];
-      body.quadraticBezierTo(p.dx, p.dy, (p.dx + q.dx) / 2, (p.dy + q.dy) / 2);
-    }
-    canvas.drawPath(body..close(), ink);
-    // Öne uzanan pençe gibi dokunaçlar.
-    final arm = Paint()
-      ..color = const Color(0xFF020101).withValues(alpha: 0.96 * form)
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final drag = _drag.value;
-    for (var i = 0; i < 6; i++) {
-      final y0 = -60.0 + i * 24;
-      final reach =
-          60 + 25 * math.sin(_t * 4 + i * 1.3) - drag * (0.4 + i * 0.08);
-      // Kökte kalın, uca incelen; dalga kökten uca gecikir.
-      for (var seg = 0; seg < 3; seg++) {
-        final k0 = seg / 3;
-        final k1 = (seg + 1) / 3;
-        Offset at(double k) => Offset(
-          10 + reach * k,
-          y0 * (0.6 + 0.4 * k) +
-              14 * math.sin(_t * 5 + i - k * 2.4) * k -
-              drag * 0.2 * k * k,
-        );
-        arm.strokeWidth = (8 - i % 3 * 1.5) * (1 - k0 * 0.6);
-        canvas.drawLine(at(k0), at(k1), arm);
-      }
-    }
-    // Soluk, bakan iki göz.
-    final eye = Paint()
-      ..color = const Color(0xFFE8DCC8).withValues(alpha: 0.8 * form * form);
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(-6, -18), width: 9, height: 4),
-      eye,
+    // Perdedeki Karabasan: yaklaştıkça kolları uzar, geri tepince toplanır.
+    // Pençesinin ucu, yakaladığı uzaklıkta (46) biter.
+    canvas.save();
+    canvas.translate(-120 - _drag.value * 0.25, 0);
+    canvas.scale(0.8 + 0.2 * form);
+    Tasvir.karabasan(
+      canvas,
+      _t,
+      uzan: _recoil > 0 ? 0 : 0.35 * menace,
+      a: form,
     );
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(10, -16), width: 8, height: 3.5),
-      eye,
-    );
+    canvas.restore();
   }
 }
 

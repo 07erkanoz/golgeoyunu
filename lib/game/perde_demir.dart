@@ -13,12 +13,14 @@ const _vDemirci = _DeriLook(
   sakal: _DSakal.uzun,
   sakalRenk: Color(0xFFD8CCB0),
   genis: 1.15,
+  motif: _Mo.koc,
 );
 const _vEr = _DeriLook(
   kaftan: Color(0xFF6A4630),
   astar: Color(0xFFB0702E),
   salvar: Color(0xFF3E4A4A),
   baslik: _DBaslik.bork,
+  motif: _Mo.kurt,
 );
 const _vHatun = _DeriLook(
   kaftan: Color(0xFF7A3A4A),
@@ -28,11 +30,15 @@ const _vHatun = _DeriLook(
   sakal: _DSakal.yok,
   uzun: true,
   genis: 0.92,
+  motif: _Mo.eli,
 );
 const _vYagiz = (Color(0xFF4A2A1C), Color(0xFF1E0E08));
+const _vYagizCul = (Color(0xFF9A2E24), Color(0xFFD29A40));
+const _vTulparCul = (Color(0xFF2F6F73), Color(0xFFD9A441));
 
 void _erlikPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.cengel, _Mo.goz];
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
     if (a > 0) _katman(c, a, ciz);
@@ -46,6 +52,7 @@ void _erlikPerdesi(Canvas c, double time, double u) {
 
 void _ergenekonPerdesi(Canvas c, double time, double u) {
   _P._c = c;
+  _mTakim = const [_Mo.koc, _Mo.kurt];
   // Tek yer: sönmüş ocak. Masal, ihtiyar anlattıkça beze düşer.
   final masal =
       _gEase(_span(u, 0.62, 0.80)) * (1 - _gEase(_span(u, 5.92, 6.06)));
@@ -442,7 +449,15 @@ void _vCalkuyruk(Canvas c, double time, double u) {
       final o = Offset.lerp(const Offset(170, 294), const Offset(420, 170), k)!;
       c.translate(o.dx, o.dy);
       c.rotate(-0.44);
-      _kAt(c, Offset.zero, 104, time, kanatli: false, don: _vYagiz);
+      _kAt(
+        c,
+        Offset.zero,
+        104,
+        time,
+        kanatli: false,
+        don: _vYagiz,
+        cul: _vYagizCul,
+      );
       _Deri.ciz(
         c,
         const Offset(-4, -22),
@@ -497,6 +512,7 @@ void _vCalkuyruk(Canvas c, double time, double u) {
       bak: -0.5 * sah + 0.10 * math.sin(time * 1.1),
       kanatli: false,
       don: _vYagiz,
+      cul: _vYagizCul,
     ),
   );
   final sx = _agLerp(60, 236, _span(u, 2.0, 2.10));
@@ -510,63 +526,198 @@ void _vCalkuyruk(Canvas c, double time, double u) {
   );
 }
 
-/// Körmös: yarasa kanatlı, boynuzlu küçük karaltı; gözleri kesik.
-void _vKormos(Canvas c, Offset o, double s, double time, {bool sol = false}) {
-  final f = math.sin(time * 9);
+/// Körmös: Erlik'in cini; Karagöz'ün cin tasvirleri gibi. Koca başlı,
+/// gaga burunlu, tepesinde perçemi; belden aşağısı dumana döner. Yandan,
+/// sağa bakar; ortası orijinde, boyu ~75. [uzan] ışığa uzanır.
+void _vKormos(
+  Canvas c,
+  Offset o,
+  double s,
+  double time, {
+  bool sol = false,
+  double uzan = 0.6,
+}) {
+  const ten = Color(0xFF5E4A6A),
+      al = Color(0xFF9A3226),
+      altin = Color(0xFFD29A40);
+  final f = math.sin(time * 2.6), f2 = math.sin(time * 2.6 - 1.2);
+  final el = _Deri(c, 1, 0.12);
   c.save();
-  c.translate(o.dx, o.dy);
+  c.translate(o.dx, o.dy + 3 * s * f);
   c.scale(sol ? -s : s, s);
-  final kara = Paint()..color = const Color(0xFF120604);
-  final kenar = _aOyma(0.34, 0.9);
-  for (final y in const [-1.0, 1.0]) {
-    final k = Path()
-      ..moveTo(y * 5, -6)
-      ..quadraticBezierTo(y * 20, -30 - 12 * f, y * 46, -22 - 20 * f)
-      ..quadraticBezierTo(y * 40, -8 - 6 * f, y * 37, 2 - 4 * f)
-      ..quadraticBezierTo(y * 30, -8, y * 24, 6)
-      ..quadraticBezierTo(y * 17, -3, y * 6, 9)
-      ..close();
-    c.drawPath(k, kara);
-    c.drawPath(k, kenar);
-    c.drawLine(Offset(y * 5, -4), Offset(y * 37, 0 - 4 * f), _aOyma(0.22, 0.8));
-    c.drawLine(Offset(y * 5, -4), Offset(y * 24, 4), _aOyma(0.22, 0.8));
-  }
-  final g = Path()
-    ..moveTo(-8, -12)
-    ..lineTo(-13, -29)
-    ..lineTo(-4, -20)
-    ..quadraticBezierTo(0, -22, 4, -20)
-    ..lineTo(13, -29)
-    ..lineTo(8, -12)
-    ..quadraticBezierTo(14, 4, 6, 15)
-    ..lineTo(9, 27)
-    ..lineTo(3, 20)
-    ..lineTo(0, 34)
-    ..lineTo(-3, 20)
-    ..lineTo(-9, 27)
-    ..lineTo(-6, 15)
-    ..quadraticBezierTo(-14, 4, -8, -12)
+  c.rotate(0.16 + 0.10 * uzan);
+  // Dumandan kuyruk.
+  final k = Path()
+    ..moveTo(-9, 6)
+    ..cubicTo(-14, 20, 2 + 5 * f, 25, -8 + 6 * f, 36)
+    ..cubicTo(-12 + 5 * f, 44, -24 + 6 * f2, 42, -27 + 7 * f2, 50)
+    ..cubicTo(-14 + 6 * f2, 53, 1 + 5 * f, 46, 5 + 5 * f, 34)
+    ..cubicTo(9 + 4 * f, 24, 10, 18, 9, 6)
     ..close();
-  c.drawPath(g, kara);
-  c.drawPath(g, kenar);
-  for (final y in const [-1.0, 1.0]) {
+  c.drawPath(
+    k,
+    Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, 4),
+        const Offset(0, 50),
+        const [Color(0xFF2A1A2E), Color(0x332A1A2E)],
+      ),
+  );
+  c.drawPath(k, _aOyma(0.25, 0.8));
+  _mCiz(c, _Mo.burgu, Offset(-4 + 4 * f, 30), 5, a: 0.5);
+  void kol(Offset om, double q0, double q1, double koyu) {
+    final d = om + Offset(math.cos(q0), math.sin(q0)) * 15;
+    final e = d + Offset(math.cos(q1), math.sin(q1)) * 15;
+    final r = Color.lerp(ten, const Color(0xFF1E1022), koyu)!;
+    el._deri(el._uzuv(om, d, 3.4, 2.6), r, kontur: 0.8);
+    el._deri(el._uzuv(d, e, 2.7, 1.9), r, kontur: 0.8);
+    c.drawCircle(d, 1.1, Paint()..color = altin);
+    c.drawLine(
+      d +
+          Offset(math.cos(q1), math.sin(q1)) * 10 +
+          Offset(-math.sin(q1), math.cos(q1)) * 2.8,
+      d +
+          Offset(math.cos(q1), math.sin(q1)) * 10 -
+          Offset(-math.sin(q1), math.cos(q1)) * 2.8,
+      _stroke(Paint()..color = altin, 1.7),
+    );
+    for (var i = 0; i < 4; i++) {
+      final q = q1 - 0.6 + i * 0.4 + 0.12 * math.sin(time * 5 + i);
+      final m = e + Offset(math.cos(q), math.sin(q)) * 5;
+      c.drawPath(
+        Path()
+          ..moveTo(e.dx, e.dy)
+          ..lineTo(m.dx, m.dy)
+          ..lineTo(m.dx + math.cos(q + 0.7) * 5, m.dy + math.sin(q + 0.7) * 5),
+        _stroke(Paint()..color = r, 1.5),
+      );
+    }
+  }
+
+  kol(const Offset(3, -12), 0.9 - 0.8 * uzan, 0.1 - 0.5 * uzan + 0.1 * f2, 0.5);
+  // Gövde: kaburgaları sayılır; peştamalı motifli.
+  el._deri(
+    Path()
+      ..moveTo(-6, -17)
+      ..cubicTo(-12, -10, -11, 0, -9, 7)
+      ..lineTo(9, 7)
+      ..cubicTo(8, 0, 9, -10, 6, -17)
+      ..close(),
+    ten,
+  );
+  for (var i = 0; i < 3; i++) {
     c.drawPath(
       Path()
-        ..moveTo(y * 1.4 + 1, -9)
-        ..lineTo(y * 6.4 + 1, -13)
-        ..lineTo(y * 5 + 1, -8)
-        ..close(),
-      Paint()..color = const Color(0xFFFF9A50),
+        ..moveTo(-6, -10.0 + i * 4)
+        ..quadraticBezierTo(0, -7.0 + i * 4, 6, -10.0 + i * 4),
+      _aOyma(0.5, 0.9),
     );
   }
+  el._deri(
+    Path()
+      ..moveTo(-10.4, 2)
+      ..quadraticBezierTo(0, 6, 10, 2)
+      ..lineTo(12, 17)
+      ..lineTo(7, 14.6)
+      ..lineTo(3, 20)
+      ..lineTo(-2, 15.4)
+      ..lineTo(-7, 20)
+      ..lineTo(-12.6, 15)
+      ..close(),
+    al,
+  );
+  _mCiz(c, _Mo.cengel, const Offset(-5, 10), 4);
+  _mCiz(c, _Mo.goz, const Offset(5, 9.6), 3.8);
+  // Baş: gaga burun, sarkık çene, tek azı.
+  c.save();
+  c.translate(2, -17);
+  c.rotate(-0.16 + 0.07 * f2);
+  // Perçem: tepeden örgülü, alev gibi savrulur.
+  for (final (q, b) in const [(-2.0, 22.0), (-2.35, 19.0), (-2.7, 14.0)]) {
+    _wTuy(el, const Offset(-3, -19), q + 0.14 * f, b, 3.2, al);
+  }
+  el._deri(
+    Path()
+      ..moveTo(-9, 0)
+      ..cubicTo(-16, -9, -13, -22, 0, -22)
+      ..cubicTo(8, -22, 12, -18, 13, -13)
+      ..cubicTo(20, -12, 25, -7, 23, -1)
+      ..quadraticBezierTo(18, -5, 13, -5)
+      ..lineTo(16, -1)
+      ..lineTo(11, 0)
+      ..quadraticBezierTo(16, 4, 10, 7)
+      ..cubicTo(2, 8, -5, 6, -9, 0)
+      ..close(),
+    ten,
+  );
+  // Koç boynuzu gibi kıvrık boynuz.
+  el._deri(
+    Path()
+      ..moveTo(-6, -17)
+      ..cubicTo(-9, -29, -24, -28, -23, -17)
+      ..cubicTo(-22, -10, -13, -11, -14, -17)
+      ..quadraticBezierTo(-17, -20, -18, -16)
+      ..cubicTo(-19, -23, -11, -23, -10, -12)
+      ..close(),
+    const Color(0xFFB89868),
+  );
+  // Sivri kulak, halka küpe.
+  el._deri(
+    Path()
+      ..moveTo(-4, -8)
+      ..lineTo(-13, -11)
+      ..lineTo(-6, -2)
+      ..close(),
+    ten,
+    kontur: 0.8,
+  );
+  c.drawCircle(const Offset(-6, 1), 2.2, _stroke(Paint()..color = altin, 1.1));
+  const g = Offset(6, -12);
+  c.drawCircle(
+    g,
+    9,
+    Paint()
+      ..shader = ui.Gradient.radial(g, 9, const [
+        Color(0xCCFF9A40),
+        Color(0x00FF9A40),
+      ]),
+  );
   c.drawPath(
     Path()
-      ..moveTo(-4, -3)
-      ..lineTo(-2, 0)
-      ..lineTo(0, -3)
-      ..lineTo(2, 0)
-      ..lineTo(5, -3.4),
-    _stroke(Paint()..color = const Color(0xFFFF9A50), 1.1),
+      ..moveTo(1.4, -11.4)
+      ..quadraticBezierTo(6, -17, 10.6, -11.6)
+      ..quadraticBezierTo(6, -8.4, 1.4, -11.4)
+      ..close(),
+    Paint()..color = const Color(0xFFFFE8B0),
+  );
+  c.drawCircle(g.translate(1.4, -0.4), 1.5, Paint()..color = _Deri._kontur);
+  c.drawPath(
+    Path()
+      ..moveTo(0, -14)
+      ..quadraticBezierTo(6, -20, 12, -14.6),
+    _stroke(Paint()..color = _Deri._kontur, 1.6),
+  );
+  c.drawPath(
+    Path()
+      ..moveTo(12, 0.4)
+      ..quadraticBezierTo(5, 3.4, -1, 0),
+    _stroke(Paint()..color = _Deri._kontur, 1.2),
+  );
+  el._deri(
+    Path()
+      ..moveTo(6.4, 2)
+      ..lineTo(8, -4.6)
+      ..lineTo(10, 1.4)
+      ..close(),
+    const Color(0xFFF4DCA8),
+    kontur: 0.6,
+  );
+  c.restore();
+  kol(
+    const Offset(-3, -12),
+    1.1 - 0.95 * uzan,
+    0.25 - 0.55 * uzan + 0.1 * f,
+    0,
   );
   c.restore();
 }
@@ -644,6 +795,7 @@ void _vKormosler(Canvas c, double time, double u) {
     bak: 0.12 * math.sin(time * 1.4),
     kanatli: false,
     don: _vYagiz,
+    cul: _vYagizCul,
   );
   final kis = _span(u, 3.30, 3.44);
   _agSaye(c, const Offset(424, 360), 1.75, time, 1, jar: 1 - 0.55 * kis);
@@ -830,6 +982,7 @@ void _vOcakBasi(Canvas c, double time, double u) {
       flip: git > 0.02,
       kanatli: false,
       don: _vYagiz,
+      cul: _vYagizCul,
     );
   }
   // Sönmüş ocak ile bacası.
@@ -863,6 +1016,10 @@ void _vOcakBasi(Canvas c, double time, double u) {
       }
       c.restore();
       c.drawPath(p, _aOyma(0.4, 1.3));
+      _mKusak(c, const Offset(688, 300), const Offset(812, 300), 19, const [
+        _Mo.koc,
+        _Mo.yildiz,
+      ], a: 0.6);
       c.drawPath(
         Path()
           ..moveTo(698, 380)
@@ -1082,6 +1239,7 @@ void _vKeciYolu(Canvas c, double time, double u, double a) {
         bak: 0.7,
         kanatli: false,
         don: _vYagiz,
+        cul: _vYagizCul,
       );
       _kAt(
         c,
@@ -1092,6 +1250,7 @@ void _vKeciYolu(Canvas c, double time, double u, double a) {
         bak: 0.8,
         kanatli: false,
         don: _vYagiz,
+        cul: _vYagizCul,
         flip: true,
       );
       _dKoyun(c, const Offset(240, 359), 1.5, time);
@@ -1151,29 +1310,43 @@ void _vKeciYolu(Canvas c, double time, double u, double a) {
 }
 
 /// Keçe çadır.
-void _vCadir(Canvas c, Offset o, double s) => c.drawPath(
-  Path()
-    ..moveTo(o.dx - 44 * s, o.dy)
-    ..lineTo(o.dx - 41 * s, o.dy - 30 * s)
-    ..quadraticBezierTo(
-      o.dx - 26 * s,
-      o.dy - 52 * s,
-      o.dx - 7 * s,
-      o.dy - 57 * s,
-    )
-    ..lineTo(o.dx - 6 * s, o.dy - 62 * s)
-    ..lineTo(o.dx + 6 * s, o.dy - 62 * s)
-    ..lineTo(o.dx + 7 * s, o.dy - 57 * s)
-    ..quadraticBezierTo(
-      o.dx + 26 * s,
-      o.dy - 52 * s,
-      o.dx + 41 * s,
-      o.dy - 30 * s,
-    )
-    ..lineTo(o.dx + 44 * s, o.dy)
-    ..close(),
-  Paint(),
-);
+void _vCadir(Canvas c, Offset o, double s) {
+  c.drawPath(
+    Path()
+      ..moveTo(o.dx - 44 * s, o.dy)
+      ..lineTo(o.dx - 41 * s, o.dy - 30 * s)
+      ..quadraticBezierTo(
+        o.dx - 26 * s,
+        o.dy - 52 * s,
+        o.dx - 7 * s,
+        o.dy - 57 * s,
+      )
+      ..lineTo(o.dx - 6 * s, o.dy - 62 * s)
+      ..lineTo(o.dx + 6 * s, o.dy - 62 * s)
+      ..lineTo(o.dx + 7 * s, o.dy - 57 * s)
+      ..quadraticBezierTo(
+        o.dx + 26 * s,
+        o.dy - 52 * s,
+        o.dx + 41 * s,
+        o.dy - 30 * s,
+      )
+      ..lineTo(o.dx + 44 * s, o.dy)
+      ..close(),
+    Paint(),
+  );
+  _mKusak(
+    c,
+    o + Offset(-40 * s, -26 * s),
+    o + Offset(40 * s, -26 * s),
+    10 * s,
+    const [_Mo.koc, _Mo.eli],
+    sil: true,
+  );
+  c.drawRect(
+    Rect.fromLTRB(o.dx - 7 * s, o.dy - 19 * s, o.dx + 7 * s, o.dy),
+    Paint()..blendMode = BlendMode.dstOut,
+  );
+}
 
 /// "Boy çoğalmış, çoğalmış; ama dört yanlarında aşılmaz dağlar varmış."
 void _vCogalan(Canvas c, double time, double u, double a) {
@@ -1215,24 +1388,36 @@ void _vCogalan(Canvas c, double time, double u, double a) {
       if (k <= 0) continue;
       final x = 16.0 + (i * 191 % 430);
       final cocuk = i % 5 == 4;
-      _Deri.ciz(
-        c,
-        Offset(x, 362 + (i % 3) * 4.0),
-        (cocuk ? 44 : 74 + (i % 3) * 5) * (0.3 + 0.7 * k),
-        i.isEven ? _vEr : _vHatun,
-        _DeriPose(
-          bas: -0.25 * dag,
-          omuzOn: 0.3 + 0.2 * math.sin(time * 1.6 + i),
-          dirsekOn: 0.5,
+      c.save();
+      c.translate(x, 362 + (i % 3) * 4.0 + 0.8 * math.sin(time * 1.6 + i));
+      c.scale((cocuk ? 0.44 : 0.74 + (i % 3) * 0.05) * (0.3 + 0.7 * k));
+      c.drawPicture(
+        _sakli(
+          'boydan $i',
+          (c) => _Deri.ciz(
+            c,
+            Offset.zero,
+            100,
+            i.isEven ? _vEr : _vHatun,
+            _DeriPose(bas: -0.12, omuzOn: 0.3 + 0.1 * (i % 4), dirsekOn: 0.5),
+            flip: i % 3 == 1,
+          ),
         ),
-        flip: i % 3 == 1,
       );
+      c.restore();
     }
   });
 }
 
 /// Örs başındaki demirci gölgesi ve kıvılcımı.
-void _vDovenGolge(Canvas c, Offset o, double h, double time) {
+void _vDovenGolge(
+  Canvas c,
+  Offset o,
+  double h,
+  double time, {
+  Color sap = const Color(0xFF000000),
+  Color demir = const Color(0xFF000000),
+}) {
   final f = _vCekic(time);
   final p = _DeriPose(
     egim: 0.20 - 0.14 * f,
@@ -1250,13 +1435,23 @@ void _vDovenGolge(Canvas c, Offset o, double h, double time) {
   final d = Offset(math.cos(q), math.sin(q));
   final n = Offset(-d.dy, d.dx);
   final m = e + d * h * 0.20;
-  c.drawLine(e - d * h * 0.05, m, _stroke(Paint(), h * 0.028));
+  c.drawLine(e - d * h * 0.05, m, _stroke(Paint()..color = sap, h * 0.028));
   c.drawLine(
     m - n * h * 0.05,
     m + n * h * 0.075,
-    _stroke(Paint(), h * 0.07)..strokeCap = StrokeCap.butt,
+    _stroke(Paint()..color = demir, h * 0.07)..strokeCap = StrokeCap.butt,
   );
 }
+
+/// Aynı demirci, oyunun içinde boyalı deriyle.
+void _vDovenDeri(Canvas c, Offset o, double h, double time) => _vDovenGolge(
+  c,
+  o,
+  h,
+  time,
+  sap: const Color(0xFF6A3E20),
+  demir: const Color(0xFF4A4240),
+);
 
 void _vKivilcim(Canvas c, Offset o, double time, double a) {
   final f = (time * 0.9) % 1;

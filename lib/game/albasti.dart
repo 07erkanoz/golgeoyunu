@@ -6,9 +6,9 @@ import 'package:flame/components.dart';
 import 'audio.dart';
 import 'golge_game.dart';
 import 'level.dart';
-import 'myth_figures.dart';
 import 'player.dart';
 import 'rig.dart';
+import 'perde.dart' show Tasvir;
 
 // XII · Peri Bacaları: Kızıl Vadi. Anadolu inancında Albastı (Al karısı)
 // kızıl saçlı bir gölgedir; ışığa gelir, demirden korkar. Vadide süzülür,
@@ -171,7 +171,7 @@ class AlbastiHunter extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.translate(0, 26 + math.sin(_t * 2.3) * 1.5);
     canvas.rotate(_tilt);
     canvas.scale(_turn.scale * drawScale, drawScale);
-    MythFigures.albasti(canvas, _t, reach: _reach, floating: true);
+    Tasvir.albasti(canvas, _t, uzan: _reach);
     canvas.restore();
   }
 }

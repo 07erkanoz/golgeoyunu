@@ -28,6 +28,7 @@ const _dDervis = _DeriLook(
 double _yKar(double x) => 348 + 5 * math.sin(x / 74) + 2.6 * math.sin(x / 26);
 
 void _kervanPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.goz, _Mo.koc];
   _P._c = c;
   void sahne(double k, void Function() ciz, [double? son]) {
     final a = son == null ? _gA(u, k) : _dA(u, k, son);
@@ -44,6 +45,7 @@ void _kervanPerdesi(Canvas c, double time, double u) {
 }
 
 void _ejderPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.cengel, _Mo.koc];
   _P._c = c;
   void sahne(double k, void Function() ciz) {
     final a = _gA(u, k);
@@ -58,6 +60,7 @@ void _ejderPerdesi(Canvas c, double time, double u) {
 }
 
 void _cigPerdesi(Canvas c, double time, double u) {
+  _mTakim = const [_Mo.kurt, _Mo.goz];
   _P._c = c;
   void sahne(double k0, double k1, void Function() ciz) {
     final a = _dA(u, k0, k1);
@@ -344,22 +347,24 @@ void _dKarYer2(Canvas c, double kay, {double koyu = 0}) {
     kenar.lineTo(x, _yKar(x) + 1.5);
   }
   c.drawPath(kenar, _aOyma(0.75 - 0.35 * koyu, 3));
-  for (var i = (x0 / 96).floor(); i * 96 < x1; i++) {
-    for (var j = 1; j < 5; j++) {
-      final x = i * 96.0 + j * 41 % 90;
-      final y = _yKar(x) + j * 12;
-      c.drawPath(
-        Path()
-          ..moveTo(x, y)
-          ..quadraticBezierTo(x + 30, y - 6, x + 70, y + 1),
-        _stroke(
-          Paint()
-            ..color = const Color(0xFFFFC27A)
-                .withValues(alpha: 0.28 - 0.04 * j),
-          1.1,
-        ),
-      );
+  // Zeminin kuşağı kervanla birlikte kayar.
+  const ad = 23.25;
+  for (var i = (x0 / ad).floor(); i * ad < x1; i++) {
+    final x = i * ad;
+    _mCiz(
+      c,
+      _mTakim[i % _mTakim.length],
+      Offset(x, _yKar(x) + 25),
+      6.3,
+      a: 0.28,
+    );
+  }
+  for (final dy in const [15.7, 34.3]) {
+    final p = Path()..moveTo(x0, _yKar(x0) + dy);
+    for (var x = x0; x <= x1; x += 12) {
+      p.lineTo(x, _yKar(x) + dy);
     }
+    c.drawPath(p, _aOyma(0.25, 1));
   }
 }
 
