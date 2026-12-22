@@ -78,13 +78,13 @@ Paint _tTas(double y0, double y1, {double koyu = 0, double a = 1}) =>
     Paint()
       ..shader = ui.Gradient.linear(Offset(0, y0), Offset(0, y1), [
         Color.lerp(
-          const Color(0xFFD0AC84),
-          const Color(0xFF5A3E2C),
+          const Color(0xFF94623A),
+          const Color(0xFF3A2012),
           koyu,
         )!.withValues(alpha: a),
         Color.lerp(
-          const Color(0xFF7A5A42),
-          const Color(0xFF2A1A12),
+          const Color(0xFF422414),
+          const Color(0xFF180B06),
           koyu,
         )!.withValues(alpha: a),
       ]);
@@ -483,7 +483,7 @@ void _tBas(
         ..quadraticBezierTo(w * 0.5, ust + 9, 0, ust + 4)
         ..quadraticBezierTo(-w * 0.5, ust + 10, -w, ust + 5)
         ..close(),
-      Paint()..color = const Color(0xFFF6E4C8).withValues(alpha: 0.95 * kar),
+      Paint()..color = const Color(0xFFDCA260).withValues(alpha: 0.95 * kar),
     );
   }
   c.restore();
@@ -516,7 +516,7 @@ void _tKarYigin(Canvas c, Offset o, double w, double h) {
       ..shader = ui.Gradient.linear(
         o.translate(0, -h),
         o.translate(0, 12),
-        const [Color(0xFFF8E8CC), Color(0xFFBE9874)],
+        const [Color(0xFFD89C58), Color(0xFF4E2C16)],
       ),
   );
   c.drawPath(
@@ -566,7 +566,7 @@ void _tTumulus(
           ..shader = ui.Gradient.linear(
             Offset(x - w * 0.5, dip - h),
             Offset(x + w * 0.5, dip),
-            [r(0xFFB08A64), r(0xFF5A3E2A)],
+            [r(0xFF5E3820), r(0xFF24120A)],
           ),
       );
       c.save();
@@ -582,9 +582,9 @@ void _tTumulus(
             false,
             _stroke(
               Paint()
-                ..color = const Color(0xFF2E1A10).withValues(
+                ..color = const Color(0xFFFFC27A).withValues(
                   alpha:
-                      (0.30 + 0.2 * ((i * 7 + j) % 3) / 2) * (1 - uzak * 0.7),
+                      (0.10 + 0.10 * ((i * 7 + j) % 3) / 2) * (1 - uzak * 0.7),
                 ),
               1,
             ),
@@ -604,7 +604,7 @@ void _tTumulus(
       ka
         ..lineTo(x + w, dip - h - 20)
         ..close();
-      final kr = Paint()..color = r(0xFFF4E2C4).withValues(alpha: 0.86);
+      final kr = Paint()..color = r(0xFFD89C58).withValues(alpha: 0.86);
       c.drawPath(ka, kr);
       for (var i = 0; i < 15; i++) {
         final t = 0.30 + 0.62 * ((i * 37 % 100) / 100);
@@ -677,7 +677,7 @@ void _tUyanis(Canvas c, double time, double u) {
       c.drawCircle(
         Offset(372.0 + i * 6.2, 158 + 190 * k * k),
         3 - 1.4 * k,
-        Paint()..color = const Color(0xFFF8E8CC),
+        Paint()..color = const Color(0xFFDCA260),
       );
     }
   }
@@ -1241,7 +1241,7 @@ void _tAnlatan(
       ..shader = ui.Gradient.linear(
         const Offset(0, 344),
         const Offset(0, 410),
-        const [Color(0xFFE8CCA4), Color(0xFF5A3A28)],
+        const [Color(0xFF6E4022), Color(0xFF5A3A28)],
       ),
   );
   _agSaye(c, const Offset(46, 353), 1.45, time, 1, kneel: 1 - gul, smile: gul);
@@ -2349,7 +2349,7 @@ void _tKostu(Canvas c, double time, double u) {
         Offset(x - 12 - 46 * k, yer(x) - 2 - 13 * k),
         3 + 8 * k,
         Paint()
-          ..color = const Color(0xFFF8E8CC)
+          ..color = const Color(0xFFDCA260)
               .withValues(alpha: 0.7 * (1 - k) * math.min(1, kos * 8)),
       );
     }

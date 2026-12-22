@@ -69,9 +69,129 @@ void _yeraltiPerdesi(Canvas c, double time, double u) {
 
 // ------------------------------------------------------------- figürler
 
-/// Peri: ışıktan; dört ince kanadı, uzun saçı, eteği kıvılcıma karışır.
-/// Orijin belinde, boyu ~100; yüzü [sol] ise sola döner. [kork] ışığı
-/// titrer, [sus] parmağını dudağına götürür.
+/// Kesikten geçen kandil ışığı.
+const _zIsik = Color(0xFFFFCB86);
+
+/// Dekorun kara derisi: [koyu] arttıkça ışığı daha az geçirir.
+Paint _zTas(double y0, double y1, {double koyu = 0}) =>
+    Paint()
+      ..shader = ui.Gradient.linear(Offset(0, y0), Offset(0, y1), [
+        Color.lerp(const Color(0xFF4E2A16), const Color(0xFF22100A), koyu)!,
+        Color.lerp(const Color(0xFF241109), const Color(0xFF120805), koyu)!,
+      ]);
+
+/// Kara derinin ince oyması.
+Paint _zCizgi(double w, [double a = 0.8]) =>
+    _aOyma(a * 0.42, w * 0.75)..strokeJoin = StrokeJoin.round;
+
+/// Gece: boya yok; kandil kısılır, bezin yukarısı kararır, iğne delikleri.
+void _zHava(Canvas c, double a, double time, {int yildiz = 26}) {
+  c.drawRect(
+    const Rect.fromLTRB(-60, -40, 840, 420),
+    Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, -20),
+        const Offset(0, 300),
+        [
+          const Color(0xFF1E0B05).withValues(alpha: 0.74 * a),
+          const Color(0xFF3A170A).withValues(alpha: 0.30 * a),
+          const Color(0x003A170A),
+        ],
+        const [0, 0.55, 1],
+      ),
+  );
+  for (var i = 0; i < yildiz; i++) {
+    c.drawCircle(
+      Offset((i * 173 % 800) - 10, 14 + (i * 59 % 150)),
+      0.8 + (i % 3) * 0.35,
+      Paint()
+        ..color = _zIsik.withValues(
+          alpha: (0.45 + 0.35 * math.sin(time * 1.8 + i * 2.1)) * a,
+        ),
+    );
+  }
+}
+
+/// Uzak dağ: ince deri, bezin ışığı içinden geçer; karı oyma.
+void _zDag(
+  Canvas c,
+  Offset tepe,
+  double w,
+  double dip,
+  double uzak, {
+  int tohum = 0,
+}) => c.drawPicture(
+  _sakli('zdag $tepe $w $dip $uzak $tohum', (c) {
+    double n(double x) => PerdePainter._noise1(x + tohum * 31.7) * 2 - 1;
+    final h = dip - tepe.dy;
+    final p = Path()..moveTo(tepe.dx - w / 2, dip + 40);
+    final kar = <Offset>[];
+    for (var i = -20; i <= 20; i++) {
+      final k = i / 20;
+      final y =
+          tepe.dy +
+          h * math.pow(k.abs(), 0.86) +
+          (i == 0 ? 0 : 7 * n(i * 1.3) * (1 - k.abs()));
+      p.lineTo(tepe.dx + k * w / 2, y);
+      if (k.abs() < 0.30) kar.add(Offset(tepe.dx + k * w / 2, y));
+    }
+    p
+      ..lineTo(tepe.dx + w / 2, dip + 40)
+      ..close();
+    c.saveLayer(
+      null,
+      Paint()..color = Color.fromRGBO(0, 0, 0, 0.62 - 0.45 * uzak),
+    );
+    c.drawPath(p, _zTas(tepe.dy, dip));
+    for (var i = 1; i < kar.length - 1; i++) {
+      final o = kar[i];
+      final b =
+          (0.30 - ((o.dx - tepe.dx) / w * 2).abs()) *
+          h *
+          (0.7 + 0.5 * n(i * 2.1).abs());
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - w * 0.009, o.dy + 5)
+          ..quadraticBezierTo(
+            o.dx,
+            o.dy + b * 0.6,
+            o.dx + w * 0.004,
+            o.dy + b + 6,
+          )
+          ..quadraticBezierTo(
+            o.dx + w * 0.012,
+            o.dy + b * 0.5,
+            o.dx + w * 0.009,
+            o.dy + 5,
+          )
+          ..close(),
+        Paint()..color = _zIsik.withValues(alpha: 0.5),
+      );
+    }
+    c.restore();
+  }),
+);
+
+/// Anlatılan masal: perinin ışığı figürleri beze gölge diye düşürür.
+void _zGolge(Canvas c, double a, void Function() ciz) {
+  if (a <= 0.01) return;
+  c.saveLayer(
+    const Rect.fromLTRB(-60, -60, 840, 460),
+    Paint()
+      ..colorFilter = ColorFilter.mode(
+        const Color(0xFF2A1008).withValues(alpha: a),
+        BlendMode.srcIn,
+      )
+      ..imageFilter = ui.ImageFilter.blur(sigmaX: 1.5, sigmaY: 1.5),
+  );
+  ciz();
+  c.restore();
+}
+
+/// Peri: minyatürlerdeki gibi dilimli taçlı, tüy kanatlı; ince deriden
+/// oyma tasvir. Yandan, süzülür: eteği ardından akar. Orijin belinde,
+/// boyu ~100; [sol] ise sola bakar. [kork] ışığı titrer, [sus] parmağını
+/// dudağına götürür, [uzat] elini uzatır; [golge] yalnız biçimi (ışıksız).
 void _zPeri(
   Canvas c,
   Offset o,
@@ -83,314 +203,420 @@ void _zPeri(
   double uzat = 0,
   double isik = 1,
   bool tac = false,
+  bool golge = false,
 }) {
-  const kenar = Color(0xFF9A7A4A);
+  const altin = Color(0xFFDC9C40), nar = Color(0xFF9A2E28);
+  const cam = Color(0xFF2E6A66), ten = Color(0xFFF2C493);
+  const sac = Color(0xFF24110B);
   final tit = kork * (0.5 + 0.5 * math.sin(time * 23));
-  final g = isik * (1 - 0.55 * tit);
-  void parca(Path p, List<Color> r, Offset a, Offset b, {double w = 0.7}) {
-    c.drawPath(
-      p,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          a,
-          b,
-          r,
-          r.length == 3 ? const [0, 0.5, 1] : null,
-        ),
-    );
-    c.drawPath(
-      p,
-      _stroke(Paint()..color = kenar.withValues(alpha: 0.8), w)
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
+  final g = isik * (1 - 0.5 * tit);
+  final f = math.sin(time * 1.5), f2 = math.sin(time * 1.5 - 1.1);
+  final el = _Deri(c, 1, golge ? 0 : 0.42);
   c.save();
   c.translate(
-    o.dx + 1.4 * kork * math.sin(time * 31),
-    o.dy + 3.4 * s * math.sin(time * 1.9),
+    o.dx + 1.2 * kork * math.sin(time * 31),
+    o.dy + 3.2 * s * math.sin(time * 1.9),
   );
-  c.drawCircle(
-    Offset(0, -12 * s),
-    112 * s,
-    Paint()
-      ..shader = ui.Gradient.radial(
-        Offset(0, -12 * s),
-        112 * s,
-        [
-          const Color(0xFFFFF8DC).withValues(alpha: 0.85 * g),
-          const Color(0xFFFFE6A8).withValues(alpha: 0.34 * g),
-          const Color(0x00FFE6A8),
-        ],
-        const [0, 0.42, 1],
-      ),
-  );
-  c.scale(sol ? -s : s, s);
-  c.rotate(0.10);
-  // Kanatlar: arkada, yusufçuk gibi damarlı.
-  final cirp = math.sin(time * (17 + 9 * kork));
-  for (final (q0, b, en, k) in const [
-    (-2.42, 62.0, 17.0, 0.0),
-    (-2.86, 54.0, 14.0, 0.5),
-    (-3.42, 42.0, 11.0, 0.2),
-    (-3.78, 34.0, 9.0, 0.7),
-  ]) {
-    c.save();
-    c.translate(-4, -25);
-    c.rotate(q0 + 0.17 * cirp * (k > 0.4 ? 0.8 : 1));
-    final p = Path()
-      ..moveTo(0, 0)
-      ..cubicTo(b * 0.3, -en * 0.9, b * 0.85, -en * 1.1, b, -en * 0.15)
-      ..cubicTo(b * 0.98, en * 0.7, b * 0.4, en * 0.75, 0, 0)
-      ..close();
-    c.drawPath(
-      p,
+  if (!golge) {
+    // Ardındaki bez aydınlanır.
+    const m = Offset(0, -10);
+    c.drawCircle(
+      m * s,
+      104 * s,
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset.zero,
-          Offset(b, 0),
-          const [Color(0xE6FFFBEA), Color(0x99BFE8DC), Color(0xAAF4D8F0)],
-          const [0, 0.55, 1],
+        ..shader = ui.Gradient.radial(
+          m * s,
+          104 * s,
+          [
+            const Color(0xFFFFE2A8).withValues(alpha: 0.80 * g),
+            const Color(0xFFFFC878).withValues(alpha: 0.30 * g),
+            const Color(0x00FFC878),
+          ],
+          const [0, 0.45, 1],
         ),
     );
-    c.drawPath(p, _stroke(Paint()..color = kenar.withValues(alpha: 0.7), 0.7));
-    for (final y in const [-0.55, -0.12, 0.30]) {
-      c.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(b * 0.5, en * y * 1.5, b * 0.9, en * y),
-        _stroke(Paint()..color = kenar.withValues(alpha: 0.42), 0.5),
+  }
+  c.scale(sol ? -s : s, s);
+
+  void tuy(Offset p, double q, double b, double en, Color r) {
+    c.save();
+    c.translate(p.dx, p.dy);
+    c.rotate(q);
+    el._deri(
+      Path()
+        ..moveTo(0, -en * 0.35)
+        ..cubicTo(b * 0.4, -en, b * 0.86, -en * 0.9, b, 0)
+        ..cubicTo(b * 0.8, en * 0.8, b * 0.4, en * 0.7, 0, en * 0.35)
+        ..close(),
+      r,
+      kontur: 0.8,
+    );
+    c.drawLine(Offset(b * 0.12, 0), Offset(b * 0.74, 0), _aOyma(0.5, 0.7));
+    el._delik(Offset(b * 0.85, 0), en * 0.22);
+    c.restore();
+  }
+
+  void kanat(double evre, double k) {
+    final cirp = math.sin(time * (3.4 + 6 * kork) + evre);
+    c.save();
+    c.translate(-5, -27);
+    c.rotate(-0.30 + 0.24 * cirp + k * 0.36);
+    c.scale(1.22);
+    Offset kemik(double t) =>
+        Offset(-26 * t, 0) + Offset(0, -34 * t * (1 - 0.35 * t));
+    for (var i = 0; i < 8; i++) {
+      final t = i / 7;
+      tuy(
+        kemik(0.12 + 0.88 * t),
+        2.35 + 1.62 * t + 0.07 * cirp * (1 - t),
+        29 + 25 * t,
+        5.2,
+        Color.lerp(cam, const Color(0xFF173A3C), k * 0.7)!,
+      );
+    }
+    for (var i = 0; i < 6; i++) {
+      final t = i / 5;
+      tuy(
+        kemik(0.12 + 0.84 * t),
+        2.42 + 1.50 * t,
+        18 + 14 * t,
+        4.6,
+        Color.lerp(altin, const Color(0xFF5A3A18), k * 0.7)!,
+      );
+    }
+    for (var i = 0; i < 5; i++) {
+      final t = i / 4;
+      tuy(
+        kemik(0.10 + 0.82 * t),
+        2.5 + 1.38 * t,
+        9 + 7 * t,
+        3.8,
+        Color.lerp(nar, const Color(0xFF4A1614), k * 0.7)!,
       );
     }
     c.restore();
   }
-  // Etek: geriye savrulur, ucunda kıvılcım.
-  final f = math.sin(time * 1.6);
-  final etek = Path()
-    ..moveTo(-6, -4)
-    ..cubicTo(-14, 14, -26, 30, -42 + 4 * f, 48)
-    ..quadraticBezierTo(-30 + 3 * f, 46, -25 + 3 * f, 56)
-    ..quadraticBezierTo(-17 + 2 * f, 48, -11 + 2 * f, 60)
-    ..quadraticBezierTo(-4 + 2 * f, 49, 3 + f, 55)
-    ..cubicTo(10, 34, 10, 14, 7, -4)
-    ..close();
-  parca(
-    etek,
-    const [Color(0xFFFFFDF0), Color(0xFFFBE6B8), Color(0x55FFE8B0)],
-    const Offset(4, -6),
-    const Offset(-22, 58),
-  );
-  for (var i = 0; i < 4; i++) {
-    c.drawPath(
-      Path()
-        ..moveTo(-3.0 + i * 2.6, 2)
-        ..quadraticBezierTo(-10.0 + i * 5, 26, -28.0 + i * 9 + 3 * f, 46),
-      _stroke(Paint()..color = const Color(0x88D8B070), 0.7),
-    );
-  }
-  for (var i = 0; i < 12; i++) {
-    final k = (time * 0.6 + i / 12) % 1;
-    _fPirilti(
-      c,
-      Offset(-40 + (i * 37 % 44) - 22 * k, 50 + 34 * k),
-      2.6 * (1 - k) + 0.5,
-      0.9 * (1 - k) * g,
-    );
-  }
-  // Saç: beline dek, arkaya uçuşur.
-  for (var i = 0; i < 7; i++) {
-    final q = math.sin(time * 1.8 + i * 0.7);
-    final p = Path()
-      ..moveTo(-1 + i * 0.6, -55)
-      ..cubicTo(
-        -17 - i * 1.4,
-        -60 + i * 2,
-        -9 - i * 1.7 + 3 * q,
-        -36 + i * 3,
-        -30 - i * 2.2 + 5 * q,
-        -14 + i * 5.5,
-      )
-      ..cubicTo(-5 - i * 0.9 + 2 * q, -26 + i * 3.6, -12, -46, 0, -46)
-      ..close();
-    parca(
-      p,
-      [
-        Color(i.isEven ? 0xFFFFE8A8 : 0xFFF4C870),
-        Color(i.isEven ? 0xFFE8B050 : 0xFFD89A3E),
-      ],
-      const Offset(0, -56),
-      const Offset(-28, -14),
-      w: 0.5,
-    );
-  }
-  // Uzaktaki kol, gövde, yakındaki kol.
-  void kol(double a0, double a1, double k) {
-    final om = Offset(3.0 - 4 * k, -30);
-    final d = om + Offset(math.sin(a0), math.cos(a0)) * 13;
-    final e = d + Offset(math.sin(a0 + a1), math.cos(a0 + a1)) * 13;
-    for (final (w, r) in [
-      (4.8, kenar),
-      (3.5, Color.lerp(const Color(0xFFFFEBD0), const Color(0xFFD8AE80), k)!),
-    ]) {
-      c.drawPath(
-        Path()
-          ..moveTo(om.dx, om.dy)
-          ..lineTo(d.dx, d.dy)
-          ..lineTo(e.dx, e.dy),
-        _stroke(Paint()..color = r, w)..strokeJoin = StrokeJoin.round,
-      );
-    }
-    c.drawCircle(e, 2.4, Paint()..color = const Color(0xFFFFEBD0));
-  }
 
-  kol(0.6 + 0.9 * uzat, 0.5, 0.45);
-  parca(
+  kanat(0.5, 1);
+  // Kuşağın uçuşan uçları.
+  for (final (i, r) in const [(0, nar), (1, cam)]) {
+    final y = i * 7.0;
+    final p = Path()
+      ..moveTo(-4, -13)
+      ..cubicTo(-22, -20 + y, -34, 2 + y + 5 * f, -50, -7 + y + 6 * f2)
+      ..cubicTo(
+        -60,
+        -13 + y + 6 * f2,
+        -68,
+        -4 + y + 5 * f,
+        -75,
+        -12 + y + 6 * f,
+      )
+      ..cubicTo(-70, 2 + y + 5 * f, -60, -5 + y + 6 * f2, -50, y + 6 * f2)
+      ..cubicTo(-34, 9 + y + 5 * f, -22, -11 + y, -4, -8)
+      ..close();
+    el._deri(p, r, kontur: 0.8);
+  }
+  // Çarık, iç etek.
+  el._deri(
     Path()
-      ..moveTo(-5, -34)
-      ..cubicTo(-9, -24, -7, -12, -6.6, -3)
-      ..quadraticBezierTo(0, 0, 7.4, -3)
-      ..cubicTo(8, -12, 9, -24, 6, -34)
-      ..quadraticBezierTo(0, -38, -5, -34)
+      ..moveTo(-50, 43 + 2 * f)
+      ..cubicTo(-60, 47 + 2 * f, -68, 50 + 2 * f, -77, 46 + 2 * f)
+      ..cubicTo(-74, 54 + 2 * f, -60, 56 + 2 * f, -49, 50 + 2 * f)
       ..close(),
-    const [Color(0xFFFFFDF0), Color(0xFFF8DCA0)],
-    const Offset(0, -36),
-    const Offset(0, 0),
+    nar,
+    kontur: 0.8,
   );
-  c.drawLine(
-    const Offset(-6.6, -5),
-    const Offset(7.4, -5),
-    _stroke(Paint()..color = const Color(0xFFE0A840), 2),
-  );
-  // Baş: ince yüz, iri gözler, çiçek tacı.
-  c.save();
-  c.translate(1.5, -36);
-  c.rotate(-0.06 + 0.05 * math.sin(time * 1.3));
-  parca(
+  el._deri(
     Path()
-      ..moveTo(-2, 3)
-      ..lineTo(-2, -4)
-      ..lineTo(3.4, -4)
-      ..lineTo(3, 3)
+      ..moveTo(4, -6)
+      ..cubicTo(12, 14, 2, 38, -30, 51 + 2 * f)
+      ..quadraticBezierTo(-44, 57 + 2 * f, -58, 53 + 3 * f)
+      ..quadraticBezierTo(-54, 46 + 2 * f, -58, 40 + 2 * f)
+      ..cubicTo(-30, 34, -14, 14, -8, -6)
       ..close(),
-    const [Color(0xFFF4D0A8), Color(0xFFF4D0A8)],
-    Offset.zero,
-    const Offset(0, 1),
-    w: 0.4,
+    nar,
+    kontur: 0.9,
   );
-  parca(
-    Path()
-      ..moveTo(1, -2)
-      ..cubicTo(-6.6, -3, -9.4, -9, -9, -15)
-      ..cubicTo(-8.6, -24, 9.4, -24.6, 10.4, -15)
-      ..cubicTo(10.8, -9, 8, -2.6, 1, -2)
-      ..close(),
-    const [Color(0xFFFFF0DC), Color(0xFFF2CCA0)],
-    const Offset(0, -22),
-    const Offset(0, -2),
+  // Örgü: sırtından geriye akar.
+  Offset orgu(double t) => Offset(
+    -3 - 44 * t,
+    -46 + 22 * t + 12 * t * t + (5 * f + 4 * math.sin(time * 1.5 - 4 * t)) * t,
   );
-  // Sivri kulak.
-  parca(
-    Path()
-      ..moveTo(-7.4, -13)
-      ..quadraticBezierTo(-14, -16, -17, -21)
-      ..quadraticBezierTo(-14, -11, -7.6, -8.6)
-      ..close(),
-    const [Color(0xFFFFEBD0), Color(0xFFF2CCA0)],
-    const Offset(-7, -20),
-    const Offset(-7, -8),
-    w: 0.5,
-  );
-  for (final x in const [0.4, 7.0]) {
-    final double ac =
-        1.0 - math.pow(math.max(0.0, math.sin(time * 0.8 + 1)), 30).toDouble();
-    c.drawOval(
-      Rect.fromCenter(
-        center: Offset(x, -12.4),
-        width: 3.4,
-        height: (4.8 + 1.2 * kork) * ac + 0.4,
+  for (var i = 10; i >= 0; i--) {
+    final t = i / 10;
+    final p = orgu(t), q = orgu(t + 0.05);
+    final d = math.atan2(q.dy - p.dy, q.dx - p.dx);
+    c.save();
+    c.translate(p.dx, p.dy);
+    c.rotate(d + (i.isEven ? 0.5 : -0.5));
+    el._deri(
+      Path()..addOval(
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: 8.4 - 3 * t,
+          height: 5.6 - 2.4 * t,
+        ),
       ),
-      Paint()..color = const Color(0xFF3A5A5A),
+      sac,
+      kontur: 0.6,
     );
-    c.drawCircle(Offset(x + 0.7, -13.6), 0.8 * ac, _hole(1));
+    c.restore();
+    if (i.isOdd) el._delik(p, 0.7);
+  }
+  final puskul = orgu(1.04);
+  for (final q in const [-0.35, 0.0, 0.35]) {
+    c.drawLine(
+      puskul,
+      puskul + Offset(-math.cos(q) * 8, math.sin(q + 0.3 + 0.2 * f) * 8),
+      _stroke(Paint()..color = altin, 1.5),
+    );
+  }
+  // Kaftan.
+  final kaftan = Path()
+    ..moveTo(6, -13)
+    ..cubicTo(15, 8, 8, 27, -20, 40 + 2 * f)
+    ..quadraticBezierTo(-34, 46 + 2 * f, -49, 43 + 3 * f)
+    ..quadraticBezierTo(-46, 37 + 2 * f, -50, 31 + 2 * f)
+    ..cubicTo(-28, 26, -14, 8, -8, -13)
+    ..close();
+  el._deri(kaftan, altin);
+  c.save();
+  c.clipPath(kaftan);
+  for (final k in const [0.28, 0.52, 0.76]) {
     c.drawPath(
       Path()
-        ..moveTo(x - 2.2, -16.6 - kork)
-        ..quadraticBezierTo(x, -18 - 1.4 * kork, x + 2, -17),
-      _stroke(Paint()..color = const Color(0xFFB8803A), 0.7),
+        ..moveTo(-8 + 14 * k, -13)
+        ..cubicTo(
+          -14 + 29 * k,
+          8,
+          -28 + 36 * k,
+          26 + k,
+          -50 + 26 * k,
+          31 + 9 * k + 2 * f,
+        ),
+      _stroke(Paint()..color = const Color(0x773A1A0A), 0.9),
     );
-  }
-  c.drawPath(
-    kork > 0.3
-        ? (Path()..addOval(
-            Rect.fromCenter(
-              center: const Offset(4.4, -6),
-              width: 2.4,
-              height: 2.8,
-            ),
-          ))
-        : (Path()
-            ..moveTo(2, -6.6)
-            ..quadraticBezierTo(4.4, -4.6, 6.6, -6.8)),
-    _stroke(Paint()..color = const Color(0xFFB4523E), 0.9),
-  );
-  c.drawCircle(
-    const Offset(-3.6, -8.4),
-    2.2,
-    Paint()..color = const Color(0x55F08878),
-  );
-  parca(
-    Path()
-      ..moveTo(9.6, -18)
-      ..cubicTo(8, -27, -8, -28, -10.4, -16)
-      ..quadraticBezierTo(-9, -9, -8.4, -6)
-      ..quadraticBezierTo(-6, -17, 2, -19.6)
-      ..quadraticBezierTo(6, -20.6, 9.6, -18)
-      ..close(),
-    const [Color(0xFFFFE8A8), Color(0xFFE8B050)],
-    const Offset(0, -27),
-    const Offset(0, -6),
-    w: 0.5,
-  );
-  if (tac) {
-    final t = Path()..moveTo(-9, -21);
-    for (var i = 0; i < 5; i++) {
-      t
-        ..lineTo(-10.5 + i * 4.9, -31.0 - (i == 2 ? 5 : (i.isOdd ? 2 : 0)))
-        ..lineTo(-8 + i * 4.9, -26);
-    }
-    t
-      ..lineTo(9.6, -22)
-      ..quadraticBezierTo(0, -28, -9, -21)
-      ..close();
-    parca(
-      t,
-      const [Color(0xFFFFE8A0), Color(0xFFD08A28)],
-      const Offset(0, -36),
-      const Offset(0, -21),
-    );
-    c.drawCircle(
-      const Offset(0.6, -27),
-      1.6,
-      Paint()..color = const Color(0xFFC0392B),
-    );
-  }
-  for (var i = 0; i < (tac ? 0 : 5); i++) {
-    final p = Offset(-7.6 + i * 4, -22.6 - 2.2 * math.sin(i * 0.8));
-    for (var j = 0; j < 5; j++) {
-      final q = j * 1.257;
-      c.drawCircle(
-        p + Offset(math.cos(q), math.sin(q)) * 1.3,
-        1.05,
-        Paint()
-          ..color = i.isEven
-              ? const Color(0xFFF4A8B8)
-              : const Color(0xFFFFFBF0),
-      );
-    }
-    c.drawCircle(p, 0.8, Paint()..color = const Color(0xFFE0A030));
   }
   c.restore();
-  kol(0.55 + 1.1 * uzat + 0.65 * sus, 0.55 + 1.55 * sus, 0);
+  // Etek ucunun sırası ve laleler.
+  for (var i = 0; i < 7; i++) {
+    final t = i / 6;
+    el._delik(Offset(-47 + 1.0 * t * 4, 33.5 + 8.5 * t + 2 * f), 0.8);
+  }
+  for (final (x, y) in const [
+    (2.0, 2.0),
+    (-3.0, 15.0),
+    (-14.0, 26.0),
+    (-28.0, 33.0),
+  ]) {
+    el._lale(Offset(x, y + 1.6 * f * (y / 33)), 2.5);
+  }
+  // Uzaktaki kol, gövde.
+  void kol(double a0, double a1, double k) {
+    final om = Offset(3.0 - 3 * k, -32);
+    final d = om + Offset(math.sin(a0), math.cos(a0)) * 13;
+    final e = d + Offset(math.sin(a0 + a1), math.cos(a0 + a1)) * 13;
+    final n = Offset(math.sin(a0 + a1), math.cos(a0 + a1));
+    // Bol yen: bilekten sarkar.
+    final m = d + (e - d) * 0.72;
+    final yen = Path()
+      ..moveTo(
+        (om + Offset(-n.dy, n.dx) * 3.4).dx,
+        (om + Offset(-n.dy, n.dx) * 3.4).dy,
+      )
+      ..lineTo(om.dx + 2, om.dy - 3)
+      ..quadraticBezierTo(
+        d.dx + 2,
+        d.dy - 2,
+        m.dx + n.dy * 2.6,
+        m.dy - n.dx * 2.6,
+      )
+      ..lineTo(m.dx - n.dy * 1.8, m.dy + n.dx * 1.8)
+      ..quadraticBezierTo(
+        m.dx - 5 + 2 * f,
+        m.dy + 13,
+        m.dx - 13 + 3 * f,
+        m.dy + 17,
+      )
+      ..quadraticBezierTo(d.dx - 5, d.dy + 7, om.dx - 4, om.dy + 3)
+      ..close();
+    el._deri(yen, Color.lerp(cam, sac, 0.5 * k)!, kontur: 0.9);
+    el._deri(
+      el._uzuv(m, e, 2.1, 1.6),
+      Color.lerp(ten, sac, 0.35 * k)!,
+      kontur: 0.7,
+    );
+    // İnce el: parmaklar bitişik, başparmak ayrı.
+    c.save();
+    c.translate(e.dx, e.dy);
+    c.rotate(math.atan2(n.dy, n.dx));
+    el._deri(
+      Path()
+        ..moveTo(-1, -1.8)
+        ..quadraticBezierTo(4, -2.6, 8, -0.4)
+        ..quadraticBezierTo(4, 1.6, 0, 1.8)
+        ..close(),
+      Color.lerp(ten, sac, 0.35 * k)!,
+      kontur: 0.6,
+    );
+    c.drawLine(
+      const Offset(1, -1.4),
+      const Offset(3.6, -4),
+      _stroke(Paint()..color = Color.lerp(ten, sac, 0.3)!, 1.2),
+    );
+    c.restore();
+    el._delik(om + (d - om) * 0.55, 0.9);
+    el._delik(d + const Offset(-2, 4), 0.8);
+  }
+
+  kol(0.75 + 0.8 * uzat, 0.55, 1);
+  kanat(0, 0);
+  final gov = Path()
+    ..moveTo(-3, -38)
+    ..cubicTo(-9, -34, -8, -22, -8, -13)
+    ..quadraticBezierTo(0, -9, 6.4, -13)
+    ..cubicTo(6, -19, 12.4, -25, 11, -31)
+    ..quadraticBezierTo(9, -37, 5, -39)
+    ..close();
+  el._deri(
+    el._uzuv(const Offset(2.4, -31), const Offset(6.4, -45), 3.6, 3.2),
+    ten,
+    kontur: 0.7,
+  );
+  el._deri(gov, altin);
+  el._sira(const Offset(7, -35), const Offset(4, -16), 6, 0.7);
+  el._deri(
+    Path()
+      ..moveTo(-8.8, -16)
+      ..quadraticBezierTo(0, -11.4, 7.4, -16)
+      ..lineTo(7, -11)
+      ..quadraticBezierTo(0, -7, -8.6, -11)
+      ..close(),
+    nar,
+    kontur: 0.8,
+  );
+  el._delik(const Offset(3, -11.6), 1.3);
+  // Baş: yandan; badem göz, dilimli taç.
+  c.save();
+  c.translate(2.6, -37);
+  c.rotate(-0.10 + 0.05 * math.sin(time * 1.1) + 0.10 * kork);
+
+  final yuz = Path()
+    ..moveTo(1, -7)
+    ..cubicTo(-4, -14, -2, -26, 6, -27)
+    ..cubicTo(11, -27.4, 13.6, -23, 13.2, -18.6)
+    ..quadraticBezierTo(15, -15.6, 16.8, -13.4)
+    ..quadraticBezierTo(16.4, -12.2, 14.4, -12)
+    ..quadraticBezierTo(15.8, -11, 15.4, -10.2)
+    ..lineTo(14.2, -9.5)
+    ..quadraticBezierTo(15.4, -8.6, 14.6, -7.6)
+    ..quadraticBezierTo(13.4, -6.8, 13.6, -5.4)
+    ..quadraticBezierTo(13, -2.4, 9.4, -2.2)
+    ..cubicTo(6, -2.4, 3, -4, 1, -7)
+    ..close();
+  el._deri(yuz, ten, kontur: 0.8);
+  c.drawCircle(
+    const Offset(9, -9.6),
+    2.5,
+    Paint()..color = const Color(0x66C0442E),
+  );
+  final kapak = math
+      .pow(math.max(0.0, math.sin(time * 0.8 + 1)), 30)
+      .toDouble();
+  if (kapak < 0.5) {
+    c.drawPath(
+      Path()
+        ..moveTo(6.4, -15.2)
+        ..quadraticBezierTo(9.8, -19.2 - 0.8 * kork, 12.8, -15.8)
+        ..quadraticBezierTo(9.8, -13.4, 6.4, -15.2)
+        ..close(),
+      Paint()..color = const Color(0xFFFFF0D0),
+    );
+    c.drawCircle(const Offset(10.6, -15.9), 1.5, Paint()..color = sac);
+  }
+  c.drawPath(
+    Path()
+      ..moveTo(3.8, -16)
+      ..lineTo(6.4, -15.4)
+      ..quadraticBezierTo(9.8, kapak < 0.5 ? -19.4 : -13.2, 13, -15.8),
+    _stroke(Paint()..color = sac, 1)..strokeJoin = StrokeJoin.round,
+  );
+  c.drawPath(
+    Path()
+      ..moveTo(5.4, -20)
+      ..quadraticBezierTo(9.6, -22.8, 12.8, -20.4),
+    _stroke(Paint()..color = sac, 1.1),
+  );
+  c.drawLine(
+    const Offset(12, -9.7),
+    const Offset(14.4, -9.7),
+    _stroke(Paint()..color = const Color(0xFF8E2A22), 1),
+  );
+  el._deri(
+    Path()
+      ..moveTo(13.2, -24)
+      ..quadraticBezierTo(6.6, -23, 4, -17)
+      ..quadraticBezierTo(2.4, -11, 3.4, -5)
+      ..quadraticBezierTo(-1, -3, -6, -5)
+      ..cubicTo(-12, -11, -11, -29, 2, -31)
+      ..cubicTo(9, -32, 13.6, -29, 13.2, -24)
+      ..close(),
+    sac,
+    kontur: 0.8,
+  );
+  for (var i = 0; i < 6; i++) {
+    final q = 2.5 + i * 0.30;
+    el._delik(Offset(2 + 9.6 * math.cos(q), -17 + 11 * math.sin(q)), 0.6);
+  }
+  // Zülüf, küpe.
+  c.drawPath(
+    Path()
+      ..moveTo(3.4, -13)
+      ..cubicTo(3, -8, 5, -5.6, 6.6, -7)
+      ..quadraticBezierTo(7, -8.6, 5.6, -8.4),
+    _stroke(Paint()..color = sac, 1.4),
+  );
+  c.drawCircle(const Offset(1.6, -5.4), 1.6, Paint()..color = altin);
+  el._delik(const Offset(1.6, -5.4), 0.6);
+  final t = tac ? 1.35 : 1.0;
+  c.save();
+  c.translate(3.4, -25);
+  c.rotate(-0.10);
+  c.scale(t);
+  el._deri(
+    Path()
+      ..moveTo(-11, 1)
+      ..quadraticBezierTo(-13, -7, -8.6, -10)
+      ..quadraticBezierTo(-6, -8, -4.8, -5.6)
+      ..quadraticBezierTo(-3.6, -13, 0, -16)
+      ..quadraticBezierTo(3.6, -13, 4.8, -6)
+      ..quadraticBezierTo(6.4, -9, 9.4, -10)
+      ..quadraticBezierTo(12, -6, 10, 0)
+      ..quadraticBezierTo(0, -4.6, -11, 1)
+      ..close(),
+    altin,
+    kontur: 0.8,
+  );
+  el._delik(const Offset(0, -10.6), 1.2);
+  el._delik(const Offset(-8.6, -5.6), 0.9);
+  el._delik(const Offset(8.4, -5.6), 0.9);
+  c.drawCircle(const Offset(0, -6), 1.7, Paint()..color = nar);
+  c.restore();
+  if (tac) tuy(const Offset(3, -45), -2.0, 21, 3.4, cam);
+  c.restore();
+  kol(0.55 + 1.05 * uzat + 0.75 * sus, 0.75 - 0.35 * uzat + 1.55 * sus, 0);
+  // Eteğinden dökülen ışık.
+  if (!golge) {
+    for (var i = 0; i < 11; i++) {
+      final k = (time * 0.5 + i / 11) % 1;
+      c.drawCircle(
+        Offset(-34 - (i * 17 % 30) - 26 * k, 44 + (i * 7 % 9) + 26 * k),
+        1.5 * (1 - k) + 0.3,
+        Paint()..color = _zIsik.withValues(alpha: 0.95 * (1 - k) * g),
+      );
+    }
+  }
   c.restore();
 }
 
@@ -405,19 +631,21 @@ void _zAlbasti(
   bool sol = true,
   double uzan = 0,
   double kork = 0,
+  bool golge = false,
 }) {
   final nef = math.sin(time * 1.5);
   c.save();
   c.translate(o.dx, o.dy + 2.4 * s * math.sin(time * 1.1));
-  c.drawCircle(
-    Offset(0, -80 * s),
-    130 * s,
-    Paint()
-      ..shader = ui.Gradient.radial(Offset(0, -80 * s), 130 * s, [
-        const Color(0xFFD83020).withValues(alpha: 0.38 * (1 - 0.5 * kork)),
-        const Color(0x00D83020),
-      ]),
-  );
+  if (!golge)
+    c.drawCircle(
+      Offset(0, -80 * s),
+      130 * s,
+      Paint()
+        ..shader = ui.Gradient.radial(Offset(0, -80 * s), 130 * s, [
+          const Color(0xFF7A1A10).withValues(alpha: 0.38 * (1 - 0.5 * kork)),
+          const Color(0x007A1A10),
+        ]),
+    );
   c.scale(sol ? -s : s, s);
   const kontur = Color(0xFF14060A);
   void parca(Path p, Color r0, Color r1, Offset a, Offset b, {double w = 1}) {
@@ -460,7 +688,7 @@ void _zAlbasti(
     }
   }
 
-  sac(13, 0, const Color(0xFFB02418), const Color(0xFF7E1612));
+  sac(13, 0, const Color(0xFF8E2418), const Color(0xFF5E1610));
   // Paçavra: aşağısı dumana erir.
   final pac = Path()
     ..moveTo(6, -108)
@@ -482,7 +710,7 @@ void _zAlbasti(
       ..shader = ui.Gradient.linear(
         const Offset(0, -108),
         const Offset(0, 6),
-        const [Color(0xFF4A1620), Color(0xFF2A0C18), Color(0x552A0C18)],
+        const [Color(0xFF34140F), Color(0xFF1A0906), Color(0x551A0906)],
         const [0, 0.65, 1],
       ),
   );
@@ -503,7 +731,7 @@ void _zAlbasti(
       Path()
         ..moveTo(-12.0 + i * 7, -92)
         ..quadraticBezierTo(-24.0 + i * 9, -52, -32.0 + i * 12 + 3 * nef, -14),
-      _stroke(Paint()..color = const Color(0x88C03028), 1),
+      _stroke(Paint()..color = const Color(0x66FFB070), 1),
     );
   }
   for (var i = 0; i < 9; i++) {
@@ -514,8 +742,8 @@ void _zAlbasti(
       9 + 13 * k,
       Paint()
         ..shader = ui.Gradient.radial(m, 9 + 13 * k, [
-          const Color(0xFF2A0C18).withValues(alpha: 0.5 * (1 - k)),
-          const Color(0x002A0C18),
+          const Color(0xFF1A0906).withValues(alpha: 0.5 * (1 - k)),
+          const Color(0x001A0906),
         ]),
     );
   }
@@ -523,7 +751,7 @@ void _zAlbasti(
   void kol(Offset om, double a0, double a1, double k) {
     final d = om + Offset(math.cos(a0), math.sin(a0)) * 33;
     final e = d + Offset(math.cos(a0 + a1), math.sin(a0 + a1)) * 34;
-    final r = Color.lerp(const Color(0xFF8A5A5E), const Color(0xFF3A1A22), k)!;
+    final r = Color.lerp(const Color(0xFF5E3826), const Color(0xFF2A130C), k)!;
     for (final (w, q) in [(8.4, kontur), (6.4, r)]) {
       c.drawPath(
         Path()
@@ -546,7 +774,7 @@ void _zAlbasti(
         _stroke(Paint()..color = kontur, 3.8)..strokeJoin = StrokeJoin.round,
       );
       c.drawLine(e, m, _stroke(Paint()..color = r, 2.5));
-      c.drawLine(m, t, _stroke(Paint()..color = const Color(0xFFE8D0B0), 1.6));
+      c.drawLine(m, t, _stroke(Paint()..color = const Color(0xFFD8A468), 1.6));
     }
   }
 
@@ -572,8 +800,8 @@ void _zAlbasti(
       ..quadraticBezierTo(14, 17, 9, 20)
       ..cubicTo(2, 18, -6, 14, -10, 6)
       ..close(),
-    const Color(0xFFB08488),
-    const Color(0xFF5E3038),
+    const Color(0xFF7E4E34),
+    const Color(0xFF3A1C12),
     const Offset(0, -22),
     const Offset(0, 20),
   );
@@ -581,7 +809,7 @@ void _zAlbasti(
     Path()
       ..moveTo(1, 4)
       ..quadraticBezierTo(6, 8, 10, 6),
-    _stroke(Paint()..color = const Color(0x995E3038), 1.2),
+    _stroke(Paint()..color = const Color(0x99301408), 1.2),
   );
   c.drawPath(
     Path()
@@ -598,7 +826,7 @@ void _zAlbasti(
         ..lineTo(x, 11.6)
         ..lineTo(x + 1.2, 8)
         ..close(),
-      Paint()..color = const Color(0xFFF4E4C8),
+      Paint()..color = const Color(0xFFFFDFA8),
     );
   }
   const g = Offset(9.4, -7);
@@ -639,14 +867,14 @@ void _zAlbasti(
       ..quadraticBezierTo(-9, -6, 2, -13)
       ..quadraticBezierTo(10, -17, 17, -13)
       ..close(),
-    const Color(0xFFD03A24),
+    const Color(0xFFA8301E),
     const Color(0xFF8A1A14),
     const Offset(0, -26),
     const Offset(-8, 8),
     w: 0.8,
   );
   c.restore();
-  sac(6, 2.4, const Color(0xFFD03A24), const Color(0xFFA02018));
+  sac(6, 2.4, const Color(0xFFA8301E), const Color(0xFF7A1C14));
   // Alnına düşen tutamlar.
   for (var i = 0; i < 4; i++) {
     final q = 2 * math.sin(time * 1.5 + i);
@@ -663,8 +891,8 @@ void _zAlbasti(
         )
         ..cubicTo(23.0 - i * 6, -120, 18.0 - i * 5, -130, 8.0 - i * 5, -134)
         ..close(),
-      const Color(0xFFD03A24),
-      const Color(0xFF7E1612),
+      const Color(0xFFA8301E),
+      const Color(0xFF5E1610),
       const Offset(20, -140),
       const Offset(20, -104),
       w: 0.7,
@@ -939,6 +1167,7 @@ void _zDev(
   double rot = 0,
   double ates = 1,
   double uyku = 0,
+  bool golge = false,
 }) {
   c.save();
   c.translate(ayak.dx, ayak.dy);
@@ -948,7 +1177,7 @@ void _zDev(
     c.translate(0, 0.46 * h);
   }
   c.scale(flip ? -h / 100 : h / 100, h / 100);
-  if (ates > 0) {
+  if (ates > 0 && !golge) {
     c.drawCircle(
       const Offset(0, -56),
       84,
@@ -968,7 +1197,7 @@ void _zDev(
     );
   }
 
-  const ten = Color(0xFFB0502A), koyu = Color(0xFF5A1E14);
+  const ten = Color(0xFF74321C), koyu = Color(0xFF2C100A);
   void uzuv(Offset a, Offset b, double r0, double r1, double k) => parca(
     _Deri(c, 1)._uzuv(a, b, r0, r1),
     Color.lerp(ten, koyu, 0.15 + k)!,
@@ -1010,7 +1239,7 @@ void _zDev(
     c.drawLine(
       d + n * 13 + Offset(-n.dy, n.dx) * 6,
       d + n * 13 - Offset(-n.dy, n.dx) * 6,
-      _stroke(Paint()..color = const Color(0xFF3A3230), 4),
+      _stroke(Paint()..color = const Color(0xFF22140E), 4),
     );
     final m = e + n * 4;
     parca(
@@ -1050,7 +1279,7 @@ void _zDev(
     25,
     Paint()
       ..shader = ui.Gradient.radial(gb, 25, [
-        const Color(0xFFFFC050).withValues(alpha: (0.25 + 0.6 * ates) * kor),
+        const Color(0xFFFFB45A).withValues(alpha: (0.10 + 0.30 * ates) * kor),
         const Color(0x00FF8030),
       ]),
   );
@@ -1094,8 +1323,8 @@ void _zDev(
     ..close();
   parca(
     pes,
-    const Color(0xFF6E4A2E),
-    const Color(0xFF2E1A12),
+    const Color(0xFF46301C),
+    const Color(0xFF1C0E08),
     const Offset(0, -37),
     const Offset(0, -14),
   );
@@ -1107,15 +1336,15 @@ void _zDev(
     ..close();
   parca(
     kem,
-    const Color(0xFF8A8078),
-    const Color(0xFF3A3230),
+    const Color(0xFF5A4636),
+    const Color(0xFF22140E),
     const Offset(0, -40),
     const Offset(0, -28),
   );
   c.drawCircle(
     const Offset(8, -33),
     4,
-    Paint()..color = const Color(0xFFE0A040),
+    Paint()..color = const Color(0xFFC08030),
   );
   c.drawCircle(const Offset(8, -33), 4, _stroke(Paint()..color = kontur, 0.9));
   // Baş: omuzlara gömülü.
@@ -1146,7 +1375,7 @@ void _zDev(
     ..close();
   parca(
     bas,
-    const Color(0xFFC86436),
+    const Color(0xFF83391F),
     koyu,
     const Offset(6, -20),
     const Offset(-4, 11),
@@ -1206,8 +1435,8 @@ void _zDev(
         ..lineTo(x + 0.4, -4)
         ..lineTo(x + 2, 3)
         ..close(),
-      const Color(0xFFF8E8C8),
-      const Color(0xFFD0B080),
+      const Color(0xFFFFDFA8),
+      const Color(0xFFD0A060),
       Offset(x, -4),
       Offset(x, 3),
       0.6,
@@ -1221,8 +1450,8 @@ void _zDev(
         ..quadraticBezierTo(x - 2, -28, x + 7, -31)
         ..quadraticBezierTo(x + 3, -24, x + 4, -17)
         ..close(),
-      const Color(0xFFE0C8A0),
-      const Color(0xFF7A5A40),
+      const Color(0xFF7A5A38),
+      const Color(0xFF38200F),
       Offset(x + 6, -30),
       Offset(x, -17),
       0.9,
@@ -1236,8 +1465,9 @@ void _zDev(
 
 // --------------------------------------------------------- Kapadokya
 
-/// Peri bacası: katman katman tüf gövde, kara bazalt başlık; kapısı,
-/// güvercinlikleri; [yuz] başlığın altında uykulu bir yüz.
+/// Peri bacası: kara deri kesimi; katları ince oyma, kapısı ile
+/// güvercinlikleri ışık geçirir. [uzak] deri incelir, bezin ışığı içinden
+/// geçer. [yuz] başlığın altında uyuyan bir yüz oyulmuştur.
 void _zBaca(
   Canvas c,
   double x,
@@ -1249,95 +1479,22 @@ void _zBaca(
   bool yuz = false,
 }) => c.drawPicture(
   _sakli('baca $x $dip $h $w $t $uzak $yuz', (c) {
-    Color r(int v) => Color.lerp(Color(v), const Color(0xFFCB8E58), uzak)!;
     double n(double v) => PerdePainter._noise1(v + t * 13.7) * 2 - 1;
-    final sol = <Offset>[], sag = <Offset>[];
+    final isik = Paint()..color = _zIsik;
+    final p = Path()..moveTo(x - w, dip + 40);
+    double en(double k) =>
+        w *
+        (0.24 + 0.76 * math.pow(1 - k, 1.5)) *
+        (1 + 0.05 * math.sin(k * 24));
     for (var i = 0; i <= 16; i++) {
-      final k = i / 16;
-      final en =
-          w *
-          (0.24 + 0.76 * math.pow(1 - k, 1.5)) *
-          (1 + 0.05 * math.sin(k * 24));
-      sol.add(Offset(x - en + 2 * n(i * 0.9), dip - h * k));
-      sag.add(Offset(x + en + 2 * n(i * 0.9 + 40), dip - h * k));
+      p.lineTo(x - en(i / 16) + 2 * n(i * 0.9), dip - h * i / 16);
     }
-    final p = Path()..moveTo(sol.first.dx, dip + 40);
-    for (final o in sol) {
-      p.lineTo(o.dx, o.dy);
-    }
-    for (final o in sag.reversed) {
-      p.lineTo(o.dx, o.dy);
+    for (var i = 16; i >= 0; i--) {
+      p.lineTo(x + en(i / 16) + 2 * n(i * 0.9 + 40), dip - h * i / 16);
     }
     p
-      ..lineTo(sag.first.dx, dip + 40)
+      ..lineTo(x + w, dip + 40)
       ..close();
-    c.drawPath(
-      p,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(x - w, 0),
-          Offset(x + w, 0),
-          [r(0xFFF0CFA0), r(0xFFC08A5C), r(0xFF6E4630)],
-          const [0, 0.5, 1],
-        ),
-    );
-    c.save();
-    c.clipPath(p);
-    for (var i = 1; i < 15; i++) {
-      final y = dip - h * i / 15;
-      final q = Path()..moveTo(x - w * 1.1, y + 3 * n(i * 1.0));
-      for (var xx = x - w; xx <= x + w * 1.1; xx += 8) {
-        q.lineTo(xx, y + 3 * math.sin(xx / 13 + i) + 2 * n(xx * 0.05 + i));
-      }
-      c.drawPath(
-        q,
-        _stroke(
-          Paint()
-            ..color = r(
-              i % 4 == 0 ? 0xFFA85A3A : 0xFF7A5038,
-            ).withValues(alpha: (i % 4 == 0 ? 0.5 : 0.28) * (1 - uzak * 0.6)),
-          i % 4 == 0 ? h * 0.014 + 1 : 1,
-        ),
-      );
-    }
-    if (uzak < 0.35) {
-      // Güvercinlikler ve pencere.
-      for (var i = 0; i < 6; i++) {
-        _aPencere(
-          c,
-          x - w * 0.16 + (i % 3) * w * 0.17,
-          dip - h * (0.50 - (i ~/ 3) * 0.055),
-          w * 0.085,
-          h * 0.034,
-          Paint()..color = const Color(0xFF3A1E12),
-        );
-      }
-      final kap = Rect.fromLTWH(
-        x - w * 0.17,
-        dip - h * 0.20,
-        w * 0.34,
-        h * 0.20,
-      );
-      c.drawRRect(
-        RRect.fromRectAndCorners(
-          kap,
-          topLeft: Radius.circular(w * 0.17),
-          topRight: Radius.circular(w * 0.17),
-        ),
-        Paint()..color = const Color(0xFF2E170E),
-      );
-      c.drawRRect(
-        RRect.fromRectAndCorners(
-          kap.inflate(w * 0.05),
-          topLeft: Radius.circular(w * 0.2),
-          topRight: Radius.circular(w * 0.2),
-        ),
-        _tCizgi(1.4, 0.55),
-      );
-    }
-    c.restore();
-    c.drawPath(p, _tCizgi(uzak > 0.3 ? 0.9 : 1.6, 0.75 * (1 - uzak * 0.7)));
-    // Başlık.
     final bw = w * 0.50, by = dip - h;
     final bs = Path()
       ..moveTo(x - bw, by + bw * 0.16)
@@ -1359,25 +1516,67 @@ void _zBaca(
       )
       ..quadraticBezierTo(x, by + bw * 0.34, x - bw, by + bw * 0.16)
       ..close();
-    c.drawPath(
-      bs,
+    c.saveLayer(
+      Rect.fromLTRB(x - w * 1.3, by - bw * 1.2, x + w * 1.3, dip + 42),
       Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(x - bw, by - bw),
-          Offset(x + bw, by),
-          [r(0xFF8E6E60), r(0xFF3A2420)],
-        ),
+        ..color = Color.fromRGBO(0, 0, 0, math.pow(1 - uzak, 1.25).toDouble()),
     );
-    c.drawPath(bs, _tCizgi(uzak > 0.3 ? 0.9 : 1.6, 0.8 * (1 - uzak * 0.7)));
+    c.drawPath(p, _zTas(by, dip));
+    c.save();
+    c.clipPath(p);
+    for (var i = 1; i < 15; i++) {
+      final y = dip - h * i / 15;
+      final q = Path()..moveTo(x - w * 1.1, y);
+      for (var xx = x - w; xx <= x + w * 1.1; xx += 8) {
+        q.lineTo(xx, y + 3 * math.sin(xx / 13 + i) + 2 * n(xx * 0.05 + i));
+      }
+      c.drawPath(q, _aOyma(i % 4 == 0 ? 0.34 : 0.13, i % 4 == 0 ? 1.5 : 0.9));
+    }
+    if (uzak < 0.45) {
+      for (var i = 0; i < 6; i++) {
+        _aPencere(
+          c,
+          x - w * 0.16 + (i % 3) * w * 0.17,
+          dip - h * (0.50 - (i ~/ 3) * 0.055),
+          w * 0.085,
+          h * 0.034,
+          isik,
+        );
+      }
+      final kap = Rect.fromLTWH(
+        x - w * 0.15,
+        dip - h * 0.18,
+        w * 0.30,
+        h * 0.18,
+      );
+      final r = RRect.fromRectAndCorners(
+        kap,
+        topLeft: Radius.circular(w * 0.15),
+        topRight: Radius.circular(w * 0.15),
+      );
+      c.drawRRect(
+        r,
+        Paint()
+          ..shader = ui.Gradient.linear(kap.topCenter, kap.bottomCenter, const [
+            _zIsik,
+            Color(0xFFB8692F),
+          ]),
+      );
+      c.drawRRect(r.inflate(w * 0.045), _aOyma(0.4, 1));
+    }
+    c.restore();
+    c.drawPath(p, _aOyma(0.26, 1));
+    c.drawPath(bs, Paint()..color = const Color(0xFF180A05));
+    c.drawPath(bs, _aOyma(0.34, 1));
     c.drawPath(
       Path()
-        ..moveTo(x - bw * 0.6, by - bw * 0.4)
-        ..quadraticBezierTo(x, by - bw * 0.66, x + bw * 0.6, by - bw * 0.3),
-      _aOyma(0.4 * (1 - uzak * 0.6), 1),
+        ..moveTo(x - bw * 0.62, by - bw * 0.36)
+        ..quadraticBezierTo(x, by - bw * 0.66, x + bw * 0.6, by - bw * 0.28),
+      _aOyma(0.3, 0.9),
     );
     if (yuz) {
-      // Başlıklı dev: kapalı gözler, burun, sakin ağız.
       final f = by + h * 0.10;
+      final k = _stroke(Paint()..color = _zIsik.withValues(alpha: 0.9), 1.9);
       for (final y in const [-1.0, 1.0]) {
         c.drawPath(
           Path()
@@ -1388,64 +1587,43 @@ void _zBaca(
               x + y * w * 0.21,
               f - 1,
             ),
-          _tCizgi(2.2, 0.85),
-        );
-        c.drawPath(
-          Path()
-            ..moveTo(x + y * w * 0.04, f - 8)
-            ..quadraticBezierTo(
-              x + y * w * 0.13,
-              f - 13,
-              x + y * w * 0.23,
-              f - 7,
-            ),
-          _tCizgi(2, 0.6),
+          k,
         );
       }
       c.drawPath(
         Path()
           ..moveTo(x, f - 2)
-          ..lineTo(x - w * 0.045, f + h * 0.075)
-          ..lineTo(x + w * 0.05, f + h * 0.078),
-        _tCizgi(1.8, 0.65),
+          ..lineTo(x - w * 0.045, f + h * 0.07)
+          ..lineTo(x + w * 0.04, f + h * 0.074),
+        _aOyma(0.5, 1.3),
       );
       c.drawPath(
         Path()
-          ..moveTo(x - w * 0.09, f + h * 0.115)
-          ..quadraticBezierTo(x, f + h * 0.13, x + w * 0.10, f + h * 0.11),
-        _tCizgi(2, 0.7),
+          ..moveTo(x - w * 0.09, f + h * 0.112)
+          ..quadraticBezierTo(x, f + h * 0.13, x + w * 0.10, f + h * 0.108),
+        k,
       );
     }
+    c.restore();
   }),
 );
 
-/// Ay.
+/// Ay: beze açılmış yuvarlak delik.
 void _zAy(Canvas c, Offset o, double r) {
   c.drawCircle(
     o,
-    r * 4.4,
+    r * 3.2,
     Paint()
-      ..shader = ui.Gradient.radial(o, r * 4.4, [
-        const Color(0x99FFF0CC),
-        const Color(0x00FFF0CC),
+      ..shader = ui.Gradient.radial(o, r * 3.2, const [
+        Color(0x66FFD9A0),
+        Color(0x00FFD9A0),
       ]),
   );
-  c.drawCircle(o, r, Paint()..color = const Color(0xFFFFF0CC));
-  for (final (x, y, k) in const [
-    (-0.34, -0.2, 0.24),
-    (0.28, 0.1, 0.18),
-    (-0.08, 0.42, 0.14),
-    (0.3, -0.42, 0.11),
-  ]) {
-    c.drawCircle(
-      o.translate(x * r, y * r),
-      k * r,
-      Paint()..color = const Color(0x66D8A868),
-    );
-  }
+  c.drawCircle(o, r * 1.09, Paint()..color = const Color(0xFF4A2210));
+  c.drawCircle(o, r, Paint()..color = const Color(0xFFFFE2B0));
 }
 
-/// Tüf ova: ılık, dalgalı toprak.
+/// Ova: kara deri; sırtı ince ışıklı, otları kesik.
 void _zOva(Canvas c, double Function(double) y, {double koyu = 0}) {
   final p = Path()..moveTo(-60, 460);
   for (var x = -60.0; x <= 840; x += 10) {
@@ -1454,44 +1632,33 @@ void _zOva(Canvas c, double Function(double) y, {double koyu = 0}) {
   p
     ..lineTo(840, 460)
     ..close();
-  c.drawPath(
-    p,
-    Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(0, y(390) - 14),
-        const Offset(0, 412),
-        [
-          Color.lerp(const Color(0xFFC08A58), const Color(0xFF4A2E22), koyu)!,
-          Color.lerp(const Color(0xFF5A3420), const Color(0xFF1C0E0A), koyu)!,
-        ],
-      ),
-  );
+  c.drawPath(p, _zTas(y(390) - 10, 400, koyu: 0.3 + 0.7 * koyu));
   c.save();
   c.clipPath(p);
-  for (var j = 1; j < 5; j++) {
-    final q = Path()..moveTo(-60, y(-60) + j * 13);
+  for (var j = 1; j < 4; j++) {
+    final q = Path()..moveTo(-60, y(-60) + j * 14);
     for (var x = -50.0; x <= 840; x += 14) {
-      q.lineTo(x, y(x) + j * 13 + 3 * math.sin(x / 37 + j * 2));
+      q.lineTo(x, y(x) + j * 14 + 3 * math.sin(x / 37 + j * 2));
     }
-    c.drawPath(q, _aOyma(0.22 - 0.03 * j, 1.1));
+    c.drawPath(q, _aOyma(0.12 - 0.02 * j, 1));
   }
   c.restore();
-  // Otlar.
-  for (var i = 0; i < 30; i++) {
-    final x = (i * 151 % 820) - 20.0;
+  final ot = _stroke(
+    Paint()
+      ..color = Color.lerp(
+        const Color(0xFF3E2011),
+        const Color(0xFF1C0C06),
+        koyu,
+      )!,
+    1.3,
+  );
+  for (var i = 0; i < 38; i++) {
+    final x = (i * 151 % 840) - 30.0;
     for (final d in const [-0.4, 0.0, 0.45]) {
       c.drawLine(
         Offset(x, y(x) + 1),
-        Offset(x + d * 9, y(x) - 8 - (i % 4)),
-        _stroke(
-          Paint()
-            ..color = Color.lerp(
-              const Color(0xFF6A5A30),
-              const Color(0xFF2A1C14),
-              koyu,
-            )!,
-          1.2,
-        ),
+        Offset(x + d * 9, y(x) - 7 - (i % 4)),
+        ot,
       );
     }
   }
@@ -1506,13 +1673,9 @@ void _zVadi(
   double gece = 0.75,
   Offset ay = const Offset(640, 78),
 }) {
-  _dGece(c, gece, time, yildiz: 26);
+  _zHava(c, gece, time, yildiz: 26);
   _zAy(c, ay, 23);
-  c.drawPicture(
-    _sakli('erciyes', (c) {
-      _dDagCiz(c, const Offset(150, 150), 420, 340, 0.45, 24, 0.5, 0.5);
-    }),
-  );
+  _zDag(c, const Offset(150, 150), 420, 340, 0.45, tohum: 24);
   for (var i = 0; i < 13; i++) {
     _zBaca(
       c,
@@ -1542,31 +1705,31 @@ void _zVadi(
 void _zMuskara(Canvas c, double time, double u) {
   final k = _gEase(_span(u, 0.0, 0.95));
   final ay = Offset(560 + 20 * k, 300 - 206 * _gEase(_span(u, 0.10, 0.85)));
-  _dGece(c, 0.72, time, yildiz: 24);
+  _zHava(c, 0.72, time, yildiz: 24);
   _zAy(c, ay, 30);
-  _dDag(c, const Offset(96, 92), 480, 352, 0.28, tohum: 25);
+  _zDag(c, const Offset(96, 92), 480, 352, 0.28, tohum: 25);
   _gSis(c, 230, 350, 0.55);
   // Köy: düz damlı taş evler, küçük bir mescit, yanan pencereler.
   c.drawPicture(
     _sakli('muskara', (c) {
       void ev(double x, double y, double w, double h, int t) {
         final r = Rect.fromLTRB(x, y - h, x + w, 372);
-        c.drawRect(r, _tTas(y - h, y + 10, koyu: 0.12 + (t % 3) * 0.08));
-        c.drawRect(r, _tCizgi(1.4));
+        c.drawRect(r, _zTas(y - h, y + 10, koyu: 0.12 + (t % 3) * 0.08));
+        c.drawRect(r, _zCizgi(1.4));
         for (var j = 0; j < h ~/ 11; j++) {
           c.drawLine(
             Offset(x, y - h + 11 + j * 11.0),
             Offset(x + w, y - h + 11 + j * 11.0),
-            _tCizgi(0.8, 0.35),
+            _zCizgi(0.8, 0.35),
           );
         }
         c.drawRect(
           Rect.fromLTRB(x - 3, y - h - 5, x + w + 3, y - h + 1),
-          _tTas(y - h - 5, y - h),
+          _zTas(y - h - 5, y - h),
         );
         c.drawRect(
           Rect.fromLTRB(x - 3, y - h - 5, x + w + 3, y - h + 1),
-          _tCizgi(1.2),
+          _zCizgi(1.2),
         );
         for (var i = 0; i < (w / 27).floor(); i++) {
           _aPencere(
@@ -1576,15 +1739,13 @@ void _zMuskara(Canvas c, double time, double u) {
             9,
             15,
             Paint()
-              ..color = (i + t) % 3 == 0
-                  ? const Color(0xFF3A1E12)
-                  : const Color(0xFFFFD080),
+              ..color = (i + t) % 3 == 0 ? const Color(0xFF3A1E12) : _zIsik,
           );
         }
         if (t.isEven) {
           c.drawRect(
             Rect.fromLTWH(x + w - 14, y - h - 18, 8, 14),
-            _tTas(0, 1, koyu: 0.5),
+            _zTas(0, 1, koyu: 0.5),
           );
         }
       }
@@ -1596,14 +1757,14 @@ void _zMuskara(Canvas c, double time, double u) {
       // Mescit.
       c.drawRect(
         const Rect.fromLTRB(500, 262, 584, 372),
-        _tTas(262, 350, koyu: 0.1),
+        _zTas(262, 350, koyu: 0.1),
       );
-      c.drawRect(const Rect.fromLTRB(500, 262, 584, 372), _tCizgi(1.5));
+      c.drawRect(const Rect.fromLTRB(500, 262, 584, 372), _zCizgi(1.5));
       _aKubbeCiz(c, 542, 263, 38, 1);
       _aAlem(c, const Offset(542, 224), 0.8, 1);
       _aMinare(c, 596, 176, 4.6, 1, serefe: const [214], dip: 372);
       for (final x in const [518.0, 542.0, 566.0]) {
-        _aPencere(c, x, 282, 11, 22, Paint()..color = const Color(0xFFFFD080));
+        _aPencere(c, x, 282, 11, 22, Paint()..color = _zIsik);
       }
       ev(450, 356, 78, 56, 5);
       ev(560, 360, 86, 50, 6);
@@ -1626,7 +1787,7 @@ void _zMuskara(Canvas c, double time, double u) {
           7 * math.sin(x * 0.21) * math.min(1, (230 - x) / 60),
     );
   }
-  c.drawPath(kar..close(), Paint()..color = const Color(0xFFF4E0C2));
+  c.drawPath(kar..close(), Paint()..color = const Color(0xFFE8B070));
   final sx = _agLerp(-10, 318, _span(u, 0.0, 0.92));
   _agSaye(c, Offset(sx, yer(sx) + 4), 1.6, time, 1);
   _dKar(c, time, 0, 0.7 * (1 - _span(u, 0.25, 0.7)), n: 30);
@@ -1662,9 +1823,9 @@ void _zKelebekler(Canvas c, double time, double a) {
 void _zKapadokya(Canvas c, double time, double u) {
   final oy = _gEase(_span(u, 1.06, 1.52));
   final gun = _gEase(_span(u, 1.50, 1.66));
-  _dGece(c, 0.35 + 0.3 * (1 - gun), time, yildiz: 10);
+  _zHava(c, 0.35 + 0.3 * (1 - gun), time, yildiz: 10);
   // Uzakta sönmüş yanardağ: başta tüter.
-  _dDag(c, const Offset(600, 88), 520, 344, 0.38, tohum: 26);
+  _zDag(c, const Offset(600, 88), 520, 344, 0.38, tohum: 26);
   if (oy < 1) {
     _katman2(
       c,
@@ -1733,13 +1894,13 @@ void _zKapadokya(Canvas c, double time, double u) {
       Paint()
         ..shader = ui.Gradient.linear(Offset(0, ust), const Offset(0, 360), [
           Color.lerp(
-            const Color(0xFFE8C498),
-            const Color(0xFFCB8E58),
+            const Color(0xFF4E2A16),
+            const Color(0xFF9A5E30),
             arka ? 0.4 : 0,
           )!,
           Color.lerp(
-            const Color(0xFF9A6644),
-            const Color(0xFFCB8E58),
+            const Color(0xFF241109),
+            const Color(0xFF7A4620),
             arka ? 0.4 : 0,
           )!,
         ]),
@@ -1751,7 +1912,7 @@ void _zKapadokya(Canvas c, double time, double u) {
       for (var x = -50.0; x <= 840; x += 12) {
         q.lineTo(x, y + 4 * math.sin(x / 60 + j));
       }
-      c.drawPath(q, _tCizgi(j % 3 == 0 ? 3 : 1.1, 0.3));
+      c.drawPath(q, _zCizgi(j % 3 == 0 ? 3 : 1.1, 0.3));
     }
     c.restore();
   }
@@ -1770,11 +1931,11 @@ void _zKapadokya(Canvas c, double time, double u) {
   final kos = _span(u, 1.56, 1.98);
   if (kos > 0) {
     for (final (i, (d, h, don)) in const [
-      (0.0, 92.0, (Color(0xFF9A5A2C), Color(0xFF6A3A1C))),
-      (-104.0, 84.0, (Color(0xFFD8C0A0), Color(0xFFA8845C))),
+      (0.0, 92.0, (Color(0xFF5E3218), Color(0xFF381A0C))),
+      (-104.0, 84.0, (Color(0xFF8A6440), Color(0xFF5A3A20))),
       (-186.0, 96.0, (Color(0xFF4A2C20), Color(0xFF2E1810))),
-      (-300.0, 86.0, (Color(0xFFB8723A), Color(0xFF7A4424))),
-      (-392.0, 80.0, (Color(0xFF7A4628), Color(0xFF4A2816))),
+      (-300.0, 86.0, (Color(0xFF6E3E1E), Color(0xFF42200F))),
+      (-392.0, 80.0, (Color(0xFF4E2A15), Color(0xFF2A130A))),
     ].indexed) {
       final x = -70 + d + 1290 * kos;
       if (x < -90 || x > 870) continue;
@@ -1865,99 +2026,124 @@ void _zPeriGelir(Canvas c, double time, double u) {
 
 // ------------------------------------------------------------------ p3
 
-/// "Bir zamanlar devlerle savaştık, onları yerin altına sürdük."
+/// "Bir zamanlar devlerle savaştık, onları yerin altına sürdük." Peri
+/// ışığını kısıp elini kaldırır: masal, beze düşen gölgelerle oynar.
 void _zSavas(Canvas c, double time, double u) {
   final masal =
-      _gEase(_span(u, 3.08, 3.18)) * (1 - _gEase(_span(u, 3.60, 3.72)));
-  _zVadi(c, time, ay: const Offset(700, 70));
+      _gEase(_span(u, 3.06, 3.16)) * (1 - _gEase(_span(u, 3.62, 3.74)));
+  if (masal < 1)
+    _katman2(c, 1 - masal, () => _zVadi(c, time, ay: const Offset(700, 70)));
   if (masal > 0) {
-    _katman2(c, masal, () {
-      c.drawRect(
-        const Rect.fromLTRB(-60, -60, 840, 460),
-        Paint()
-          ..shader = ui.Gradient.radial(
-            const Offset(520, 220),
-            520,
-            const [Color(0xFFE88A40), Color(0xFF8A3418), Color(0xFF2E100A)],
-            const [0, 0.5, 1],
-          ),
-      );
-      _zOva(c, (x) => _zYer(x) - 8, koyu: 0.45);
-      final vur = math.sin(time * 3.1);
-      // Yarık açılır, devler içine çekilir.
-      final yar = _gEase(_span(u, 3.38, 3.46));
-      final bat = _gEase(_span(u, 3.42, 3.58));
+    // Bezin ortası ağarır: gölge oyunu başlar.
+    const m = Offset(530, 210);
+    c.drawCircle(
+      m,
+      360,
+      Paint()
+        ..shader = ui.Gradient.radial(m, 360, [
+          const Color(0xFFFFE0A4).withValues(alpha: 0.42 * masal),
+          const Color(0x00FFE0A4),
+        ]),
+    );
+    final yar = _gEase(_span(u, 3.38, 3.46));
+    final bat = _gEase(_span(u, 3.42, 3.60));
+    final tit = 1.6 * math.sin(time * 2.3) + 0.8 * math.sin(time * 5.1);
+    _zGolge(c, 0.86 * masal, () {
+      c.translate(tit, 0);
+      c.save();
+      c.clipRect(const Rect.fromLTRB(-60, -60, 840, 352));
       for (final (i, (x, h, sol)) in const [
-        (430.0, 196.0, false),
-        (590.0, 226.0, true),
-        (716.0, 178.0, true),
+        (452.0, 178.0, false),
+        (612.0, 222.0, true),
+        (728.0, 158.0, true),
       ].indexed) {
-        c.save();
-        c.clipRect(const Rect.fromLTRB(-60, -60, 840, 352));
+        final q = math.sin(time * 2.6 + i * 2);
         _zDev(
           c,
-          Offset(x + (560 - x) * 0.4 * bat, 350 + 250 * bat),
+          Offset(x + (570 - x) * 0.5 * bat, 352 + 250 * bat),
           h,
           time + i,
-          egim: 0.10 + 0.05 * vur * (1 - bat),
-          on: (1.9 + 0.7 * math.sin(time * 3.1 + i * 2) + 0.6 * bat, 0.5),
-          arka: (1.0 - 0.6 * math.sin(time * 3.1 + i * 2) + 1.4 * bat, 0.6),
-          adim: 5,
+          egim: 0.08 + 0.05 * q * (1 - bat),
+          on: (2.0 + 0.6 * q + 0.6 * bat, 0.4),
+          arka: (0.9 - 0.5 * q + 1.4 * bat, 0.6),
+          adim: 6,
           flip: sol,
+          golge: true,
         );
-        c.restore();
       }
+      c.restore();
+      for (var i = 0; i < 5; i++) {
+        final q = time * 0.8 + i * 1.3;
+        _zPeri(
+          c,
+          Offset(
+            372 + i * 84 + 20 * math.sin(q),
+            70 + 30 * (i % 2) + 12 * math.cos(q * 1.4),
+          ),
+          0.50,
+          time + i,
+          sol: i > 2,
+          uzat: 1,
+          golge: true,
+        );
+      }
+    });
+    // Oklar: bezdeki ince kesikler.
+    for (var i = 0; i < 10; i++) {
+      final k = (time * 0.9 + i * 0.37) % 1;
+      final a = Offset(390 + (i % 5) * 84, 104);
+      final b = Offset(470 + (i % 5) * 58, 280);
+      final p = Offset.lerp(a, b, k)!,
+          q = Offset.lerp(a, b, math.min(1, k + 0.10))!;
+      c.drawLine(
+        p,
+        q,
+        _stroke(
+          Paint()
+            ..color = const Color(0xFFFFF0C8)
+                .withValues(alpha: masal * math.sin(math.pi * k) * (1 - bat)),
+          2,
+        ),
+      );
+    }
+    _katman2(c, masal, () {
+      _zOva(c, (x) => _zYer(x) + 2, koyu: 0.5);
       if (yar > 0) {
         final p = Path()
-          ..moveTo(560 - 190 * yar, 350)
-          ..lineTo(500, 344)
-          ..lineTo(548, 352)
-          ..lineTo(604, 343)
-          ..lineTo(560 + 200 * yar, 351)
-          ..lineTo(612, 372 + 20 * yar)
-          ..lineTo(556, 362 + 30 * yar)
-          ..lineTo(494, 378)
+          ..moveTo(570 - 180 * yar, 352)
+          ..lineTo(510, 347)
+          ..lineTo(558, 354)
+          ..lineTo(614, 346)
+          ..lineTo(570 + 180 * yar, 352)
+          ..lineTo(612, 366 + 10 * yar)
+          ..lineTo(560, 360 + 22 * yar)
+          ..lineTo(504, 370)
           ..close();
         c.drawPath(
           p,
           Paint()
             ..shader = ui.Gradient.linear(
-              const Offset(0, 342),
-              const Offset(0, 396),
-              const [Color(0xFF1A0806), Color(0xFFE0702C)],
+              const Offset(0, 346),
+              const Offset(0, 384),
+              const [_zIsik, Color(0xFF9A3A18)],
             ),
         );
-        c.drawPath(p, _tCizgi(2.4));
-      }
-      // Periler ışıktan oklar yağdırır.
-      for (var i = 0; i < 5; i++) {
-        final q = time * 0.8 + i * 1.3;
-        final o = Offset(
-          270 + i * 96 + 26 * math.sin(q),
-          76 + 26 * (i % 2) + 14 * math.cos(q * 1.4),
-        );
-        for (var j = 0; j < 3; j++) {
-          final k = (time * 1.2 + j / 3 + i * 0.21) % 1;
-          final t = Offset(480 + i * 52, 250);
-          final a = Offset.lerp(o, t, k)!, b = Offset.lerp(o, t, k + 0.12)!;
-          c.drawLine(a, b, _stroke(_hole(0.95 * (1 - k)), 2.6));
-        }
-        _zPeri(c, o, 0.46, time + i, sol: false, uzat: 1);
       }
     });
   }
   if (masal < 1) _katman2(c, 1 - masal, () => _zOva(c, _zYer, koyu: 0.3));
   _zOvaOn(c);
   // Anlatan peri ve Sâye önde; sonunda ona uzun uzun bakar.
-  final yak = _gEase(_span(u, 3.66, 3.80));
+  final yak = _gEase(_span(u, 3.70, 3.84));
   _zPeri(
     c,
-    Offset(322 - 56 * yak, 262 - 10 * yak),
-    1.05 + 0.16 * yak,
+    Offset(300 - 44 * yak, 236),
+    1.12 + 0.12 * yak,
     time,
-    uzat: 0.7 * yak,
+    sol: masal < 0.5,
+    uzat: math.max(masal, 0.6 * yak),
   );
-  _agSaye(c, const Offset(158, 372), 1.85, time, 1);
+  _agSaye(c, const Offset(140, 372), 1.85, time, 1);
 }
 
 /// Öndeki toprak set: masalın önünde kalır.
@@ -1974,8 +2160,8 @@ void _zOvaOn(Canvas c) {
       356,
       410,
       1,
-      ust: const Color(0xFF7A4E30),
-      alt: const Color(0xFF1C0E08),
+      ust: const Color(0xFF2A130A),
+      alt: const Color(0xFF100604),
     ),
   );
   c.drawPath(
@@ -1995,12 +2181,12 @@ void _zDemir(Canvas c, double x, double y, double s) {
   c.translate(x, y);
   c.scale(s);
   void cubuk(Offset a, Offset b, double w) {
-    c.drawLine(a, b, _stroke(Paint()..color = const Color(0xFF14100E), w + 2));
-    c.drawLine(a, b, _stroke(Paint()..color = const Color(0xFF6E6A66), w));
+    c.drawLine(a, b, _stroke(Paint()..color = const Color(0xFF100604), w + 2));
+    c.drawLine(a, b, _stroke(Paint()..color = const Color(0xFF2E1A10), w));
     c.drawLine(
       a.translate(-w * 0.2, 0),
       b.translate(-w * 0.2, 0),
-      _stroke(Paint()..color = const Color(0xFFB8B0A4), w * 0.22),
+      _stroke(Paint()..color = const Color(0xFFC48A4C), w * 0.22),
     );
   }
 
@@ -2012,8 +2198,8 @@ void _zDemir(Canvas c, double x, double y, double s) {
       ..quadraticBezierTo(xx - 7, -128, xx, -142)
       ..quadraticBezierTo(xx + 7, -128, xx + 6, -120)
       ..close();
-    c.drawPath(u, Paint()..color = const Color(0xFF6E6A66));
-    c.drawPath(u, _stroke(Paint()..color = const Color(0xFF14100E), 1.4));
+    c.drawPath(u, Paint()..color = const Color(0xFF2E1A10));
+    c.drawPath(u, _stroke(Paint()..color = const Color(0xFF100604), 1.4));
   }
   cubuk(const Offset(-56, -24), const Offset(56, -24), 5.4);
   cubuk(const Offset(-56, -100), const Offset(56, -100), 5.4);
@@ -2022,14 +2208,14 @@ void _zDemir(Canvas c, double x, double y, double s) {
     math.pi * 0.82,
     math.pi * 1.36,
     false,
-    _stroke(Paint()..color = const Color(0xFF14100E), 8.4),
+    _stroke(Paint()..color = const Color(0xFF100604), 8.4),
   );
   c.drawArc(
     const Rect.fromLTRB(-15, -80, 15, -46),
     math.pi * 0.82,
     math.pi * 1.36,
     false,
-    _stroke(Paint()..color = const Color(0xFF9A948A), 5.8),
+    _stroke(Paint()..color = const Color(0xFF5A3418), 5.8),
   );
   c.restore();
 }
@@ -2148,7 +2334,7 @@ void _zKaya(Canvas c, double ust, Path odalar) {
       ..shader = ui.Gradient.linear(
         Offset(0, ust),
         const Offset(0, 400),
-        const [Color(0xFFE8B070), Color(0xFFB07038), Color(0xFF7A4424)],
+        const [Color(0xFFE8B070), Color(0xFFB07038), Color(0xFF42200F)],
         const [0, 0.5, 1],
       ),
   );
@@ -2158,7 +2344,7 @@ void _zKaya(Canvas c, double ust, Path odalar) {
       ..shader = ui.Gradient.linear(
         Offset(0, ust),
         const Offset(0, 410),
-        const [Color(0xFF9A6A48), Color(0xFF5A3624), Color(0xFF241210)],
+        const [Color(0xFF3E2113), Color(0xFF241109), Color(0xFF100704)],
         const [0, 0.35, 1],
       ),
   );
@@ -2176,11 +2362,11 @@ void _zKaya(Canvas c, double ust, Path odalar) {
     c.drawCircle(
       Offset((i * 157 % 860) - 30.0, ust + 12 + (i * 71 % 300)),
       1 + (i % 4) * 0.7,
-      _tCizgi(1, 0.35)..style = PaintingStyle.fill,
+      _zCizgi(1, 0.35)..style = PaintingStyle.fill,
     );
   }
   c.restore();
-  c.drawPath(k, _tCizgi(2.2, 0.85));
+  c.drawPath(k, _zCizgi(2.2, 0.85));
   c.drawPath(odalar, _aOyma(0.45, 1.1));
 }
 
@@ -2208,9 +2394,9 @@ Path _zBirlesik(List<Path> l) {
 /// "Kandilcilerin fenerleri birer birer bir kuyunun ağzında
 /// kayboluyordu."
 void _zUchisar(Canvas c, double time, double u) {
-  _dGece(c, 0.95, time, yildiz: 30);
+  _zHava(c, 0.95, time, yildiz: 30);
   _zAy(c, const Offset(590, 74), 25);
-  _dDag(c, const Offset(700, 150), 420, 330, 0.45, tohum: 27);
+  _zDag(c, const Offset(700, 150), 420, 330, 0.45, tohum: 27);
   for (var i = 0; i < 9; i++) {
     _zBaca(
       c,
@@ -2258,11 +2444,11 @@ void _zUchisar(Canvas c, double time, double u) {
     _sakli('kuyu bilezigi', (c) {
       for (var i = 0; i < 6; i++) {
         final r = Rect.fromLTWH(kx - 45 + i * 15, 314, 15, 13);
-        c.drawRect(r, _tTas(314, 340));
-        c.drawRect(r, _tCizgi(1.2));
+        c.drawRect(r, _zTas(314, 340));
+        c.drawRect(r, _zCizgi(1.2));
         final r2 = Rect.fromLTWH(kx - 48 + i * 16, 327, 16, 14);
-        c.drawRect(r2, _tTas(314, 346, koyu: 0.12));
-        c.drawRect(r2, _tCizgi(1.2));
+        c.drawRect(r2, _zTas(314, 346, koyu: 0.12));
+        c.drawRect(r2, _zCizgi(1.2));
       }
     }),
   );
@@ -2299,7 +2485,7 @@ void _zUchisar(Canvas c, double time, double u) {
           ..shader = ui.Gradient.linear(
             const Offset(-20, 170),
             const Offset(300, 420),
-            const [Color(0xFFE0B484), Color(0xFF9A6646), Color(0xFF3A2018)],
+            const [Color(0xFF4A2815), Color(0xFF2C150B), Color(0xFF140804)],
             const [0, 0.45, 1],
           ),
       );
@@ -2311,7 +2497,7 @@ void _zUchisar(Canvas c, double time, double u) {
         for (var x = -50.0; x <= 340; x += 12) {
           q.lineTo(x, y + 4 * math.sin(x / 31 + j));
         }
-        c.drawPath(q, _tCizgi(j % 4 == 0 ? 2.6 : 1, 0.3));
+        c.drawPath(q, _zCizgi(j % 4 == 0 ? 2.6 : 1, 0.3));
       }
       for (var j = 0; j < 5; j++) {
         for (var i = 0; i < 7; i++) {
@@ -2325,14 +2511,12 @@ void _zUchisar(Canvas c, double time, double u) {
             13 + (i % 3) * 3,
             19,
             Paint()
-              ..color = (i * 3 + j) % 7 == 0
-                  ? const Color(0xFFFFD080)
-                  : const Color(0xFF2E170E),
+              ..color = (i * 3 + j) % 7 == 0 ? _zIsik : const Color(0xFF6E3E20),
           );
         }
       }
       c.restore();
-      c.drawPath(p, _tCizgi(2));
+      c.drawPath(p, _zCizgi(2));
     }),
   );
   final sx = _agLerp(40, 158, _span(u, 0.02, 0.26));
@@ -2373,7 +2557,7 @@ Path _zSehirYolu() => _zBirlesik([
 /// "Yerin altında koca bir şehir var. Ahırları, mutfakları, nefes alan
 /// bacaları…"
 void _zSehir(Canvas c, double time, double u) {
-  _dGece(c, 0.8, time, yildiz: 16);
+  _zHava(c, 0.8, time, yildiz: 16);
   _zAy(c, const Offset(420, 44), 16);
   for (var i = 0; i < 7; i++) {
     _zBaca(
@@ -2428,7 +2612,7 @@ void _zSehir(Canvas c, double time, double u) {
         c.drawLine(
           Offset(677, 112.0 + i * 15),
           Offset(703, 112.0 + i * 15),
-          _tCizgi(2.4, 0.7),
+          _zCizgi(2.4, 0.7),
         );
       }
       final el = _Deri(c, 1);
@@ -2461,9 +2645,9 @@ void _zSehir(Canvas c, double time, double u) {
       }
       c.drawRect(
         const Rect.fromLTRB(268, 176, 318, 194),
-        _tTas(176, 194, koyu: 0.4),
+        _zTas(176, 194, koyu: 0.4),
       );
-      c.drawRect(const Rect.fromLTRB(268, 176, 318, 194), _tCizgi(1.4));
+      c.drawRect(const Rect.fromLTRB(268, 176, 318, 194), _zCizgi(1.4));
       for (var i = 0; i < 5; i++) {
         c.drawOval(
           Rect.fromLTWH(76.0 + i * 14, 150, 10, 5),
@@ -2473,7 +2657,7 @@ void _zSehir(Canvas c, double time, double u) {
       c.drawLine(
         const Offset(72, 156),
         const Offset(146, 156),
-        _tCizgi(2, 0.8),
+        _zCizgi(2, 0.8),
       );
     }),
   );
@@ -2505,7 +2689,7 @@ void _zSehir(Canvas c, double time, double u) {
     flip: true,
     kos: 0,
     kanatli: false,
-    don: const (Color(0xFF9A5A2C), Color(0xFF6A3A1C)),
+    don: const (Color(0xFF5E3218), Color(0xFF381A0C)),
   );
   _dKoyun(c, const Offset(404, 194), 0.62, time);
   // Bacadan süzülen hava.
@@ -2567,7 +2751,7 @@ void _zSehir(Canvas c, double time, double u) {
   }
   // Yukarıda, kayanın ucunda peri ile Sâye.
   _agSaye(c, const Offset(44, _zUst + 3), 0.92, time, 1);
-  _zPeri(c, const Offset(104, _zUst - 42), 0.52, time, sol: false, uzat: 0.8);
+  _zPeri(c, const Offset(104, _zUst - 36), 0.46, time, sol: false, uzat: 0.8);
 }
 
 /// Değirmen taşı kapı.
@@ -2585,7 +2769,7 @@ void _zDegirmen(Canvas c, Offset m, double r, double q) {
           ..shader = ui.Gradient.radial(
             const Offset(-30, -36),
             170,
-            const [Color(0xFFD8B48C), Color(0xFF8A6448), Color(0xFF4A3024)],
+            const [Color(0xFF6A3E22), Color(0xFF3E2011), Color(0xFF1C0C06)],
             const [0, 0.55, 1],
           ),
       );
@@ -2594,7 +2778,7 @@ void _zDegirmen(Canvas c, Offset m, double r, double q) {
         c.drawLine(
           Offset(math.cos(a), math.sin(a)) * 30,
           Offset(math.cos(a + 0.24), math.sin(a + 0.24)) * 88,
-          _tCizgi(3, 0.45),
+          _zCizgi(3, 0.45),
         );
       }
       for (var i = 0; i < 46; i++) {
@@ -2602,13 +2786,13 @@ void _zDegirmen(Canvas c, Offset m, double r, double q) {
         c.drawCircle(
           Offset(math.cos(a), math.sin(a)) * k,
           1.6 + (i % 3),
-          _tCizgi(1, 0.32)..style = PaintingStyle.fill,
+          _zCizgi(1, 0.32)..style = PaintingStyle.fill,
         );
       }
-      c.drawCircle(Offset.zero, 88, _tCizgi(2.4, 0.5));
-      c.drawCircle(Offset.zero, 99, _tCizgi(5));
-      c.drawCircle(Offset.zero, 17, Paint()..color = const Color(0xFF1A0C08));
-      c.drawCircle(Offset.zero, 17, _tCizgi(4));
+      c.drawCircle(Offset.zero, 88, _zCizgi(2.4, 0.5));
+      c.drawCircle(Offset.zero, 99, _zCizgi(5));
+      c.drawCircle(Offset.zero, 17, Paint()..color = _zIsik);
+      c.drawCircle(Offset.zero, 17, _zCizgi(4));
     }),
   );
   c.restore();
@@ -2622,7 +2806,7 @@ void _zUyuyanDevler(Canvas c, double time, double u) {
   final kapan = _gEase(_span(u, 2.38, 2.46));
   final sars = _span(u, 2.06, 2.09) * (1 - _span(u, 2.32, 2.42));
   const ust = 134.0;
-  _dGece(c, 0.85, time, yildiz: 18);
+  _zHava(c, 0.85, time, yildiz: 18);
   _zAy(c, const Offset(640, 44), 16);
   c.save();
   c.translate(3 * sars * math.sin(time * 41), 2 * sars * math.cos(time * 37));
@@ -2734,9 +2918,9 @@ void _zUyuyanDevler(Canvas c, double time, double u) {
           c,
           Offset(
             const [106.0, 214.0, 610.0][i] + 8 * math.sin(time + i),
-            66 - (i == 1 ? 2 : 0),
+            84 - (i == 1 ? 2 : 0),
           ),
-          i == 1 ? 0.66 : 0.44,
+          i == 1 ? 0.62 : 0.42,
           time + i,
           sol: i == 2,
           uzat: 1,
@@ -2748,7 +2932,7 @@ void _zUyuyanDevler(Canvas c, double time, double u) {
         final k = (time * 1.3 + i / 18) % 1;
         _fPirilti(
           c,
-          Offset(236 + 164 * k, 58 + 74 * k * k + 9 * math.sin(k * 9 + i)),
+          Offset(236 + 164 * k, 76 + 56 * k * k + 9 * math.sin(k * 9 + i)),
           4.4 * (1 - k) + 1,
           0.95 * yar * (1 - k),
         );
@@ -2778,7 +2962,7 @@ void _zUyuyanDevler(Canvas c, double time, double u) {
             Color(0xFFA0622F),
           ]),
       );
-      c.drawPath(o, _tCizgi(2.2));
+      c.drawPath(o, _zCizgi(2.2));
       final kx = math.max(l + 14, sag - 20);
       final vur = math.sin(time * 6 + i * 1.7);
       final p = _DeriPose(
@@ -2844,7 +3028,7 @@ void _zTasKapi(Canvas c, double time, double u) {
       for (var i = 0; i < 70; i++) {
         final x = -40 + (i * 83 % 450).toDouble(),
             y = 108 + (i * 47 % 230).toDouble();
-        c.drawLine(Offset(x, y), Offset(x + 13, y + 9), _tCizgi(1.2, 0.28));
+        c.drawLine(Offset(x, y), Offset(x + 13, y + 9), _zCizgi(1.2, 0.28));
       }
       c.restore();
       // Kandil oyukları.
@@ -2857,8 +3041,8 @@ void _zTasKapi(Canvas c, double time, double u) {
           350,
           412,
           1,
-          ust: const Color(0xFF7A4E30),
-          alt: const Color(0xFF1A0C08),
+          ust: const Color(0xFF3A1C0E),
+          alt: const Color(0xFF120704),
         ),
       );
       for (var i = 0; i < 14; i++) {
@@ -2905,9 +3089,9 @@ void _zTasKapi(Canvas c, double time, double u) {
         590 + i * 34.0,
         470,
       );
-      c.drawRect(r, _tTas(340, 440, koyu: 0.3 + i * 0.07));
+      c.drawRect(r, _zTas(340, 440, koyu: 0.3 + i * 0.07));
       c.drawLine(r.topLeft, r.topRight, _aOyma(0.55, 1.4));
-      c.drawLine(r.topRight, r.topRight.translate(0, 9), _tCizgi(1.6, 0.8));
+      c.drawLine(r.topRight, r.topRight.translate(0, 9), _zCizgi(1.6, 0.8));
     }
   });
   // Taş yuvarlanıp duvardaki yuvasına girer.
@@ -2995,7 +3179,7 @@ void _zKuyu(Canvas c, double time, double u) {
           ..shader = ui.Gradient.linear(
             const Offset(0, -40),
             const Offset(0, 700),
-            const [Color(0xFFB87840), Color(0xFF5A3428), Color(0xFF2A1A30)],
+            const [Color(0xFFD08C48), Color(0xFF9A4E24), Color(0xFF4A160C)],
             const [0, 0.5, 1],
           ),
       );
@@ -3005,7 +3189,7 @@ void _zKuyu(Canvas c, double time, double u) {
           ..shader = ui.Gradient.linear(
             const Offset(0, -40),
             const Offset(0, 720),
-            const [Color(0xFF6A4430), Color(0xFF34201C), Color(0xFF120A12)],
+            const [Color(0xFF3E2113), Color(0xFF200E08), Color(0xFF0E0503)],
             const [0, 0.5, 1],
           ),
       );
@@ -3020,7 +3204,7 @@ void _zKuyu(Canvas c, double time, double u) {
         c.drawPath(q, _aOyma(0.12, j % 3 == 0 ? 2 : 1));
       }
       c.restore();
-      c.drawPath(kuyu, _tCizgi(3));
+      c.drawPath(kuyu, _zCizgi(3));
       // Sarkıtlar, dipteki dikitler.
       for (var i = 0; i < 14; i++) {
         final t = 0.12 + (i % 7) * 0.115, k = 1 - t;
@@ -3041,7 +3225,7 @@ void _zKuyu(Canvas c, double time, double u) {
             ..lineTo(x + 1, y + 30 + (i * 23 % 34))
             ..lineTo(x + 13, y - 14)
             ..close(),
-          Paint()..color = const Color(0xFF2A1718),
+          Paint()..color = const Color(0xFF140805),
         );
       }
     }),

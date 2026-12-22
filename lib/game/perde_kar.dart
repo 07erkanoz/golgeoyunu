@@ -334,11 +334,16 @@ void _dKarYer2(Canvas c, double kay, {double koyu = 0}) {
         const Offset(0, 330),
         const Offset(0, 412),
         [
-          Color.lerp(const Color(0xFFF0D4AC), const Color(0xFF9A8078), koyu)!,
-          Color.lerp(const Color(0xFF8A5E40), const Color(0xFF3A2A2C), koyu)!,
+          Color.lerp(const Color(0xFF6E4022), const Color(0xFF42230F), koyu)!,
+          Color.lerp(const Color(0xFF1E0E07), const Color(0xFF120805), koyu)!,
         ],
       ),
   );
+  final kenar = Path()..moveTo(x0, _yKar(x0) + 1.5);
+  for (var x = x0; x <= x1; x += 10) {
+    kenar.lineTo(x, _yKar(x) + 1.5);
+  }
+  c.drawPath(kenar, _aOyma(0.75 - 0.35 * koyu, 3));
   for (var i = (x0 / 96).floor(); i * 96 < x1; i++) {
     for (var j = 1; j < 5; j++) {
       final x = i * 96.0 + j * 41 % 90;
@@ -349,7 +354,7 @@ void _dKarYer2(Canvas c, double kay, {double koyu = 0}) {
           ..quadraticBezierTo(x + 30, y - 6, x + 70, y + 1),
         _stroke(
           Paint()
-            ..color = const Color(0xFF5A3420)
+            ..color = const Color(0xFFFFC27A)
                 .withValues(alpha: 0.28 - 0.04 * j),
           1.1,
         ),
@@ -490,7 +495,7 @@ void _yErzurumKent(Canvas c, Offset o) {
           ..lineTo(r + 1, y + 5)
           ..quadraticBezierTo((l + r) / 2, y + 1, l - 1, y + 5)
           ..close(),
-        Paint()..color = const Color(0xFFF6E4C8),
+        Paint()..color = const Color(0xFFDCA260),
       );
       // Kale tepesi.
       final t = Path()
@@ -666,7 +671,7 @@ void _yPalandoken(Canvas c, double time, double u) {
           _yYamac(x) + 15 + 8 * math.sin(x * 0.19) + 4 * math.sin(x * 0.47),
         );
       }
-      c.drawPath(k..close(), Paint()..color = const Color(0xFFF4DFC0));
+      c.drawPath(k..close(), Paint()..color = const Color(0xFFDCA260));
       c.restore();
       c.drawPath(p, _aOyma(0.45, 1.3));
     }),
@@ -721,7 +726,7 @@ void _yPalandoken(Canvas c, double time, double u) {
           Offset(bx + 16 + 26 * q, _yYamac(bx) - 4 - 20 * q),
           3 + 8 * q,
           Paint()
-            ..color = const Color(0xFFF8E8CC).withValues(alpha: 0.7 * (1 - q)),
+            ..color = const Color(0xFFDCA260).withValues(alpha: 0.7 * (1 - q)),
         );
       }
     }
@@ -868,7 +873,7 @@ void _yHan(Canvas c, double time, double u) {
         w,
         Paint()
           ..shader = ui.Gradient.linear(w.topCenter, w.bottomCenter, const [
-            Color(0xFF2A3454),
+            Color(0xFF3A1C10),
             Color(0xFFC09070),
           ]),
       );
@@ -1269,9 +1274,9 @@ void _yUyku(Canvas c, double time, double u) {
           r,
           Paint()
             ..shader = ui.Gradient.radial(m, r, [
-              const Color(0xFFF8EEDC)
+              const Color(0xFFE2AC6A)
                   .withValues(alpha: 0.42 * fir * (1 - k) * math.min(1, k * 6)),
-              const Color(0x00F8EEDC),
+              const Color(0x00E2AC6A),
             ]),
         );
       }
@@ -1338,7 +1343,7 @@ void _yKayis(Canvas c, double time, double u) {
               ..shader = ui.Gradient.linear(
                 Offset(x, y - h),
                 Offset(x, y + 8),
-                const [Color(0xFFF6E4C8), Color(0xFF7A5642)],
+                const [Color(0xFFDCA260), Color(0xFF7A5642)],
               ),
           );
           c.drawPath(p, _tCizgi(1.3, 0.6));
@@ -1445,7 +1450,7 @@ void _yUyuyanDag(Canvas c, double time, double u) {
     c.rotate(0.07 - 0.03 * nefes);
     _yEjderBas(
       c,
-      const (Color(0xFF7A6A62), Color(0xFFB09A84), Color(0xFF8A7466)),
+      const (Color(0xFF3E2414), Color(0xFFB09A84), Color(0xFF4A2C18)),
       time * 0.35,
       goz: goz,
       ag: 0.05 * uyku + 0.10 * nefes + 0.25 * goz * _span(u, 2.8, 2.95),
@@ -1570,7 +1575,7 @@ void _yUyuyanDag(Canvas c, double time, double u) {
         ..quadraticBezierTo(150, 340, 138, 334)
         ..quadraticBezierTo(116, 336, 104, 346)
         ..close(),
-      Paint()..color = const Color(0xFFF6E4C8),
+      Paint()..color = const Color(0xFFDCA260),
     );
     c.restore();
   }
@@ -1602,7 +1607,7 @@ void _yToz(Canvas c, Offset o, double r, double don, double a) {
         ..shader = ui.Gradient.radial(
           const Offset(-10, -16),
           62,
-          const [Color(0xFFFFFCF2), Color(0xFFF2DEC0), Color(0xFFB8947A)],
+          const [Color(0xFFFFFCF2), Color(0xFFD09A5C), Color(0xFFB8947A)],
           const [0, 0.55, 1],
         ),
     );
@@ -1650,7 +1655,7 @@ void _yCigAkar(Canvas c, double time, double u) {
   c.rotate(-0.12 - 0.10 * _span(u, 3.0, 3.1));
   _yEjderBas(
     c,
-    const (Color(0xFF7A6A62), Color(0xFFB09A84), Color(0xFF8A7466)),
+    const (Color(0xFF3E2414), Color(0xFFB09A84), Color(0xFF4A2C18)),
     time,
     ag: 0.95 * _gEase(_span(u, 3.0, 3.06)),
     kar: 0.75,
@@ -1866,7 +1871,7 @@ void _yArdimdanGel(Canvas c, double time, double u) {
       ..shader = ui.Gradient.linear(
         const Offset(-20, 0),
         const Offset(46, 0),
-        const [Color(0xFFF4E2C8), Color(0x00F4E2C8)],
+        const [Color(0xFFDCA260), Color(0x00DCA260)],
       ),
   );
   _dKar(c, time, 1, 0.95, n: 60);
@@ -1901,7 +1906,7 @@ void _yCam(Canvas c, Offset dip, double h) {
             ..quadraticBezierTo(w * 0.16, y - 20, w * 0.28, y - 13)
             ..quadraticBezierTo(-w * 0.1, y - 13, -w * 0.8, y - 3)
             ..close(),
-          Paint()..color = const Color(0xFFF6E8D0),
+          Paint()..color = const Color(0xFFDCA260),
         );
       }
     }),

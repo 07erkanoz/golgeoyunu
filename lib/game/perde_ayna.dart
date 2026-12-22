@@ -137,8 +137,8 @@ void _dDagCiz(
     p.getBounds(),
     Paint()
       ..shader = ui.Gradient.linear(Offset(0, tepe.dy), Offset(0, dip), [
-        r(0xFF8A5A3C),
-        r(0xFF4A2816),
+        r(0xFF4E2A16),
+        r(0xFF200F08),
       ]),
   );
   // Doruktan inen kırık sırt: sağı gölgede kalır.
@@ -181,15 +181,15 @@ void _dDagCiz(
     ka,
     Paint()
       ..shader = ui.Gradient.linear(Offset(0, tepe.dy), Offset(0, ks + 30), [
-        Color.lerp(const Color(0xFFFFF4DE), const Color(0xFFE8B884), uzak)!,
-        Color.lerp(const Color(0xFFD8B890), const Color(0xFFD29A64), uzak)!,
+        Color.lerp(const Color(0xFFF0BE7C), const Color(0xFFE0A860), uzak)!,
+        Color.lerp(const Color(0xFFB87840), const Color(0xFFC48A4C), uzak)!,
       ]),
   );
   c.save();
   c.clipPath(ka);
   c.drawPath(
     golge,
-    Paint()..color = r(0xFF7A6A74).withValues(alpha: 0.46 * (1 - uzak)),
+    Paint()..color = r(0xFF4A2412).withValues(alpha: 0.46 * (1 - uzak)),
   );
   c.restore();
   // Yan sırtlar: oyma.
@@ -226,11 +226,16 @@ void _dKarYer(Canvas c, double Function(double) y, {double koyu = 0}) {
         Offset(0, y(390) - 20),
         const Offset(0, 412),
         [
-          Color.lerp(const Color(0xFFF0D4AC), const Color(0xFF9A8078), koyu)!,
-          Color.lerp(const Color(0xFF8A5E40), const Color(0xFF3A2A2C), koyu)!,
+          Color.lerp(const Color(0xFF6E4022), const Color(0xFF42230F), koyu)!,
+          Color.lerp(const Color(0xFF1E0E07), const Color(0xFF120805), koyu)!,
         ],
       ),
   );
+  final kenar = Path()..moveTo(-60, y(-60) + 1.5);
+  for (var x = -60.0; x <= 840; x += 10) {
+    kenar.lineTo(x, y(x) + 1.5);
+  }
+  c.drawPath(kenar, _aOyma(0.75 - 0.35 * koyu, 3));
   c.save();
   c.clipPath(p);
   for (var j = 1; j < 6; j++) {
@@ -243,7 +248,7 @@ void _dKarYer(Canvas c, double Function(double) y, {double koyu = 0}) {
           ..quadraticBezierTo(x + 34, yy - 7, x + 84, y(x + 84) + j * 11 + 1),
         _stroke(
           Paint()
-            ..color = const Color(0xFF5A3420)
+            ..color = const Color(0xFFFFC27A)
                 .withValues(alpha: 0.26 - 0.03 * j),
           1.1,
         ),
@@ -824,9 +829,9 @@ void _dGece(Canvas c, double a, double time, {int yildiz = 26}) {
         const Offset(0, -10),
         const Offset(0, 330),
         [
-          const Color(0xFF1C2440).withValues(alpha: 0.78 * a),
-          const Color(0xFF4A3450).withValues(alpha: 0.42 * a),
-          const Color(0x004A3450),
+          const Color(0xFF1E0B05).withValues(alpha: 0.74 * a),
+          const Color(0xFF3A170A).withValues(alpha: 0.30 * a),
+          const Color(0x003A170A),
         ],
         const [0, 0.55, 1],
       ),
@@ -920,7 +925,7 @@ void _dAgriDag(Canvas c, double isik, {double uzak = 0.12}) {
     seki,
     Paint()
       ..shader = ui.Gradient.linear(g, g.translate(0, 92), [
-        const Color(0xFF6E4630),
+        const Color(0xFF3A1E10),
         const Color(0x005A3420),
       ]),
   );
@@ -942,7 +947,7 @@ void _dAgriDag(Canvas c, double isik, {double uzak = 0.12}) {
       ..lineTo(g.dx - 12, g.dy + 21)
       ..lineTo(g.dx - 40, g.dy + 9)
       ..close(),
-    Paint()..color = const Color(0xFFEBD0A8),
+    Paint()..color = const Color(0xFFD89C58),
   );
 }
 

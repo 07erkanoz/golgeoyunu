@@ -766,8 +766,8 @@ void _yEjderBas(
           const Offset(0, -76),
           const Offset(0, -26),
           [
-            const Color(0xFFFFF8E8).withValues(alpha: kar),
-            const Color(0xFFD8BC98).withValues(alpha: kar),
+            const Color(0xFFE4AE6C).withValues(alpha: kar),
+            const Color(0xFF9A6434).withValues(alpha: kar),
           ],
         ),
     );
@@ -926,7 +926,7 @@ void _yEjder(
     }
     c.drawPath(
       k..close(),
-      Paint()..color = const Color(0xFFF6E6CC).withValues(alpha: 0.96 * kar),
+      Paint()..color = const Color(0xFFDCA260).withValues(alpha: 0.96 * kar),
     );
   }
   // Baş.

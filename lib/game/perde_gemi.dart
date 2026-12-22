@@ -328,9 +328,9 @@ void _nBuz(Canvas c, double time, double u) {
         const Offset(450, 190),
         430,
         [
-          const Color(0xFFE8F0EA).withValues(alpha: 0.62),
-          const Color(0xFF7A98A0).withValues(alpha: 0.46),
-          const Color(0xFF2A3A48).withValues(alpha: 0.72),
+          const Color(0xFFFFE2B0).withValues(alpha: 0.62),
+          const Color(0xFF4A5E54).withValues(alpha: 0.46),
+          const Color(0xFF160E0A).withValues(alpha: 0.72),
         ],
         const [0, 0.5, 1],
       ),
@@ -352,8 +352,8 @@ void _nBuz(Canvas c, double time, double u) {
               ..close(),
             Paint()
               ..shader = ui.Gradient.linear(const Offset(0, 0), Offset(0, h), [
-                const Color(0xFF6A8A98).withValues(alpha: 0.75),
-                const Color(0xFFCFE4E4).withValues(alpha: 0.32),
+                const Color(0xFF1E3836).withValues(alpha: 0.75),
+                const Color(0xFF6E9488).withValues(alpha: 0.32),
               ]),
           );
         }
@@ -385,8 +385,8 @@ void _nBuz(Canvas c, double time, double u) {
                 Offset(0, yer - h),
                 Offset(0, yer + 14),
                 [
-                  const Color(0xFFF0FAF6).withValues(alpha: 0.82),
-                  const Color(0xFF6A909C).withValues(alpha: 0.80),
+                  const Color(0xFF8FB4A6).withValues(alpha: 0.82),
+                  const Color(0xFF1C3836).withValues(alpha: 0.80),
                 ],
               ),
           );
@@ -404,7 +404,7 @@ void _nBuz(Canvas c, double time, double u) {
             ..shader = ui.Gradient.linear(
               const Offset(0, yer),
               const Offset(0, 410),
-              [const Color(0xFFB4CCD0), const Color(0xFF2E4450)],
+              [const Color(0xFF3E5C56), const Color(0xFF0E1A18)],
             ),
         );
         for (var i = 0; i < 14; i++) {
@@ -479,7 +479,7 @@ void _nBuz(Canvas c, double time, double u) {
   c.drawPath(
     on,
     Paint()
-      ..color = const Color(0xFF1E2C38).withValues(alpha: 0.94)
+      ..color = const Color(0xFF140C08).withValues(alpha: 0.94)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
   );
 }
@@ -495,9 +495,9 @@ void _nTufan(Canvas c, double time, double u) {
         const Offset(0, -20),
         const Offset(0, 340),
         [
-          const Color(0xFF1E2230).withValues(alpha: 0.88),
-          const Color(0xFF54404A).withValues(alpha: 0.66),
-          const Color(0xFF9A6A4A).withValues(alpha: 0.35),
+          const Color(0xFF1A0C07).withValues(alpha: 0.88),
+          const Color(0xFF3A1C10).withValues(alpha: 0.66),
+          const Color(0xFF8A4A22).withValues(alpha: 0.35),
         ],
         const [0, 0.6, 1],
       ),
@@ -534,9 +534,9 @@ void _nTufan(Canvas c, double time, double u) {
   }
   _kBulutlar(c, 44, 260, 0.9, time * 16, tohum: 35, ara: 0.6);
   _kBulutlar(c, 92, 210, 0.62, -time * 9 - 4000, tohum: 36, ara: 0.9);
-  const w = Color(0xFF3A3A44);
-  _kDalga(c, 262, time * 0.9, 9, const Color(0xFF6A5A58), 1);
-  _kDalga(c, 284, time, 12, const Color(0xFF544A50), 2);
+  const w = Color(0xFF2E170D);
+  _kDalga(c, 262, time * 0.9, 9, const Color(0xFF5E3820), 1);
+  _kDalga(c, 284, time, 12, const Color(0xFF462614), 2);
   final y = 330 + 11 * math.sin(time * 1.15) + 4 * math.sin(time * 2.1);
   final rot = 0.10 * math.sin(time * 1.15 + 1.1);
   final x = 330 + 70 * _span(u, 1, 2);
@@ -560,14 +560,14 @@ void _nTufan(Canvas c, double time, double u) {
       _hole(0.75 * (1 - k)),
     );
   }
-  _kDalga(c, 352, time * 1.25, 15, const Color(0xFF24262E), 4);
+  _kDalga(c, 352, time * 1.25, 15, const Color(0xFF180B06), 4);
   // Fırtınanın karanlığı bulutları da boyar.
   c.drawRect(
     const Rect.fromLTRB(-60, -40, 840, 230),
     Paint()
       ..shader = ui.Gradient.linear(const Offset(0, 40), const Offset(0, 230), [
-        const Color(0xFF20222E).withValues(alpha: 0.62),
-        const Color(0x0020222E),
+        const Color(0xFF160905).withValues(alpha: 0.62),
+        const Color(0x00160905),
       ]),
   );
   // Yağmur.
@@ -655,7 +655,7 @@ void _nZeytin(Canvas c, double time, double u) {
       );
     }
   }
-  _kDalga(c, 304, time * 0.6, 2, const Color(0xFF8A6A50), 1);
+  _kDalga(c, 304, time * 0.6, 2, const Color(0xFF7A4622), 1);
   final y = 344 + 2.5 * math.sin(time * 0.9);
   final rot = 0.014 * math.sin(time * 0.9 + 1);
   const gx = 214.0;
@@ -1180,7 +1180,7 @@ void _nAkAna(
   double kucak,
   double isik,
 ) {
-  const kenar = Color(0xFF9A7258);
+  const kenar = Color(0xFF4A2A18);
   final nefes = math.sin(time * 1.1);
   Paint boya(Offset a, Offset b, List<Color> r, [List<double>? d]) =>
       Paint()..shader = ui.Gradient.linear(a, b, r, d);
@@ -1691,10 +1691,19 @@ void _nSuAnasi(Canvas c, double time, double u) {
         const [0, 0.4, 1],
       ),
   );
-  _kDalga(c, su - 6, time * 0.7, 2.4, const Color(0xFF4A6A6C), 1);
+  _kDalga(c, su - 6, time * 0.7, 2.4, const Color(0xFF3A5450), 1);
   if (cik > 0) {
     c.save();
     c.clipRect(const Rect.fromLTRB(-60, -60, 840, su + 26));
+    // Deri tasvir: arkadan vuran ışık ak boyayı bala çevirir.
+    c.saveLayer(
+      null,
+      Paint()
+        ..colorFilter = const ColorFilter.mode(
+          Color(0xFFDDAA6C),
+          BlendMode.modulate,
+        ),
+    );
     _nAkAna(
       c,
       Offset(ax, su + 8 + 262 * (1 - cik) + 2.5 * math.sin(time * 1.1)),
@@ -1703,6 +1712,7 @@ void _nSuAnasi(Canvas c, double time, double u) {
       0.25 + 0.75 * kucak,
       math.min(1, cik * 3),
     );
+    c.restore();
     c.restore();
     // Üstünden süzülen damlalar.
     for (var i = 0; i < 22; i++) {
@@ -1714,7 +1724,7 @@ void _nSuAnasi(Canvas c, double time, double u) {
       );
     }
   }
-  _kDalga(c, su + 4, time * 0.8, 2.8, const Color(0xFF2E4A50), 2);
+  _kDalga(c, su + 4, time * 0.8, 2.8, const Color(0xFF1C3432), 2);
   // Eteğinin suya karıştığı yerde köpük.
   for (var i = 0; i < 9; i++) {
     final h = 0.5 + 0.5 * math.sin(time * 1.5 + i * 1.3);
