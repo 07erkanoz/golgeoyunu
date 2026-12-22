@@ -114,8 +114,8 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.02, 'thunder', volume: 0.8),
     PerdeCue(4.1, 'grind', volume: 0.6),
   ],
-  // perde_east.dart _krCaravan: usta zincirde 0,9; alev çalınır 2,1;
-  // görüntü kırılır 2,58; palanlar dökülür 4,2 / 4,42.
+  // perde_kar.dart kervan: usta zincirde 0,9; alev çalınır 2,1;
+  // görüntü kırılır 2,58; palanlar dökülür 4,75 / 4,97.
   PerdeScene.caravan: [
     PerdeCue(0.1, 'memory', volume: 0.4),
     PerdeCue(0.9, 'chain', volume: 0.55),
@@ -124,13 +124,13 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.75, 'crumble', volume: 0.5),
     PerdeCue(4.97, 'crumble', volume: 0.5),
   ],
-  // perde_east.dart _krDragons: ejderler dalar 1,0; kar 2,4; fırtına 3,6.
+  // perde_kar.dart ejderler: ejderler dalar 1,0; kar 2,4; fırtına 3,6.
   PerdeScene.dragons: [
     PerdeCue(1.0, 'growl', volume: 0.7),
     PerdeCue(2.32, 'bell', volume: 0.35),
     PerdeCue(3.6, 'gust', volume: 0.7),
   ],
-  // perde_east.dart _krAvalanche: dağın kalbi (time·1,6) 2,15'e dek; dağ
+  // perde_kar.dart çığ: dağın kalbi (time·1,6) 2,15'e dek; dağ
   // nefes alır 2,08; ejderin gözü 2,72; çığ 3,02; kurt 4,36.
   PerdeScene.avalanche: [
     PerdeCue(

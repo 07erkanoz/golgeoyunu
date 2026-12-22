@@ -24,6 +24,8 @@ part 'perde_kaf.dart';
 part 'perde_ayna.dart';
 part 'perde_gemi.dart';
 part 'perde_nemrut.dart';
+part 'perde_hayvan.dart';
+part 'perde_kar.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';
@@ -435,10 +437,12 @@ class PerdePainter {
           _nemrutPerdesi(canvas, time, progress);
         case PerdeScene.dawn:
           _gunDogumuPerdesi(canvas, time, progress);
-        case PerdeScene.caravan || PerdeScene.dragons:
-          _caravanScene(canvas, time, progress);
+        case PerdeScene.caravan:
+          _kervanPerdesi(canvas, time, progress);
+        case PerdeScene.dragons:
+          _ejderPerdesi(canvas, time, progress);
         case PerdeScene.avalanche:
-          _caravanScene(canvas, time, progress, avalanche: true);
+          _cigPerdesi(canvas, time, progress);
         case PerdeScene.fairies:
           _fairiesScene(canvas, time, progress);
         case PerdeScene.underground:
