@@ -1212,7 +1212,6 @@ const kSkiDecorPalandoken = <(String, int)>[
   ('forest', 1658),
   ('birds', 1808),
   ('arch', 1963),
-  ('village', 2169),
 ];
 
 const kSkiDecorCig = <(String, int)>[

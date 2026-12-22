@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 /// Kayak yamacında günün ışığı: pistte ilerledikçe gök değişir (Palandöken
-/// gün batımında başlar, geceden geçer, şafakta biter; Çığ fırtınalı bir
+/// gün batımında başlar, gecede biter; Çığ fırtınalı bir
 /// alacakaranlıkta). Kar, gökyüzünün rengini yansıtır.
 class SkiLight {
   const SkiLight({
@@ -51,7 +51,7 @@ class SkiLight {
     night: a.night + (b.night - a.night) * t,
   );
 
-  /// Palandöken: gün batımı → alacakaranlık → gece → şafak → sabah.
+  /// Palandöken: gün batımı → alacakaranlık → gece; Erzurum'a gece inilir.
   static const _palandoken = <(double, SkiLight)>[
     (
       0.0,
@@ -98,29 +98,29 @@ class SkiLight {
     (
       0.72,
       SkiLight(
-        skyTop: Color(0xFF14204A),
-        skyMid: Color(0xFF6A5C98),
-        skyLow: Color(0xFFF2A2A0),
-        snowLit: Color(0xFFFFDCE4),
-        snowShade: Color(0xFF7C80B8),
-        deep: Color(0xFF2C2C56),
+        skyTop: Color(0xFF0A1230),
+        skyMid: Color(0xFF2A2C56),
+        skyLow: Color(0xFF7A5A74),
+        snowLit: Color(0xFFC8CCE8),
+        snowShade: Color(0xFF565C8C),
+        deep: Color(0xFF1C1E3C),
         sun: Color(0xFFFFB8A0),
-        ridge: Color(0xFF4E4A82),
-        night: 0.4,
+        ridge: Color(0xFF2E2E56),
+        night: 0.8,
       ),
     ),
     (
       1.0,
       SkiLight(
-        skyTop: Color(0xFF4E86C6),
-        skyMid: Color(0xFF9CC6EA),
-        skyLow: Color(0xFFF6E4C6),
-        snowLit: Color(0xFFFFFFFF),
-        snowShade: Color(0xFF9CB6DA),
-        deep: Color(0xFF48607E),
-        sun: Color(0xFFFFF0C8),
-        ridge: Color(0xFF7896BC),
-        night: 0,
+        skyTop: Color(0xFF070C1C),
+        skyMid: Color(0xFF161C36),
+        skyLow: Color(0xFF433C52),
+        snowLit: Color(0xFFBCC6E4),
+        snowShade: Color(0xFF46527C),
+        deep: Color(0xFF161D32),
+        sun: Color(0xFFD8DCF0),
+        ridge: Color(0xFF2C2A42),
+        night: 0.9,
       ),
     ),
   ];
@@ -187,7 +187,7 @@ class SkiLight {
   }
 
   /// Güneşin gökteki yeri (ekran oranı; y > 1 ufkun altı). Palandöken'de
-  /// başta batar, sonda doğar.
+  /// başta batar, bir daha doğmaz.
   static Offset sunAt(double progress) {
     final p = progress.clamp(0.0, 1.0);
     if (p < 0.5) {
@@ -195,14 +195,13 @@ class SkiLight {
       final k = p / 0.3;
       return Offset(0.78 - 0.1 * k, 0.6 + 0.55 * math.min(1, k));
     }
-    // Doğuş: 0.7'de ufukta, sonda yüksekte.
-    final k = ((p - 0.66) / 0.34).clamp(0.0, 1.0);
-    return Offset(0.25 + 0.15 * k, 1.12 - 0.82 * k);
+    // Gece sürer: güneş ufkun altında kalır.
+    return const Offset(0.68, 1.15);
   }
 
   /// Ayın yeri: gecenin ortasında en yüksekte.
   static Offset moonAt(double progress) {
-    final k = ((progress - 0.2) / 0.62).clamp(0.0, 1.0);
+    final k = ((progress - 0.2) / 0.95).clamp(0.0, 1.0);
     return Offset(0.85 - 0.6 * k, 0.75 - math.sin(k * math.pi) * 0.6);
   }
 }

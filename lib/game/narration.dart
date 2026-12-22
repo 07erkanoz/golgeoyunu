@@ -203,8 +203,28 @@ class Narration extends Component with HasGameReference<GolgeGame> {
   /// Perde atlanabilir mi: son perde (oyunun sonu) atlanmaz.
   bool get skippable => _scene != PerdeScene.epilogue;
 
+  /// Bölüm içinde oynayan kısa sahne (perde değil): "Atla" onu geçer.
+  VoidCallback? _sceneSkip;
+  bool get inScene => _sceneSkip != null;
+
+  void beginScene(VoidCallback skip) {
+    _sceneSkip = skip;
+    _scene = null;
+    perdeOn.value = true;
+  }
+
+  void endScene() {
+    _sceneSkip = null;
+    if (!inCinematic) perdeOn.value = false;
+  }
+
   /// Sahnenin tamamını atlar (Esc).
   void skipAll() {
+    final scene = _sceneSkip;
+    if (scene != null) {
+      scene();
+      return;
+    }
     if (!inCinematic || !skippable) return;
     GameAudio.instance.stopVoice(clearQueue: true);
     _cuesQuiet = true;
