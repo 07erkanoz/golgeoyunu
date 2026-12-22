@@ -680,10 +680,6 @@ void _dove(
   c.restore();
 }
 
-/// Kavuklu sultan: siluetin üstüne iri, yuvarlak kavuk.
-void _sultan(Canvas c, Offset feet, double h, double a, {bool flip = false}) =>
-    _person(c, feet, h, a, _sultanLook, flip: flip);
-
 /// Boş kalan satırlar: her satır kendi tasviriyle; son perde baştan sona.
 void _heroExtra(Canvas canvas, PerdeScene scene, double time, double u) {
   _P._c = canvas;

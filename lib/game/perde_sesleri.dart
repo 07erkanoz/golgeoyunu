@@ -57,7 +57,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.05, 'glide', volume: 0.6),
     PerdeCue(4.6, 'creak', volume: 0.4),
   ],
-  // perde.dart _skyroad: fişek 1,05; söner 2,02, denize düşer 2,18;
+  // perde_gokyolu.dart: fişek 1,05; söner 2,02, denize düşer 2,18;
   // Hüdhüd 4,04; Tulpar 5,02.
   PerdeScene.skyroad: [
     PerdeCue(1.05, 'fire', volume: 0.8),

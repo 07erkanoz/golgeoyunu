@@ -228,6 +228,14 @@ void _aEv(Canvas c, double l, double r, double top, double a) {
 /// Süleymaniye gibi basamaklı kubbeler, dört ince minare, ahşap evler.
 /// Pencere ışıkları [_Acilis._windows]'ta.
 void _aIstanbul(Canvas c, double time, double a) {
+  if (a >= 0.999) {
+    c.drawPicture(_sakli('istanbul', (c) => _aIstanbulCiz(c, 0, 1)));
+    return;
+  }
+  _aIstanbulCiz(c, 0, a);
+}
+
+void _aIstanbulCiz(Canvas c, double time, double a) {
   c.save();
   c.translate(0, -28);
   _gSehir(c, 262, 0.20 * a, tohum: 3);
