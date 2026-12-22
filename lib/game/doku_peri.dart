@@ -22,6 +22,8 @@ void paintPeriTile(Canvas c, Level lv, int col, int row, double x, double y) {
   while (depth < 4 && row - depth - 1 >= 0 && lv.solid(col, row - depth - 1)) {
     depth++;
   }
+  // Bacanın altındaki toprak da çevresi gibi görünür (kara direk olmasın).
+  if (row >= 26) depth = math.min(depth, row - 25);
   final top = row > 0 && !lv.solid(col, row - 1);
   final left = !lv.solid(col - 1, row);
   final right = !lv.solid(col + 1, row);

@@ -1140,3 +1140,47 @@ void paintDerinkuyuIp(Canvas c, double x, double y, int row) {
     c.drawLine(Offset(cx - 1.6, y + k + 2.6), Offset(cx + 1.6, y + k), kat);
   }
 }
+
+/// Tüf ayak: oda oyulurken tavanı taşısın diye bırakılmış kaya; tavana ve
+/// tabana doğru yayılır, yüzü kazma izli. Ardına saklanılır.
+void paintTufAyak(Canvas c, double cx, double top, double alt, int tohum) {
+  final h = alt - top;
+  final p = Path()..moveTo(cx - 30, top - 2);
+  const n = 10;
+  double en(double k) => 13 + 17 * math.pow((2 * k - 1).abs(), 3.4).toDouble();
+  for (var i = 1; i <= n; i++) {
+    final k = i / n;
+    p.lineTo(cx - en(k) - _hash(tohum + i, 120) * 2.6, top + h * k);
+  }
+  for (var i = n; i >= 0; i--) {
+    final k = i / n;
+    p.lineTo(cx + en(k) + _hash(tohum + i, 121) * 2.6, top + h * k);
+  }
+  p.close();
+  c.drawPath(
+    p,
+    Paint()
+      ..shader = Gradient.linear(
+        Offset(cx - 24, 0),
+        Offset(cx + 24, 0),
+        const [Color(0xFF4E2C1D), Color(0xFF2C170F), Color(0xFF120906)],
+        const [0, 0.45, 1],
+      ),
+  );
+  c.save();
+  c.clipPath(p);
+  c.drawRect(
+    Rect.fromLTRB(cx - 34, top, cx + 34, alt),
+    Paint()
+      ..filterQuality = FilterQuality.low
+      ..shader = _desen(0, 0),
+  );
+  c.restore();
+  c.drawPath(
+    p,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = _ember.withValues(alpha: 0.28),
+  );
+}

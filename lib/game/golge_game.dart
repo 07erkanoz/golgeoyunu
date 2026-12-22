@@ -30,6 +30,8 @@ import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
 import 'doku_derinkuyu.dart';
+import 'doku_peri_yerler.dart';
+import 'guvercinlik.dart';
 import 'erzurum.dart';
 import 'kil_kopru.dart';
 import 'maps.dart';
@@ -1251,12 +1253,19 @@ class GolgeGame extends FlameGame with KeyboardEvents {
             inside: side,
             acik: level.def.openDoors.contains(c),
           ),
-        for (final (c, r, kapi, golge) in level.def.breathLids)
-          NefesKapagi(
-            Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
-            gateCol: kapi,
-            golgeyle: golge,
-          ),
+        if (level.def.theme == LevelTheme.peri)
+          for (final (c, r, _, _) in level.def.breathLids)
+            Guvercinlik(Vector2(c * kTile.toDouble(), r * kTile.toDouble())),
+        if (level.def.theme == LevelTheme.peri)
+          if (level.def.breathShaft case (final c0, final c1))
+            GuvercinSutunu(c0, c1, 1, 26),
+        if (level.def.theme != LevelTheme.peri)
+          for (final (c, r, kapi, golge) in level.def.breathLids)
+            NefesKapagi(
+              Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
+              gateCol: kapi,
+              golgeyle: golge,
+            ),
         for (final (c0, c1, r) in level.def.hairBridges) HairBridge(c0, c1, r),
         for (final (c0, c1, r) in level.def.houses) ErzurumHouse(c0, c1, r),
         for (final (c, r) in level.def.irons)
@@ -1388,7 +1397,11 @@ class GolgeGame extends FlameGame with KeyboardEvents {
               level.lampCells[0].y - kTile - 24,
             ),
           ),
-        if (level.def.breathLids.isNotEmpty) DerinkuyuMekan(),
+        if (level.def.theme == LevelTheme.cave) DerinkuyuMekan(),
+        if (level.def.theme == LevelTheme.peri) ...[
+          PeriYerleri(),
+          ...periKayalari(),
+        ],
         if (level.def.erzurum > 0)
           SehirUfku(level.def.erzurum, level.exitCell.x ~/ kTile),
         if (skiSurface != null) SkiTerrain(skiSurface!),

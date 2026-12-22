@@ -1605,6 +1605,24 @@ Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
         continue;
       }
       if (lv.cell(c, r) == 'I') {
+        // Üst üste odalarda sütun kendi katının tavanında biter.
+        var tavan = r;
+        while (tavan > 0 && !lv.solid(c, tavan - 1)) {
+          tavan--;
+        }
+        final theme = lv.def.theme;
+        if (tavan > 0 &&
+            (theme == LevelTheme.peri || theme == LevelTheme.cave)) {
+          if (r > 0 && lv.cell(c, r - 1) == 'I') continue;
+          paintTufAyak(
+            canvas,
+            c * kTile + kTile / 2,
+            tavan * kTile,
+            _floorTop(lv, c, r + 1),
+            c,
+          );
+          continue;
+        }
         final top = _ceilingBottom(lv, c);
         final floor = _floorTop(lv, c, r + 1);
         final fr = (floor / kTile).round();

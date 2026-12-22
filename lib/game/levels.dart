@@ -2246,16 +2246,25 @@ const levels = <LevelDef>[
       (252, 25),
       (262, 25),
       (487, 25),
-      (500, 25),
-      (513, 25),
-      (526, 25),
-      (539, 25),
+      (500, 23),
+      (513, 21),
+      (526, 21),
+      (539, 23),
     ],
-    // Çıkış zincirinin önünde uçurum: gölge taşından gönderilen gölge
+    // Kandilcilerin ağzını kapattığı üç güvercinlik: uzun bacanın tepesi,
+    // tüneklerin sonu, bağın en üst terası. Üçü de açılınca kuşlar
+    // Uçhisar'ın dibinden tepesine yükselir (açmayan kalenin içinden çıkar).
+    breathLids: [
+      (90, 6, -1, false),
+      (449, 14, -1, false),
+      (524, 21, -1, false),
+    ],
+    breathShaft: (638, 640),
+    // Uçhisar'ın önünde uçurum: gölge taşından gönderilen gölge
     // boşlukta yürür, ardında mürekkep köprü bırakır.
     shadowStones: [(629, 25)],
     shadowBridges: [(631, 639, 26)],
-    albastis: [(231, 19), (247, 17), (507, 19), (532, 17)],
+    albastis: [(231, 19), (247, 17), (510, 15), (533, 14)],
     subtitle: 'İnsanlar aşağıda, periler yukarıda yaşardı.',
     theme: LevelTheme.peri,
     wings: true,
