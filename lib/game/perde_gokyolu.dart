@@ -617,9 +617,13 @@ void _kSaray(Canvas c, double time, double u) {
     );
     c.restore();
   } else if (cik < 1) {
-    // Kulaç: kollar sırayla döner, gövde yatar.
+    // Kulaç: kol suyun üstünden öne uzanır, altından geriye çeker; öteki
+    // kol yarım tur arkada. Üç tam kulaçta kıyıya varır.
     final dalis = _gEase(_span(u, 2.18, 2.30));
-    final yon = time * 6.4;
+    final yon = math.pi - 6 * math.pi * yuz;
+    double kulac(double q) => q % (2 * math.pi);
+    // Çekerken dirsek kırılır, öne uzanırken kol açılır.
+    double dirsek(double q) => 0.15 + 0.65 * math.max(0, math.sin(q));
     final kalk = cik;
     c.save();
     c.clipRect(Rect.fromLTRB(-20, 0, 820, su + 5 + 120 * kalk));
@@ -638,10 +642,10 @@ void _kSaray(Canvas c, double time, double u) {
       _dLagari,
       _DeriPose(
         bas: -0.75 * (1 - kalk) + 0.1 * math.sin(yon),
-        omuzOn: (yon % (2 * math.pi)) * (1 - kalk) + 0.8 * kalk,
-        dirsekOn: 0.25 + 0.5 * kalk,
-        omuzArka: ((yon + math.pi) % (2 * math.pi)) * (1 - kalk),
-        dirsekArka: 0.25,
+        omuzOn: kulac(yon) * (1 - kalk) + 0.8 * kalk,
+        dirsekOn: dirsek(yon) * (1 - kalk) + 0.75 * kalk,
+        omuzArka: kulac(yon + math.pi) * (1 - kalk),
+        dirsekArka: dirsek(yon + math.pi),
         ayakOn: Offset(3 + 8 * kalk, -4 + 4 * math.sin(time * 13)),
         ayakArka: Offset(-3, -4 - 4 * math.sin(time * 13)),
         tabanOn: 0.7 * (1 - kalk),
