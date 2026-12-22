@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-import 'deer_rig.dart';
 import 'kukla.dart' show KuklaMode, PerdeSaye;
 import 'myth_figures.dart';
 import 'myth_shapes.dart';
@@ -31,6 +30,7 @@ part 'perde_kok.dart';
 part 'perde_demir.dart';
 part 'perde_gokler.dart';
 part 'perde_dugun.dart';
+part 'perde_yollar.dart';
 part 'perde_oyun.dart';
 part 'perde_motif.dart';
 part 'perde_kisi.dart';
@@ -1322,26 +1322,6 @@ class PerdePainter {
         );
       }
     }
-  }
-
-  static void _bird(
-    Canvas canvas,
-    Offset p,
-    double time,
-    double a,
-    double seed,
-  ) {
-    final f = math.sin(time * 8 + seed) * 5;
-    canvas.drawPath(
-      Path()
-        ..moveTo(p.dx - 10, p.dy - f)
-        ..quadraticBezierTo(p.dx - 4, p.dy - 3, p.dx, p.dy + 1)
-        ..quadraticBezierTo(p.dx + 4, p.dy - 3, p.dx + 10, p.dy - f)
-        ..quadraticBezierTo(p.dx + 4, p.dy + 1, p.dx, p.dy + 4)
-        ..quadraticBezierTo(p.dx - 4, p.dy + 1, p.dx - 10, p.dy - f)
-        ..close(),
-      _inkPaint(a),
-    );
   }
 
   // ------------------------------------------------------------- sahneler
