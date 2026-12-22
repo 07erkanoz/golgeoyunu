@@ -9,6 +9,7 @@ import 'entities.dart';
 import 'erlik.dart';
 import 'feedback.dart';
 import 'audio.dart';
+import 'deniz.dart' show seaColor;
 import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
@@ -811,11 +812,11 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     final mouth = center + Vector2(up.dx, up.dy) * 11;
     if (_breathT <= 0) {
       _breathT = 1.6 + math.sin(_anim * 7) * 0.5;
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 6; i++) {
         _bubbles.add((
-          mouth + Vector2(i * 1.2, -i * 2.5),
-          -i * 0.12,
-          1 + i * 0.3,
+          mouth + Vector2((i % 3) * 1.6 - 1, -i * 2.0),
+          -i * 0.10,
+          0.7 + (i * 5 % 7) * 0.28,
         ));
       }
     }
@@ -3129,7 +3130,121 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       canvas.restore();
       return;
     }
+    if (swimming && !isDead && level.seaTop != null) {
+      _renderInWater(canvas);
+      return;
+    }
     _renderBody(canvas);
+  }
+
+  /// Suyun içinde: gövdenin üstüne suyun rengi çöker, yukarıdan gelen ışık
+  /// sırtında dalgalanır; ardında ince su izleri kalır. Çizim aynı Sâye.
+  void _renderInWater(Canvas canvas) {
+    final derin = math.max(0.0, center.y - level.seaTop!);
+    final isik = math.exp(-derin / 700);
+    _drawWake(canvas);
+    final alan = Rect.fromCenter(
+      center: const Offset(w / 2, h / 2),
+      width: 92,
+      height: 92,
+    );
+    canvas.saveLayer(alan, Paint());
+    _renderBody(canvas);
+    final su = seaColor(derin);
+    canvas.drawRect(
+      alan,
+      Paint()
+        ..blendMode = BlendMode.srcATop
+        ..shader = ui.Gradient.linear(
+          const Offset(0, -6),
+          const Offset(0, h + 8),
+          [
+            Color.lerp(
+              su,
+              const Color(0xFFCFF4EA),
+              0.45 * isik,
+            )!.withValues(alpha: 0.30 + 0.16 * isik),
+            su.withValues(alpha: 0.30),
+          ],
+        ),
+    );
+    // Dalgaların topladığı ışık: gövdede gezinen kırık şeritler.
+    if (!Settings.lowGraphics) {
+      final p = Paint()
+        ..blendMode = BlendMode.srcATop
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 4; i++) {
+        final yol = Path();
+        final y0 = -8 + i * 13.0 + 5 * math.sin(_anim * 0.9 + i * 2.1);
+        for (var x = -10.0; x <= w + 10; x += 4) {
+          final y =
+              y0 +
+              3.4 * math.sin(x * 0.16 + _anim * 1.7 + i * 1.9) +
+              2.2 * math.sin(x * 0.31 - _anim * 1.2 + i);
+          x == -10 ? yol.moveTo(x, y) : yol.lineTo(x, y);
+        }
+        p
+          ..strokeWidth = 1.3 + 0.7 * math.sin(_anim * 1.4 + i * 1.3)
+          ..color = const Color(0xFFD2FFF2)
+              .withValues(alpha: (0.50 - 0.07 * i) * isik);
+        canvas.drawPath(yol, p);
+      }
+    }
+    canvas.restore();
+    // Önünden geçen ince su: Sâye suyun önünde değil, içinde durur.
+    final o = const Offset(w / 2, h / 2);
+    canvas.drawCircle(
+      o,
+      46,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          o,
+          46,
+          [
+            su.withValues(alpha: 0.13),
+            su.withValues(alpha: 0.09),
+            su.withValues(alpha: 0),
+          ],
+          const [0, 0.6, 1],
+        ),
+    );
+  }
+
+  /// Yüzerken yarılan suyun izi: gövdenin iki yanından geriye akan,
+  /// kıvrılıp sönen ince çizgiler.
+  void _drawWake(Canvas canvas) {
+    final v = velocity.length;
+    final k = ((v - 30) / 110).clamp(0.0, 1.0);
+    if (k <= 0) return;
+    final d = Offset(velocity.x / v, velocity.y / v);
+    final n = Offset(-d.dy, d.dx);
+    const o = Offset(w / 2, h / 2);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    for (final s in const [-1.0, 1.0]) {
+      for (var i = 0; i < 3; i++) {
+        final yol = Path();
+        for (var j = 0; j <= 8; j++) {
+          final u = j / 8;
+          final geri = -4 + (34 + 16 * i) * u;
+          final acik =
+              s * (7 + i * 4 + 9 * u) +
+              2.6 * u * math.sin(u * 7 - _anim * 6 + i * 2 + s);
+          final q = o - d * geri + n * acik;
+          j == 0 ? yol.moveTo(q.dx, q.dy) : yol.lineTo(q.dx, q.dy);
+        }
+        final uc = o - d * (30 + 16.0 * i);
+        p
+          ..strokeWidth = 1.2 - i * 0.2
+          ..shader = ui.Gradient.linear(o, uc, [
+            const Color(0xFFD8F6EE).withValues(alpha: (0.36 - i * 0.08) * k),
+            const Color(0x00D8F6EE),
+          ]);
+        canvas.drawPath(yol, p);
+      }
+    }
   }
 
   /// Karikatürize oranlar ve renk (iri baş, pabuç ve kavanoz, kırmızı

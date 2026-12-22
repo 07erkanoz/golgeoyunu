@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 
-import 'deer_rig.dart';
 import 'kukla.dart' show KuklaMode, PerdeSaye;
 import 'myth_figures.dart';
 import 'myth_shapes.dart';
@@ -12,6 +11,7 @@ import 'palette.dart';
 import 'shadow_art.dart';
 import 'tasvir_images.dart';
 import 'yerebatan_perde_art.dart';
+import 'deer_rig.dart';
 
 part 'perde_acilis.dart';
 part 'perde_acilis_cizim.dart';
@@ -29,6 +29,10 @@ part 'perde_kar.dart';
 part 'perde_peri.dart';
 part 'perde_kok.dart';
 part 'perde_demir.dart';
+part 'perde_gokler.dart';
+part 'perde_dugun.dart';
+part 'perde_yollar.dart';
+part 'perde_sarnic.dart';
 part 'perde_oyun.dart';
 part 'perde_motif.dart';
 part 'perde_kisi.dart';
@@ -461,15 +465,15 @@ class PerdePainter {
         case PerdeScene.ergenekon:
           _ergenekonPerdesi(canvas, time, progress);
         case PerdeScene.gok:
-          _gokScene(canvas, time, progress);
+          _gokPerdesi(canvas, time, progress);
         case PerdeScene.ulgen:
-          _ulgenScene(canvas, time, progress);
+          _ulgenPerdesi(canvas, time, progress);
         case PerdeScene.sema:
-          _semaScene(canvas, time, progress);
+          _semaPerdesi(canvas, time, progress);
         case PerdeScene.yesilKubbe:
-          _kubbeScene(canvas, time, progress);
+          _kubbePerdesi(canvas, time, progress);
         case PerdeScene.epilogue:
-          _endingScene(canvas, time, progress);
+          _sonPerde(canvas, time, progress);
       }
       // Bölümün efsane kahramanları kendi satırlarında perdeyi doldurur;
       // Kandilcilerden, ustadan söz eden satırda ana iplik (kovalama).
@@ -690,10 +694,6 @@ class PerdePainter {
 
   /// [a, b] aralığında 0→1 yumuşak geçiş.
   static double _span(double u, double a, double b) => _ease((u - a) / (b - a));
-
-  /// Görünürlük: [a]'da belirir, [b]'de kaybolur.
-  static double _shown(double u, double a, double b, [double fade = 0.25]) =>
-      math.min(_span(u, a, a + fade), 1 - _span(u, b - fade, b));
 
   static Paint _inkPaint(double a) =>
       Paint()..color = _ink.withValues(alpha: 0.92 * a);
@@ -1320,26 +1320,6 @@ class PerdePainter {
         );
       }
     }
-  }
-
-  static void _bird(
-    Canvas canvas,
-    Offset p,
-    double time,
-    double a,
-    double seed,
-  ) {
-    final f = math.sin(time * 8 + seed) * 5;
-    canvas.drawPath(
-      Path()
-        ..moveTo(p.dx - 10, p.dy - f)
-        ..quadraticBezierTo(p.dx - 4, p.dy - 3, p.dx, p.dy + 1)
-        ..quadraticBezierTo(p.dx + 4, p.dy - 3, p.dx + 10, p.dy - f)
-        ..quadraticBezierTo(p.dx + 4, p.dy + 1, p.dx, p.dy + 4)
-        ..quadraticBezierTo(p.dx - 4, p.dy + 1, p.dx - 10, p.dy - f)
-        ..close(),
-      _inkPaint(a),
-    );
   }
 
   // ------------------------------------------------------------- sahneler

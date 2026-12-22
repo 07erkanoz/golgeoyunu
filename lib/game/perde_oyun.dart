@@ -181,4 +181,32 @@ abstract final class Tasvir {
       _zPeri(c, const Offset(0, -56), 1, t, sol: false);
   static void erlik(Canvas c, double t, {double uyan = 1}) =>
       _zErlik(c, Offset.zero, 0.5, t, uyan: uyan);
+
+  /// Yerebatan: beli orijinde, omzu (9, −28); parmağının ucunu döndürür.
+  static Offset suIyesi(
+    Canvas c,
+    double t, {
+    double aci = -0.4,
+    double kalk = 1,
+    double goz = 1,
+    double bak = 0,
+    double bas = 0,
+  }) => _sSuIyesi(c, t, aci: aci, kalk: kalk, goz: goz, bak: bak, bas: bas);
+
+  /// Gözlerinin ortası orijinde, boyu ~74.
+  static void medusa(
+    Canvas c,
+    double zaman, {
+    double guc = 0.4,
+    double goz = 0,
+    bool muhur = false,
+    double gerin = 0,
+  }) => _sMedusa(c, zaman, guc: guc, goz: goz, muhur: muhur, gerin: gerin);
+
+  /// Üstü y=0'da, sol ucu x=0'da.
+  static void sal(Canvas c, double w, double t, {bool yat = true}) =>
+      _sSal(c, w, t, yat: yat);
+  static void sirik(Canvas c, Offset el, double evre, double yon) =>
+      _sSirik(c, el, evre, yon, 1);
+  static void vana(Canvas c, double don, double t) => _sVana(c, don, t);
 }

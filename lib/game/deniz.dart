@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
@@ -6,14 +5,17 @@ import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 
+import '../settings.dart';
 import 'audio.dart';
 import 'doku_akana.dart';
 import 'entities.dart';
 import 'erlik.dart';
 import 'golge_game.dart';
 import 'level.dart';
+import 'levels.dart' show LevelDef;
 import 'palette.dart';
 import 'player.dart';
+import 'su.dart';
 import 'perde.dart' show Tasvir;
 
 // ================================================================ Ak Ana'nın Denizi
@@ -76,31 +78,30 @@ class SeaWater extends Component with HasGameReference<GolgeGame> {
   @override
   void render(Canvas canvas) {
     final v = game.camera.visibleWorldRect.inflate(4);
-    if (v.top < surface) {
-      canvas.drawRect(
-        Rect.fromLTRB(v.left, v.top, v.right, surface),
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(0, surface - 260),
-            Offset(0, surface),
-            const [Color(0xFF0B1418), Color(0xFF21393C)],
-          ),
-      );
-    }
+    if (v.top < surface + 4) _gok(canvas, v);
     final top = math.max(v.top, surface);
     if (top < v.bottom) {
+      final yer = Rect.fromLTRB(
+        v.left,
+        math.max(v.top, surface - 5),
+        v.right,
+        v.bottom,
+      );
+      final su = Settings.lowGraphics ? null : Su.deniz(surface, v.left, _t);
       canvas.drawRect(
-        Rect.fromLTRB(v.left, top, v.right, v.bottom),
+        yer,
         Paint()
-          ..shader = ui.Gradient.linear(Offset(0, top), Offset(0, v.bottom), [
-            seaColor(top - surface),
-            seaColor(v.bottom - surface),
-          ]),
+          ..shader =
+              su ??
+              ui.Gradient.linear(Offset(0, top), Offset(0, v.bottom), [
+                seaColor(top - surface),
+                seaColor(v.bottom - surface),
+              ]),
       );
       if (Cartoon.on) {
-        // Doku: suyun içinde kâğıt oyma kayalar, yosunlar, mercanlar.
+        // Doku: suyun içinde uzak resifler ve yosun ormanı.
         canvas.save();
-        canvas.clipRect(Rect.fromLTRB(v.left, top, v.right, v.bottom));
+        canvas.clipRect(Rect.fromLTRB(v.left, top + 3, v.right, v.bottom));
         canvas.translate(v.left, v.top);
         paintAkAnaBackdrop(
           canvas,
@@ -127,270 +128,261 @@ class SeaWater extends Component with HasGameReference<GolgeGame> {
       );
       _surfaceLine(canvas, a.left, a.right, a.bottom);
     }
-    if (v.top < surface + 20 && v.bottom > surface - 20) {
-      // Yüzeyin alt yüzü: dalgalanan parlak bir çizgi.
-      final wave = Path()..moveTo(v.left, surface);
-      for (var x = v.left; x <= v.right + 12; x += 12) {
-        wave.lineTo(
-          x,
-          surface + math.sin(x / 37 + _t * 1.3) * 2 + math.sin(x / 13 - _t) * 1,
-        );
-      }
-      canvas.drawPath(
-        wave,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = const Color(0xFFCFF2EA).withValues(alpha: 0.55),
+  }
+
+  /// Suyun üstü: ay ışıklı gece. Suya inen ışık bu aydandır.
+  void _gok(Canvas canvas, Rect v) {
+    canvas.drawRect(
+      Rect.fromLTRB(v.left, v.top, v.right, surface + 4),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, surface - 420),
+          Offset(0, surface),
+          const [Color(0xFF060D18), Color(0xFF10263A), Color(0xFF2C5560)],
+          const [0, 0.6, 1],
+        ),
+    );
+    final yildiz = Paint();
+    for (var i = (v.left / 37).floor(); i * 37 < v.right; i++) {
+      final h = ((i * 73856093) ^ 19349663) & 0xffff;
+      final y = surface - 60 - (h % 330);
+      if (y < v.top) continue;
+      yildiz.color = const Color(0xFFE6F2F4).withValues(
+        alpha:
+            (0.25 + 0.35 * (h % 7) / 7) * (0.7 + 0.3 * math.sin(_t * 1.3 + h)),
       );
-      wave
-        ..lineTo(v.right + 12, surface + 18)
-        ..lineTo(v.left, surface + 18)
-        ..close();
-      canvas.drawPath(
-        wave,
-        Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(0, surface),
-            Offset(0, surface + 18),
-            [
-              const Color(0xFFBFEAE0).withValues(alpha: 0.28),
-              const Color(0xFFBFEAE0).withValues(alpha: 0),
-            ],
-          ),
+      canvas.drawCircle(
+        Offset(i * 37.0 + h % 31, y),
+        0.6 + (h % 5) * 0.16,
+        yildiz,
       );
     }
+    final ay = Offset(v.left + v.width * 0.62 - v.left * 0.02, surface - 168);
+    canvas.drawCircle(
+      ay,
+      150,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          ay,
+          150,
+          const [Color(0x59CFE8E6), Color(0x1ACFE8E6), Color(0x00CFE8E6)],
+          const [0, 0.4, 1],
+        ),
+    );
+    canvas.drawCircle(ay, 25, Paint()..color = const Color(0xFFE2EEEA));
+    final leke = Paint()..color = const Color(0x26708A90);
+    canvas.drawCircle(ay.translate(-7, -5), 6, leke);
+    canvas.drawCircle(ay.translate(6, 7), 8, leke);
+    canvas.drawCircle(ay.translate(9, -9), 3.4, leke);
   }
 }
 
-/// Suyun rengi kayaların ve yosunların üstüne de biner (derinlikte kayalar
-/// suyun içinde kaybolur); Sâye bunun üstünde, seçik kalır.
+/// Suyun içinde ışık: kayaların altı ve içi kararır, derinde her şey suyun
+/// rengine karışır. Kararma bölüm başına bir kez hesaplanan küçük bir
+/// haritadır (karo başına bir nokta), yumuşatılarak büyütülür.
 class SeaTint extends Component with HasGameReference<GolgeGame> {
   SeaTint(this.surface) : super(priority: 10);
 
   final double surface;
 
+  /// Haritanın dilimleri: (sol, sağ, ağ). Bölüm başına bir kez kurulur;
+  /// bölüm yeniden başlarken beklenecek bir yükleme yoktur.
+  static final _haritalar = <LevelDef, List<(double, double, Vertices)>>{};
+  late final _harita = _haritalar[game.level.def] ??= _hesapla(game.level);
+
+  static List<(double, double, Vertices)> _hesapla(Level lv) {
+    final w = lv.width, h = lv.height;
+    final yuz = lv.def.seaSurface ?? 0;
+    final isik = Float64List(w * h);
+    bool dolu(int c, int r) => lv.solid(c, r);
+    for (var c = 0; c < w; c++) {
+      var acik = true;
+      for (var r = 0; r < h; r++) {
+        if (r < yuz) {
+          isik[r * w + c] = dolu(c, r) ? 0.0 : 0.72;
+          // Suyun üstündeki ince kaya ışığı bütün keser.
+        }
+        if (dolu(c, r)) {
+          acik = false;
+        } else if (acik && r >= yuz) {
+          isik[r * w + c] = 1;
+        }
+      }
+    }
+    // Hava cepleri loş ama seçilir.
+    for (final (c0, r0, c1, r1) in lv.def.airPockets) {
+      for (var r = r0; r <= r1; r++) {
+        for (var c = c0; c <= c1; c++) {
+          if (!dolu(c, r)) isik[r * w + c] = 0.8;
+        }
+      }
+    }
+    for (var tur = 0; tur < 22; tur++) {
+      for (var i = 0; i < w * h; i++) {
+        final c = tur.isEven ? i % w : w - 1 - i % w;
+        final r = tur.isEven ? i ~/ w : h - 1 - i ~/ w;
+        final d = dolu(c, r);
+        var en = isik[r * w + c];
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            final cc = c + dc, rr = r + dr;
+            if ((dc == 0 && dr == 0) ||
+                cc < 0 ||
+                rr < 0 ||
+                cc >= w ||
+                rr >= h) {
+              continue;
+            }
+            final capraz = dc != 0 && dr != 0;
+            final k = d ? (capraz ? 0.62 : 0.74) : (capraz ? 0.90 : 0.93);
+            en = math.max(en, isik[rr * w + cc] * k);
+          }
+        }
+        isik[r * w + c] = en;
+      }
+    }
+    int renk(int c, int r) {
+      final d = dolu(c, r);
+      final l = math.max(isik[r * w + c], d ? 0.10 : 0.50);
+      final a = math.pow(1 - l, 1.15) * (d ? 0.86 : 0.72);
+      return ((255 * a).round() << 24) | 0x020E15;
+    }
+
+    // Karo ortaları köşe olur; aradaki renk kendiliğinden yumuşar.
+    const en = 40;
+    final out = <(double, double, Vertices)>[];
+    for (var c0 = 0; c0 < w - 1; c0 += en) {
+      final n = math.min(en, w - 1 - c0) + 1;
+      final yer = Float32List(n * h * 2);
+      final renkler = Int32List(n * h);
+      final uc = Uint16List((n - 1) * (h - 1) * 6);
+      var k = 0;
+      for (var r = 0; r < h; r++) {
+        for (var c = 0; c < n; c++) {
+          final i = r * n + c;
+          // Haritanın kıyısındaki köşeler dışa taşar: kenarda şerit kalmaz.
+          yer[i * 2] = c0 + c == 0
+              ? -600
+              : (c0 + c == w - 1 ? w * kTile + 600 : (c0 + c + 0.5) * kTile);
+          yer[i * 2 + 1] = r == 0
+              ? -600
+              : (r == h - 1 ? h * kTile + 600 : (r + 0.5) * kTile);
+          renkler[i] = renk(c0 + c, r);
+          if (c == n - 1 || r == h - 1) continue;
+          for (final v in [i, i + 1, i + n, i + 1, i + n + 1, i + n]) {
+            uc[k++] = v;
+          }
+        }
+      }
+      out.add((
+        c0 == 0 ? -600 : (c0 + 0.5) * kTile,
+        c0 + n == w ? w * kTile + 600 : (c0 + n - 0.5) * kTile,
+        Vertices.raw(VertexMode.triangles, yer, colors: renkler, indices: uc),
+      ));
+    }
+    return out;
+  }
+
   @override
   void render(Canvas canvas) {
     final v = game.camera.visibleWorldRect.inflate(4);
     final top = math.max(v.top, surface);
-    if (top >= v.bottom) return;
-    // Yüzeye yakın kayalar seçik kalır; derinde suyun içinde kaybolur.
-    Color tint(double y) => seaColor(
-      y - surface,
-    ).withValues(alpha: 0.18 + 0.42 * ((y - surface) / 1600).clamp(0.0, 1.0));
     canvas.save();
     for (final a in game.level.airRects) {
       if (a.overlaps(v)) canvas.clipRect(a, clipOp: ClipOp.difference);
     }
-    canvas.drawRect(
-      Rect.fromLTRB(v.left, top, v.right, v.bottom),
-      Paint()
-        ..shader = ui.Gradient.linear(Offset(0, top), Offset(0, v.bottom), [
-          tint(top),
-          tint(v.bottom),
-        ]),
-    );
+    if (top < v.bottom) {
+      // Yüzeye yakın kayalar seçik kalır; derinde suyun içinde kaybolur.
+      Color tint(double y) => seaColor(
+        y - surface,
+      ).withValues(alpha: 0.10 + 0.40 * ((y - surface) / 1600).clamp(0.0, 1.0));
+      canvas.drawRect(
+        Rect.fromLTRB(v.left, top, v.right, v.bottom),
+        Paint()
+          ..shader = ui.Gradient.linear(Offset(0, top), Offset(0, v.bottom), [
+            tint(top),
+            tint(v.bottom),
+          ]),
+      );
+    }
     canvas.restore();
-  }
-}
-
-/// Yüzeyden inen ışık huzmeleri: ağır ağır salınır, derinde söner. Her
-/// karede bulanıklık yok: üst üste üç saydam şerit.
-class SeaShafts extends Component with HasGameReference<GolgeGame> {
-  SeaShafts(this.surface) : super(priority: 34);
-
-  final double surface;
-
-  /// Işığın indiği en derin yer (px).
-  static const double reach = 1400;
-  double _t = 0;
-
-  @override
-  void update(double dt) => _t += dt;
-
-  @override
-  void render(Canvas canvas) {
-    final v = game.camera.visibleWorldRect;
-    if (v.top > surface + reach || v.bottom < surface) return;
-    final paint = Paint()..blendMode = BlendMode.plus;
-    // Huzmeler dünyaya sabit (kamera kaydıkça yerinde kalır).
-    final first = (v.left / 140).floor() - 2;
-    final last = (v.right / 140).ceil() + 2;
-    for (var i = first; i <= last; i++) {
-      final seed = (i * 7919) % 97 / 97.0;
-      if (seed < 0.35) continue;
-      final x = i * 140.0 + seed * 60;
-      // Yalnız gökyüzüne açık suda: kaya tavanın altına ışık inmez.
-      final lv = game.level;
-      final col = (x / kTile).floor();
-      final row = (surface / kTile).floor();
-      var roofed = false;
-      for (var r = 0; r <= row + 2 && !roofed; r++) {
-        roofed = lv.solid(col, r);
-      }
-      if (roofed) continue;
-      final sway = math.sin(_t * 0.35 + seed * 6) * 22;
-      final w = 18 + seed * 30;
-      final bright = 0.5 + 0.5 * math.sin(_t * 0.6 + seed * 9);
-      for (final k in const [1.0, 0.6, 0.3]) {
-        final path = Path()
-          ..moveTo(x - w * k, surface)
-          ..lineTo(x + w * k, surface)
-          ..lineTo(x + sway + 120 + w * k * 2.2, surface + reach)
-          ..lineTo(x + sway + 120 - w * k * 2.2, surface + reach)
-          ..close();
-        paint.shader = ui.Gradient.linear(
-          Offset(0, surface),
-          const Offset(0, 0) + Offset(0, surface + reach),
-          [
-            const Color(0xFFBFEFE2).withValues(alpha: 0.075 * bright),
-            const Color(0xFFBFEFE2).withValues(alpha: 0),
-          ],
-        );
-        canvas.drawPath(path, paint);
-      }
+    final p = Paint();
+    for (final (x0, x1, ag) in _harita) {
+      if (x1 < v.left || x0 > v.right) continue;
+      canvas.drawVertices(ag, BlendMode.dst, p);
     }
   }
 }
 
-/// Su altı ışık ağı (kostik): su yüzünden süzülen ışık kayaların ve suyun
-/// üstünde dalgalanan ince bir ağ çizer; iki kat ayrı yönlere ağır ağır
-/// kayar. Yüzeye yakın en belirgin, derine indikçe söner. Desen bir kez
-/// küçük bir resme çizilir, her karede yalnız kaydırılarak boyanır.
+/// Su altı ışığı (kostik): dalgaların topladığı ışık yalnız kayaların üst
+/// yüzünde gezinir; göğe kapalı yerlerde ve derinde söner.
 class SeaCaustics extends Component with HasGameReference<GolgeGame> {
   SeaCaustics(this.surface) : super(priority: 11);
 
   final double surface;
   static const double reach = 1100;
+  static const double _boy = 34;
   double _t = 0;
+
+  /// Işık alan üst yüzler: (sol, sağ, y).
+  final _yuzler = <(double, double, double)>[];
+
+  @override
+  void onLoad() {
+    final lv = game.level;
+    final yuz = lv.def.seaSurface ?? 0;
+    int? bas;
+    var satir = -1;
+    void kapat(int c) {
+      if (bas != null) {
+        _yuzler.add((bas! * kTile, c * kTile, satir * kTile));
+      }
+      bas = null;
+    }
+
+    for (var c = 0; c < lv.width; c++) {
+      var r = 0;
+      while (r < lv.height && !lv.solid(c, r)) {
+        r++;
+      }
+      if (r <= yuz || r >= lv.height) {
+        kapat(c);
+        continue;
+      }
+      if (bas != null && r != satir) kapat(c);
+      bas ??= c;
+      satir = r;
+    }
+    kapat(lv.width);
+  }
 
   @override
   void update(double dt) => _t += dt;
 
-  static ui.Image? _tile;
-  static const int _size = 256;
-
-  @override
-  Future<void> onLoad() async {
-    _tile ??= await _pattern();
-  }
-
-  /// Döşenebilir hücreli ışık ağı: rastgele noktaların hücre sınırları
-  /// (en yakın iki noktaya uzaklıklar birbirine yakınsa) parlak ince
-  /// çizgi olur; su altında güneşin kırılarak düştüğü ağ böyledir.
-  static Future<ui.Image> _pattern() {
-    final r = math.Random(11);
-    final pts = <Offset>[
-      for (var i = 0; i < 22; i++)
-        Offset(r.nextDouble() * _size, r.nextDouble() * _size),
-    ];
-    final px = Uint8List(_size * _size * 4);
-    for (var y = 0; y < _size; y++) {
-      for (var x = 0; x < _size; x++) {
-        var f1 = double.infinity, f2 = double.infinity;
-        for (final p in pts) {
-          // Döşenebilsin: noktanın en yakın kopyası.
-          var dx = (x - p.dx).abs();
-          var dy = (y - p.dy).abs();
-          if (dx > _size / 2) dx = _size - dx;
-          if (dy > _size / 2) dy = _size - dy;
-          final d = math.sqrt(dx * dx + dy * dy);
-          if (d < f1) {
-            f2 = f1;
-            f1 = d;
-          } else if (d < f2) {
-            f2 = d;
-          }
-        }
-        final e = f2 - f1;
-        final k = (1 - (e / 9).clamp(0.0, 1.0));
-        final a = (math.pow(k, 3) * 255).round();
-        final i = (y * _size + x) * 4;
-        px[i] = a;
-        px[i + 1] = a;
-        px[i + 2] = a;
-        px[i + 3] = a;
-      }
-    }
-    final done = Completer<ui.Image>();
-    ui.decodeImageFromPixels(
-      px,
-      _size,
-      _size,
-      ui.PixelFormat.rgba8888,
-      done.complete,
-    );
-    return done.future;
-  }
-
   @override
   void render(Canvas canvas) {
     final v = game.camera.visibleWorldRect;
-    final top = math.max(v.top, surface);
-    final bottom = math.min(v.bottom, surface + reach);
-    if (top >= bottom) return;
-    final img = _tile;
-    if (img == null) return;
-    canvas.save();
-    // Hava ceplerinde ışık ağı yok.
-    for (final a in game.level.airRects) {
-      if (a.overlaps(v)) canvas.clipRect(a, clipOp: ClipOp.difference);
-    }
-    // Derinliğe göre sönme: birkaç yatay kuşakta azalan saydamlık.
-    const bands = 6;
-    final band = reach / bands;
-    for (final (sx, sy, sc, a) in [
-      (9.0, 4.0, 1.0, 0.13),
-      (-6.0, 7.0, 1.37, 0.09),
-    ]) {
-      final m = Float64List.fromList([
-        sc,
-        0,
-        0,
-        0,
-        0,
-        sc,
-        0,
-        0,
-        0,
-        0,
-        1,
-        0,
-        _t * sx + math.sin(_t * 0.3) * 18,
-        _t * sy,
-        0,
-        1,
-      ]);
-      for (var k = 0; k < bands; k++) {
-        final y0 = surface + k * band;
-        final y1 = y0 + band;
-        if (y1 <= top || y0 >= bottom) continue;
-        final fade = 1 - (k + 0.5) / bands;
-        canvas.drawRect(
-          Rect.fromLTRB(
-            v.left,
-            math.max(y0, top),
-            v.right,
-            math.min(y1, bottom),
-          ),
-          Paint()
-            ..blendMode = BlendMode.plus
-            ..filterQuality = FilterQuality.low
-            ..colorFilter = ColorFilter.mode(
-              const Color(0xFFBFF0E4).withValues(alpha: a * fade * fade),
-              BlendMode.modulate,
-            )
-            ..shader = ImageShader(
-              img,
-              TileMode.repeated,
-              TileMode.repeated,
-              m,
-            ),
-        );
+    for (final (x0, x1, y) in _yuzler) {
+      if (x1 < v.left || x0 > v.right || y > v.bottom || y < v.top - _boy) {
+        continue;
       }
+      final guc = 1 - (y - surface) / reach;
+      if (guc <= 0) continue;
+      final yer = Rect.fromLTRB(
+        math.max(x0, v.left),
+        y - 2,
+        math.min(x1, v.right),
+        y + _boy,
+      );
+      final s = Su.kostik(yer, _t, 0.55 * guc);
+      if (s == null) return;
+      canvas.drawRect(
+        yer,
+        Paint()
+          ..shader = s
+          ..blendMode = BlendMode.plus,
+      );
     }
-    canvas.restore();
   }
 }
 
@@ -410,60 +402,17 @@ class Kelp extends PositionComponent {
   void update(double dt) => _t += dt;
 
   @override
-  void render(Canvas canvas) {
-    final n = (tall / 14).ceil();
-    final pts = <Offset>[];
-    for (var i = 0; i <= n; i++) {
-      final k = i / n;
-      final x =
-          math.sin(_t * 0.8 + seed * 5 - k * 2.2) * 12 * k * k +
-          math.sin(_t * 0.35 + seed) * 5 * k;
-      pts.add(Offset(x, -tall * k));
-    }
-    final color = front ? const Color(0xF0040A0B) : const Color(0xFF12383A);
-    final stem = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = front ? 3.4 : 2.6
-      ..strokeCap = StrokeCap.round;
-    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
-    for (final p in pts.skip(1)) {
-      path.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(path, stem);
-    final leaf = Paint()..color = color;
-    for (var i = 1; i < pts.length; i++) {
-      final p = pts[i];
-      final k = i / pts.length;
-      final side = i.isEven ? 1.0 : -1.0;
-      // Yaprak akışa yatar: kökü sapta, ucu yana ve yukarı, dalgalı şerit.
-      final len = (front ? 30.0 : 24.0) * (1 - k * 0.35);
-      final flow = math.sin(_t * 1.1 + i * 0.7 + seed) * 0.3;
-      final a = -math.pi / 2 + side * (0.95 + flow * side) + 0.25;
-      final dir = Offset(math.cos(a), math.sin(a));
-      final nrm = Offset(-dir.dy, dir.dx);
-      final wid = front ? 4.2 : 3.4;
-      final top = <Offset>[];
-      final bot = <Offset>[];
-      for (var j = 0; j <= 6; j++) {
-        final u = j / 6;
-        final ripple = math.sin(_t * 3 + u * 7 + i) * 1.6 * u;
-        final c = p + dir * (len * u) + nrm * ripple;
-        final half =
-            wid *
-            math.sin(math.min(1, u * 1.6) * math.pi * 0.5) *
-            (1 - u * 0.75);
-        top.add(c + nrm * half);
-        bot.add(c - nrm * half);
-      }
-      canvas.drawPath(
-        Path()..addPolygon([...top, ...bot.reversed], true),
-        leaf,
-      );
-      // Hava kesesi.
-      if (i % 2 == 1) canvas.drawCircle(p + dir * 2.5, 2.1, leaf);
-    }
-  }
+  void render(Canvas canvas) => paintYosun(
+    canvas,
+    Offset.zero,
+    tall,
+    _t,
+    seed,
+    front ? const Color(0xFF08140F) : const Color(0xFF14302A),
+    front ? const Color(0xFF24401F) : const Color(0xFF4A6C3E),
+    s: front ? 1.12 : 0.9,
+    damar: front,
+  );
 }
 
 /// Balık sürüsü: bir yol boyunca birlikte döner; Sâye hızla içinden
@@ -533,7 +482,13 @@ class FishSchool extends Component with HasGameReference<GolgeGame> {
 
   @override
   void render(Canvas canvas) {
-    final body = Paint()..color = const Color(0xFF0B2226);
+    final body = Paint()
+      ..shader = ui.Gradient.linear(
+        const Offset(0, -3),
+        const Offset(0, 3),
+        const [Color(0xFF123038), Color(0xFF4E7E80), Color(0xFFB4D8D0)],
+        const [0, 0.55, 1],
+      );
     final glint = Paint()
       ..color = const Color(0xFFCFEFEA).withValues(alpha: 0.35)
       ..strokeWidth = 0.8;

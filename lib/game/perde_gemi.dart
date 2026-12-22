@@ -883,6 +883,7 @@ void _nHayvan(
   double a = 1,
   double rot = 0,
   double isik = 0,
+  bool ak = false,
 }) {
   if (a <= 0.01) return;
   final b = yol.getBounds();
@@ -907,7 +908,7 @@ void _nHayvan(
       c.drawPath(yol, _stroke(_hole(0.8 * isik * a), 1.3 / s));
     }
   } else {
-    final el = _Deri(c, 1).._deri(yol, boya, kontur: 1.5 / s);
+    final el = _Deri(c, 1, ak ? 0.95 : 0).._deri(yol, boya, kontur: 1.5 / s);
     c.save();
     c.clipPath(yol);
     for (var i = 0; i < 16; i++) {

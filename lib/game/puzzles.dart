@@ -6,8 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 
 import 'ark_animals.dart';
-import 'cistern_water.dart';
 import 'feedback.dart';
+import '../settings.dart';
 import 'audio.dart';
 import 'game_rng.dart';
 import 'creatures.dart';
@@ -21,6 +21,7 @@ import 'palette.dart';
 import 'perde.dart';
 import 'persist.dart';
 import 'player.dart';
+import 'su.dart';
 import 'rig.dart';
 import 'strings.dart';
 
@@ -500,53 +501,38 @@ class WaterBasin extends Component
   void render(Canvas canvas) {
     final body = Rect.fromLTRB(area.left, surface, area.right, area.bottom);
     if (body.height <= 0) return;
-    final cistern = game.level.def.theme == LevelTheme.cistern;
-    canvas.drawRect(
-      body,
-      Paint()
-        ..shader = cistern
-            ? ui.Gradient.linear(
-                body.topLeft,
-                body.topLeft + const Offset(0, 90),
-                CisternWater.palette,
-              )
-            : ui.Gradient.linear(body.topLeft, body.bottomLeft, [
-                const Color(0xFF1A3034).withValues(alpha: 0.9),
-                const Color(0xFF0C0605).withValues(alpha: 0.95),
-              ]),
-    );
-    // Yüzey: dalgalı, parlak bir kenar; su hareket ederken çalkalanır,
-    // durduğu an bir kez parlar.
+    // Su hareket ederken çalkalanır, durduğu an bir kez parlar.
     final glow = _settle;
-    if (cistern) {
-      CisternWater.edge(
-        canvas,
-        area.left,
-        area.right,
-        surface,
-        _t,
-        agitation: moving ? 0.65 : glow,
-      );
-    } else {
-      final edge = Paint()
-        ..style = PaintingStyle.stroke
-        ..color = const Color(0xFFE6A066)
-            .withValues(alpha: (moving ? 0.75 : 0.6) + 0.25 * glow)
-        ..strokeWidth = 2 + glow;
-      final wave = Path()..moveTo(area.left, surface + 1);
-      for (var x = area.left + 4; x <= area.right; x += 4) {
-        final wob =
-            math.sin(_t * (moving ? 6 : 2) + x * 0.13) * (moving ? 2.2 : 1.2);
-        wave.lineTo(x, surface + 1 + wob);
-      }
-      canvas.drawPath(wave, edge);
-      canvas.drawRect(
-        Rect.fromLTRB(area.left, surface, area.right, surface + 6),
-        Paint()
-          ..color = const Color(0xFFE6A066)
-              .withValues(alpha: 0.16 + 0.2 * glow),
-      );
+    final renk = SuRengi.of(game.level.def.theme);
+    final p = game.player;
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(body.left, body.top - 4, body.right, body.bottom),
+    );
+    Su.govde(canvas, body, renk);
+    if (p != null &&
+        !p.isDead &&
+        !Settings.lowGraphics &&
+        p.center.x > area.left &&
+        p.center.x < area.right &&
+        p.position.y + p.size.y <= surface + 6) {
+      Su.canli(canvas, body, _t, p.renderTree);
     }
+    Su.yuz(
+      canvas,
+      body,
+      renk,
+      _t,
+      calkanti: moving ? 1.4 : renk.calkanti + 0.6 * glow,
+      a: p == null || p.isDead || p.lightVisual.y > surface
+          ? SuIsigi.yok
+          : SuIsigi(
+              p.lightVisual.x,
+              0.85 * (1 - (surface - p.lightVisual.y) / 300).clamp(0.0, 1.0),
+              const Color(0xFFFFC868),
+            ),
+    );
+    canvas.restore();
     // Durunca yüzeyde ortadan yayılan halkalar.
     if (glow > 0) {
       final k = 1 - glow;
@@ -691,95 +677,7 @@ class Valve extends PositionComponent with HasGameReference<GolgeGame>, Usable {
   }
 
   @override
-  void render(Canvas canvas) {
-    // Bakır boru: yerden çıkar, dirsek, flanş ve somunlar.
-    final pipe = Paint()
-      ..shader = ui.Gradient.linear(
-        const Offset(-3.5, 0),
-        const Offset(3.5, 0),
-        const [Color(0xFF8A5A3A), Color(0xFF4A2A18), Color(0xFF241408)],
-        const [0, 0.45, 1],
-      );
-    canvas.drawRect(const Rect.fromLTWH(-3.5, -14, 7, 14), pipe);
-    for (final y in [-3.0, -13.0]) {
-      canvas.drawRect(
-        Rect.fromLTWH(-5, y - 1.5, 10, 3),
-        Paint()..color = const Color(0xFF3A2416),
-      );
-      for (final x in [-3.5, 3.5]) {
-        canvas.drawCircle(
-          Offset(x, y),
-          0.8,
-          Paint()..color = const Color(0xFFB08A60),
-        );
-      }
-    }
-    // Patina lekesi.
-    canvas.drawOval(
-      const Rect.fromLTWH(-3, -10, 4, 3),
-      Paint()..color = const Color(0xFF4A7A68).withValues(alpha: 0.5),
-    );
-    // Dökme demir çark: kalın jant, kıvrık kollar, ortada göbek.
-    canvas.save();
-    canvas.translate(0, -18);
-    canvas.rotate(_spin);
-    canvas.drawCircle(
-      Offset.zero,
-      8.5,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.8
-        ..color = const Color(0xFF1E1A18),
-    );
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset.zero, radius: 8.5),
-      math.pi * 1.1,
-      math.pi * 0.7,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = const Color(0xFFB0A090).withValues(alpha: 0.55),
-    );
-    final spoke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFF1E1A18);
-    for (var i = 0; i < 5; i++) {
-      final a = i * 2 * math.pi / 5;
-      canvas.drawPath(
-        Path()
-          ..moveTo(0, 0)
-          ..quadraticBezierTo(
-            math.cos(a + 0.4) * 5,
-            math.sin(a + 0.4) * 5,
-            math.cos(a) * 8,
-            math.sin(a) * 8,
-          ),
-        spoke,
-      );
-    }
-    // Tutamak düğmesi.
-    canvas.drawCircle(
-      const Offset(0, -8.5),
-      1.6,
-      Paint()..color = const Color(0xFF4A2C18),
-    );
-    canvas.restore();
-    canvas.drawCircle(
-      const Offset(0, -18),
-      2.4,
-      Paint()..color = const Color(0xFF2A2624),
-    );
-    canvas.drawCircle(
-      const Offset(0, -18),
-      1.3,
-      Paint()
-        ..color = (fill ? const Color(0xFF7FB8D0) : const Color(0xFFD08A5A))
-            .withValues(alpha: 0.9),
-    );
-  }
+  void render(Canvas canvas) => Tasvir.vana(canvas, _spin, _spin);
 }
 
 // ================================================================== Ayna

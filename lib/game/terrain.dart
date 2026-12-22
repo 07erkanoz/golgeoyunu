@@ -5,7 +5,6 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flutter/foundation.dart';
 
-import 'cistern_water.dart';
 import 'doku_kar.dart';
 import 'doku_kule.dart';
 import 'doku_akana.dart';
@@ -16,11 +15,13 @@ import 'doku_konya.dart';
 import 'doku_nemrut.dart';
 import 'doku_otuken.dart';
 import 'doku_peri.dart';
+import 'doku_yerebatan.dart';
 import 'entities.dart';
 import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
 import 'palette.dart';
+import 'su.dart';
 import '../settings.dart';
 
 /// Arazinin bir dilimi: önceden çizilmiş resim ve kapladığı alan.
@@ -478,18 +479,10 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
         case '#' when lv.isIce(c, r):
           _iceBlock(canvas, lv, c, r, x, y, rnd);
         case '#' when cartoon:
-          _cartoonStone(canvas, lv, c, r, x, y, rnd);
-          for (final side in [-1, 1]) {
-            if (lv.solid(c + side, r)) continue;
-            final ex = side < 0 ? x : x + kTile;
-            for (var i = 0; i < 2; i++) {
-              canvas.drawCircle(
-                Offset(ex, y + 4 + rnd.nextDouble() * (kTile - 8)),
-                1.5 + rnd.nextDouble() * 2.5,
-                ink,
-              );
-            }
-          }
+          paintSarnicTas(canvas, lv, c, r, x.toDouble(), y.toDouble());
+        case '#' when Cartoon.on && theme == LevelTheme.sea:
+          // Denizin aşındırdığı kaya: yosun, mercan, sünger.
+          paintAkAnaTile(canvas, lv, c, r, x, y);
         case '#':
           canvas.drawRect(
             Rect.fromLTWH(x - 0.5, y - 0.5, kTile + 1, kTile + 1),
@@ -562,10 +555,6 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
               lv.def.skiSurface == null) {
             // Doku: oyma kaya katmanları, kalın kar örtüsü, saçak.
             paintKarTile(canvas, lv, c, r, x, y);
-          }
-          if (Cartoon.on && theme == LevelTheme.sea) {
-            // Doku: denizin aşındırdığı kaya, su oyukları, midyeler.
-            paintAkAnaTile(canvas, lv, c, r, x, y);
           }
           if (Cartoon.on && theme == LevelTheme.forest) {
             // Doku: kök sarmış toprak, yosunlu çim örtüsü.
@@ -762,7 +751,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
             );
           }
         case 'D':
-          _medusa(
+          paintSarnicMedusa(
             canvas,
             Offset(x + kTile / 2, y + kTile / 2 + 4),
             c.isOdd ? math.pi / 2 : math.pi,
@@ -1249,67 +1238,41 @@ const _rim = Color(0xFF8A4A2A);
 void _cisternVaults(Canvas canvas, Level lv, int c0, int c1) {
   final ceiling = _ceilingBottom(lv, 1);
   final cartoon = Cartoon.on;
-  final ink = Paint()..color = cartoon ? Cartoon.stoneDeep : kInk;
+  final ink = Paint()..color = kInk;
   const span = kTile * 5;
   for (var x = kTile * 1.5; x < lv.pixelWidth; x += span) {
     if (x < c0 * kTile || x >= (c1 + 1) * kTile) continue;
-    canvas.drawPath(
-      Path()
-        ..moveTo(x, ceiling - 1)
-        ..lineTo(x, ceiling + 64)
-        ..quadraticBezierTo(x + span / 2, ceiling - 24, x + span, ceiling + 64)
-        ..lineTo(x + span, ceiling - 1)
-        ..close(),
-      ink,
-    );
     if (cartoon) {
-      // Kemerin ışık alan kalın çizgi film kenarı ve dizili kemer taşları.
+      // Tavandan sarkan taş kütlenin üstüne kemer çizilmez.
+      final acik = Path()
+        ..addRect(Rect.fromLTRB(x - 1, 0, x + span + 1, ceiling));
+      for (var k = (x / kTile).floor(); k * kTile < x + span; k++) {
+        for (var r = ceiling ~/ kTile; r < ceiling ~/ kTile + 3; r++) {
+          if (lv.solid(k, r)) continue;
+          acik.addRect(
+            Rect.fromLTWH(k * kTile, r * kTile, kTile, kTile).inflate(0.3),
+          );
+        }
+      }
+      canvas.save();
+      canvas.clipPath(acik);
+      paintSarnicKemer(canvas, x, span, ceiling);
+      canvas.restore();
+    } else {
       canvas.drawPath(
         Path()
-          ..moveTo(x, ceiling + 64)
+          ..moveTo(x, ceiling - 1)
+          ..lineTo(x, ceiling + 64)
           ..quadraticBezierTo(
             x + span / 2,
             ceiling - 24,
             x + span,
             ceiling + 64,
-          ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 5.0
-          ..color = Cartoon.archRim.withValues(alpha: 0.55),
+          )
+          ..lineTo(x + span, ceiling - 1)
+          ..close(),
+        ink,
       );
-      canvas.drawPath(
-        Path()
-          ..moveTo(x, ceiling + 62)
-          ..quadraticBezierTo(
-            x + span / 2,
-            ceiling - 26,
-            x + span,
-            ceiling + 62,
-          ),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.8
-          ..color = Cartoon.lipHot.withValues(alpha: 0.65),
-      );
-      // Kemer boyunca radyal taş derzleri (voussoir) ve tepe kilit taşı.
-      final jointPaint = Paint()
-        ..color = Cartoon.seam.withValues(alpha: 0.75)
-        ..strokeWidth = 1.4;
-      for (var k = 1; k < 8; k++) {
-        final t = k / 8.0;
-        final ax = x + span * t;
-        final ay =
-            (1 - t) * (1 - t) * (ceiling + 64) +
-            2 * (1 - t) * t * (ceiling - 24) +
-            t * t * (ceiling + 64);
-        final nx = (t - 0.5) * 10;
-        canvas.drawLine(
-          Offset(ax, ay + 2),
-          Offset(ax + nx, ay - 9),
-          jointPaint,
-        );
-      }
     }
     final c = (x / kTile).floor();
     var hasFront = false;
@@ -1450,9 +1413,10 @@ void _column(
   double bottom, {
   bool back = false,
   bool cartoon = false,
+  bool aglayan = false,
 }) {
   if (cartoon) {
-    _cartoonColumn(canvas, cx, top, bottom, back: back);
+    paintSarnicSutun(canvas, cx, top, bottom, arka: back, aglayan: aglayan);
     return;
   }
   final body = Paint()..color = back ? const Color(0xFF1C100B) : _stone;
@@ -1561,7 +1525,7 @@ void _konseptWalkway(Canvas canvas, Level lv, int c, int r) {
     return deckBottom + spring * (1 - math.sin(math.pi * u));
   }
 
-  final stone = Paint()..color = Cartoon.stone;
+  final stone = Paint()..color = const Color(0xFF3A1C10);
   // Kemer köşeliği (göğüs taşı): döşemenin altından kemer eğrisine.
   final spandrel = Path()..moveTo(x - 0.5, deckBottom - 1);
   for (var ax = x; ax <= x + kTile; ax += 4) {
@@ -1589,29 +1553,7 @@ void _konseptWalkway(Canvas canvas, Level lv, int c, int r) {
   void pier(double px) {
     final bottom = water;
     if (bottom <= deckBottom) return;
-    final body = Rect.fromLTRB(px - 7, deckBottom, px + 7, bottom);
-    canvas.drawRect(
-      body,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(px - 7, 0),
-          Offset(px + 7, 0),
-          [Cartoon.colGrad[0], Cartoon.colGrad[1], Cartoon.colGrad[2]],
-          const [0.0, 0.35, 1.0],
-        ),
-    );
-    // Taş sıraları.
-    final seam = Paint()
-      ..color = Cartoon.seam.withValues(alpha: 0.6)
-      ..strokeWidth = 1.2;
-    for (var sy = deckBottom + 18; sy < bottom - 4; sy += 18) {
-      canvas.drawLine(Offset(px - 7, sy), Offset(px + 7, sy), seam);
-    }
-    // Ayak başlığı.
-    canvas.drawRect(
-      Rect.fromLTRB(px - 9, deckBottom, px + 9, deckBottom + 5),
-      stone,
-    );
+    paintSarnicAyak(canvas, px, deckBottom, bottom);
   }
 
   if (p == 0) pier(x + (left ? 7 : 0));
@@ -1624,91 +1566,7 @@ void _konseptWalkway(Canvas canvas, Level lv, int c, int r) {
     x + kTile + (right ? 3 : 0.5),
     deckBottom,
   );
-  canvas.drawRect(
-    top,
-    Paint()
-      ..shader = ui.Gradient.linear(
-        Offset(0, y),
-        Offset(0, deckBottom),
-        [Cartoon.lip, Cartoon.stone, Cartoon.stoneDeep],
-        const [0.0, 0.3, 1.0],
-      ),
-  );
-  canvas.drawRect(
-    Rect.fromLTRB(top.left, y, top.right, y + 2.2),
-    Paint()..color = Cartoon.lipHot.withValues(alpha: 0.85),
-  );
-  final joint = Paint()
-    ..color = Cartoon.seam.withValues(alpha: 0.7)
-    ..strokeWidth = 1.3;
-  final jx = x + ((c * 11) % 2 == 0 ? kTile * 0.5 : kTile * 0.85);
-  canvas.drawLine(Offset(jx, y + 3), Offset(jx, deckBottom), joint);
-  canvas.drawLine(
-    Offset(top.left, deckBottom - 0.5),
-    Offset(top.right, deckBottom - 0.5),
-    joint,
-  );
-}
-
-void _medusa(Canvas canvas, Offset c, double rotation) {
-  canvas.save();
-  canvas.translate(c.dx, c.dy);
-  canvas.rotate(rotation);
-  final stone = Paint()..color = const Color(0xFF2A1911);
-  final carve = Paint()
-    ..color = const Color(0xFF9A5A36).withValues(alpha: 0.6)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.4
-    ..strokeCap = StrokeCap.round;
-  // Yılan saçlar.
-  for (var i = 0; i < 9; i++) {
-    final a = -math.pi * 0.9 + i * (math.pi * 1.8 / 8);
-    final p0 = Offset(math.cos(a) * 14, math.sin(a) * 14);
-    final p1 = Offset(math.cos(a) * 24, math.sin(a) * 24);
-    final bend = Offset(-math.sin(a) * 5, math.cos(a) * 5);
-    canvas.drawPath(
-      Path()
-        ..moveTo(p0.dx, p0.dy)
-        ..quadraticBezierTo(
-          (p0 + p1).dx / 2 + bend.dx,
-          (p0 + p1).dy / 2 + bend.dy,
-          p1.dx,
-          p1.dy,
-        ),
-      Paint()
-        ..color = const Color(0xFF2A1911)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-  canvas.drawOval(const Rect.fromLTRB(-16, -19, 16, 19), stone);
-  canvas.drawArc(
-    const Rect.fromLTRB(-9, -8, -2, -2),
-    math.pi,
-    math.pi,
-    false,
-    carve,
-  );
-  canvas.drawArc(
-    const Rect.fromLTRB(2, -8, 9, -2),
-    math.pi,
-    math.pi,
-    false,
-    carve,
-  );
-  canvas.drawCircle(const Offset(-5.5, -4), 1.2, carve);
-  canvas.drawCircle(const Offset(5.5, -4), 1.2, carve);
-  canvas.drawLine(const Offset(0, -3), const Offset(-1.5, 5), carve);
-  canvas.drawArc(
-    const Rect.fromLTRB(-6, 6, 6, 12),
-    0.2,
-    math.pi - 0.4,
-    false,
-    carve,
-  );
-  canvas.drawOval(const Rect.fromLTRB(-16, -19, 16, 19), carve);
-  canvas.restore();
+  paintSarnicDoseme(canvas, top, c);
 }
 
 Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
@@ -1748,7 +1606,17 @@ Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
           const depth = 44.0;
           final area = Rect.fromLTRB(cx - 40, top, cx + 40, floor + depth);
           canvas.saveLayer(area, Paint());
-          _column(canvas, cx, top + 40, floor + depth, cartoon: cartoon);
+          _column(
+            canvas,
+            cx,
+            top + 40,
+            floor + depth,
+            cartoon: cartoon,
+            // Sarnıçta tek oymalı sütun: Ağlayan Sütun, girişten ikinci.
+            aglayan:
+                lv.frontColumns.length > 1 &&
+                (lv.frontColumns[1].center.dx - cx).abs() < 1,
+          );
           canvas.drawRect(
             area,
             Paint()
@@ -1794,12 +1662,10 @@ Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
   return rec.endRecording();
 }
 
-/// Sarnıcın suyu: oyuncunun önünde çizilir, düşen her şeyi yutar.
+/// Bölümün suyu: oyuncunun önünde çizilir, düşen her şeyi yutar. Yüzü ve
+/// yansımaları su.dart'ta.
 class WaterComponent extends Component with HasGameReference<GolgeGame> {
   bool get _cistern => level.def.theme == LevelTheme.cistern;
-
-  /// Ötüken'in bataklığı: koyu yeşil su, yosun yeşili parıltı.
-  bool get _bog => level.def.theme == LevelTheme.forest;
 
   WaterComponent(this.level) : super(priority: 26) {
     for (var c = 0; c < level.width; c++) {
@@ -1816,20 +1682,12 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
             : (b + 1) * kTile.toDouble();
         break;
       }
-      for (var r = 0; r < level.height; r++) {
-        if (level.cell(c, r) == 'I') _columns.add(c * kTile + kTile / 2);
-      }
     }
   }
-
-  /// Sarnıç suyunun serin tonu (yeşile çalan koyu mavi).
-  static const _cool = Color(0xF0173236);
 
   final Level level;
   final _surface = <int, double>{};
   final _floor = <int, double>{};
-  final _columns = <double>[];
-  final _bodies = <double, Paint>{};
   double _t = 0;
 
   @override
@@ -1848,163 +1706,14 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
     return runs;
   }
 
-  /// Arazi ve sütunların yansıması, tek ayna geçişinden kırık bantlara ayrılır.
-  void _reflect(Canvas canvas, List<(double, double, double)> runs) {
-    if (runs.isEmpty) return;
-    final terrain = _ChunkCache.of('terrain', level, _buildTerrain);
-    final fore = _ChunkCache.of('fore', level, _buildForeground);
-    final depth = Konsept.on && Cartoon.on ? 150.0 : 72.0;
-    for (final (x0, x1, top) in runs) {
-      final area = Rect.fromLTRB(x0, top, x1, top + depth);
-      final mirror = Rect.fromLTRB(x0 - 40, top - depth - 12, x1 + 40, top);
-      final bands = Path();
-      var y = 0.0;
-      for (var i = 0; y < depth; i++) {
-        final height = 2.7 + y * 0.055;
-        final ripple = math.sin(_t * 1.7 + i * 1.8 + x0 * 0.012) * 1.2;
-        bands.addRect(Rect.fromLTWH(x0, top + y + ripple, x1 - x0, height));
-        y += height + 2.3 + y * 0.09;
-      }
-      canvas.save();
-      canvas.clipRect(area);
-      canvas.saveLayer(
-        area,
-        Paint()
-          ..color = Konsept.on && Cartoon.on
-              ? const Color(0xC8000000)
-              : const Color(0xA0000000),
-      );
-      canvas.save();
-      canvas.clipPath(bands, doAntiAlias: false);
-      canvas.translate(math.sin(_t * 1.6) * 2.4, 2 * top);
-      canvas.scale(1, -1);
-      _drawVisible(canvas, terrain, mirror);
-      _drawVisible(canvas, fore, mirror);
-      canvas.restore();
-      canvas.drawRect(
-        area,
-        Paint()
-          ..blendMode = BlendMode.dstIn
-          ..shader = ui.Gradient.linear(
-            Offset(0, top),
-            Offset(0, top + depth),
-            const [Color(0xFF000000), Color(0x00000000)],
-          ),
-      );
-      canvas.restore();
-      canvas.restore();
-      // Sâye'nin kavanoz ışığının su yüzeyindeki dalgalı altın yansıması.
-      final p = game.player;
-      if (p != null && !p.isDead) {
-        final lv = p.lightVisual;
-        final dy = (top - lv.y).abs();
-        if (lv.x >= x0 - 36 && lv.x <= x1 + 36 && dy < 130) {
-          final k = (1 - dy / 130).clamp(0.0, 1.0) * (p.crouching ? 0.35 : 1.0);
-          final rx = lv.x.clamp(x0, x1);
-          final jarRef = Paint()
-            ..blendMode = BlendMode.plus
-            ..strokeCap = StrokeCap.round
-            ..strokeWidth = 2.0;
-          for (var r = 0; r < 6; r++) {
-            final ry = top + 3.0 + r * 6.5;
-            final wave = math.sin(_t * 4.2 + r * 1.4) * (2.5 + r * 0.6);
-            final halfW =
-                (14.0 - r * 1.8) * (0.75 + 0.25 * math.cos(_t * 3 + r));
-            jarRef.color = const Color(0xFFFFC868)
-                .withValues(alpha: (0.32 - r * 0.045) * k);
-            canvas.drawLine(
-              Offset((rx + wave - halfW).clamp(x0, x1), ry),
-              Offset((rx + wave + halfW).clamp(x0, x1), ry),
-              jarRef,
-            );
-          }
-        }
-      }
-    }
-  }
+  late final _renk = SuRengi.of(level.def.theme);
 
-  /// Konsept denemesi: suyun yüzünde uzak kandillerin sıcak, kesik
-  /// yansımaları ve Kandilci fenerinin altına dökülen camgöbeği sütun.
-  void _konseptGlints(Canvas canvas, List<(double, double, double)> runs) {
-    final paint = Paint()
-      ..strokeCap = StrokeCap.round
-      ..blendMode = BlendMode.plus;
-    final lanterns = [
-      for (final c in game.world.children)
-        if (c is Guard) c.lanternWorld.toOffset(),
-    ];
-    for (final (x0, x1, top) in runs) {
-      // Yüzeyde arkadaki sıcak ışığın parıltısı: su kara delik gibi durmasın.
-      canvas.drawRect(
-        Rect.fromLTRB(x0, top, x1, top + 130),
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = ui.Gradient.linear(
-            Offset(0, top),
-            Offset(0, top + 130),
-            const [Color(0x14804418), Color(0x00000000)],
-          ),
-      );
-      // Uzak ışıkların suya düşen uzun, kırık yansıma sütunları.
-      for (var sx = (x0 / 74).floor() * 74.0; sx < x1; sx += 74) {
-        final seed = (sx / 74).floor();
-        final hash = ((seed * 37) % 11) / 11;
-        if (hash < 0.3) continue;
-        final cx = sx + 20 + hash * 30;
-        for (var r = 0; r < 12; r++) {
-          final y = top + 3 + r * 8.5;
-          final wave = math.sin(_t * 1.6 + seed * 1.3 + r * 0.9) * (1.5 + r * 0.5);
-          final half = (4 + hash * 5) * (1 - r / 14) *
-              (0.75 + 0.25 * math.sin(_t * 2.6 + r + seed));
-          final x = cx + wave;
-          if (x - half < x0 || x + half > x1) continue;
-          paint
-            ..strokeWidth = 2.6
-            ..color = const Color(0xFFFFA24C).withValues(
-              alpha: (0.34 - r * 0.026) * (0.55 + hash * 0.45),
-            );
-          canvas.drawLine(Offset(x - half, y), Offset(x + half, y), paint);
-        }
-      }
-      // Sıcak kesik çizgiler: derinleştikçe seyrek ve soluk.
-      for (var gx = (x0 / 23).floor() * 23.0; gx < x1; gx += 23) {
-        final seed = (gx * 0.137).floor();
-        for (var r = 0; r < 4; r++) {
-          final hash = ((seed * 31 + r * 17) % 13) / 13;
-          if (hash < 0.45) continue;
-          final y = top + 6 + r * 13 + hash * 6;
-          final wave = math.sin(_t * 1.9 + seed + r * 1.3) * 3;
-          final len = 5 + hash * 12;
-          final x = gx + hash * 14 + wave;
-          if (x < x0 || x + len > x1) continue;
-          paint
-            ..strokeWidth = 2.0 - r * 0.3
-            ..color = const Color(0xFFFFA650).withValues(
-              alpha: (0.32 - r * 0.06) * (0.7 + 0.3 * math.sin(_t * 3 + seed)),
-            );
-          canvas.drawLine(Offset(x, y), Offset(x + len, y), paint);
-        }
-      }
-      // Fener yansıması: fenerin hizasında aşağı inen dalgalı camgöbeği.
-      for (final l in lanterns) {
-        if (l.dx < x0 - 8 || l.dx > x1 + 8) continue;
-        final near = (1 - (top - l.dy).abs() / 360).clamp(0.0, 1.0);
-        if (near <= 0) continue;
-        for (var r = 0; r < 9; r++) {
-          final y = top + 4 + r * 9;
-          final wave = math.sin(_t * 3.4 + r * 1.2) * (2 + r * 0.7);
-          final half = (11 - r * 0.9) * (0.8 + 0.2 * math.cos(_t * 2 + r));
-          paint
-            ..strokeWidth = 2.4
-            ..color = Cartoon.danger.withValues(alpha: (0.5 - r * 0.05) * near);
-          canvas.drawLine(
-            Offset(l.dx + wave - half, y),
-            Offset(l.dx + wave + half, y),
-            paint,
-          );
-        }
-      }
-    }
+  /// Yüzeydeki en yakın ışıklar: Sâye'nin kavanozu ve Kandilci'nin feneri.
+  SuIsigi _isik(Offset? l, Color renk, double x0, double x1, double top) {
+    if (l == null || l.dx < x0 - 40 || l.dx > x1 + 40) return SuIsigi.yok;
+    final dy = top - l.dy;
+    if (dy < -10 || dy > 300) return SuIsigi.yok;
+    return SuIsigi(l.dx, 0.85 * (1 - dy.abs() / 300), renk);
   }
 
   @override
@@ -2017,95 +1726,89 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
       for (var c = cMin; c <= cMax; c++)
         if (_surface[c] case final top?) MapEntry(c, top),
     ];
-    final waterMask = Path();
-    for (final MapEntry(key: c, value: top) in visible) {
-      final bottom = _floor[c] ?? level.pixelHeight + 400;
-      final rect = Rect.fromLTRB(
-        c * kTile - 0.5,
-        top,
-        (c + 1) * kTile + 0.5,
-        bottom,
-      );
-      final body = _bodies.putIfAbsent(
-        top,
-        () => Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(0, top),
-            Offset(0, top + 90),
-            _cistern
-                ? CisternWater.palette
-                : [
-                    _bog
-                        ? const Color(0xF0263A22)
-                        : Color.lerp(const Color(0xF0381A10), _cool, 0.55)!,
-                    _bog ? const Color(0xFF060C06) : const Color(0xFF0A0504),
-                  ],
+    final p = game.player;
+    final sade = Settings.lowGraphics || Realism.debugNoReflect;
+    Offset? fener;
+    if (!sade) {
+      final mx = p?.center.x ?? view.center.dx;
+      for (final g in game.world.children.whereType<Guard>()) {
+        final l = g.lanternWorld.toOffset();
+        if (!view.inflate(60).contains(l)) continue;
+        if (fener == null || (l.dx - mx).abs() < (fener.dx - mx).abs()) {
+          fener = l;
+        }
+      }
+    }
+    for (final (x0, x1, top) in _runs(visible)) {
+      if (top > view.bottom + 8) continue;
+      var dip = 0.0;
+      for (var c = (x0 / kTile).round(); c * kTile < x1; c++) {
+        dip = math.max(dip, _floor[c] ?? 0);
+      }
+      // Dibi farklı sütunlar kendi derinliğinde biter.
+      final alan = Rect.fromLTRB(x0, top, x1, math.min(dip, view.bottom + 40));
+      if (alan.height <= 0) continue;
+      canvas.save();
+      final sekil = Path();
+      for (var c = (x0 / kTile).round(); c * kTile < x1; c++) {
+        sekil.addRect(
+          Rect.fromLTRB(
+            c * kTile - 0.5,
+            top - 4,
+            (c + 1) * kTile + 0.5,
+            _floor[c] ?? dip,
           ),
+        );
+      }
+      canvas.clipPath(sekil, doAntiAlias: false);
+      Su.govde(canvas, alan, _renk);
+      if (!sade) {
+        final ust = Rect.fromLTRB(x0, top, x1, top + Su.derin);
+        if (_cistern && Cartoon.on) {
+          final vp = game.camera.viewport.size;
+          paintSarnicYansima(
+            canvas,
+            ust,
+            view,
+            vp.x,
+            vp.y,
+            game.camera.viewfinder.position.x,
+          );
+        }
+        final terrain = _ChunkCache.of('terrain', level, _buildTerrain);
+        final fore = _ChunkCache.of('fore', level, _buildForeground);
+        Su.yansima(canvas, alan, terrain, _t, _renk.calkanti, (c, gorunen) {
+          for (final d in [...terrain, ...fore]) {
+            if (d.bounds.overlaps(gorunen)) c.drawPicture(d.picture);
+          }
+        });
+        if (p != null &&
+            !p.isDead &&
+            p.position.y + p.size.y <= top + 6 &&
+            top - p.position.y < Su.derin / Su.kisalma &&
+            p.position.x + p.size.x > x0 - 30 &&
+            p.position.x < x1 + 30) {
+          final yer = Rect.fromLTRB(
+            math.max(x0, p.center.x - 46),
+            top,
+            math.min(x1, p.center.x + 46),
+            top + Su.derin,
+          );
+          if (yer.width > 0) Su.canli(canvas, yer, _t, p.renderTree);
+        }
+      }
+      final kavanoz = p != null && !p.isDead
+          ? Offset(p.lightVisual.x, p.lightVisual.y)
+          : null;
+      Su.yuz(
+        canvas,
+        alan,
+        _renk,
+        _t,
+        a: _isik(kavanoz, const Color(0xFFFFC868), x0, x1, top),
+        b: _isik(fener, Cartoon.danger, x0, x1, top),
       );
-      canvas.drawRect(rect, body);
-      if (_cistern) waterMask.addRect(rect);
-    }
-    final runs = _runs(visible);
-    if (_cistern) {
-      if (Realism.on && !Realism.debugNoReflect && !Settings.lowGraphics) {
-        canvas.save();
-        canvas.clipPath(waterMask, doAntiAlias: false);
-        _reflect(canvas, runs);
-        canvas.restore();
-      }
-      for (final (x0, x1, top) in runs) {
-        CisternWater.edge(canvas, x0, x1, top, _t);
-      }
-      if (Konsept.on && Cartoon.on) _konseptGlints(canvas, runs);
-      return;
-    }
-    final glint = Paint()..strokeWidth = 1.3;
-    for (final MapEntry(key: c, value: top) in visible) {
-      final x = c * kTile;
-      for (var i = 0; i < 3; i++) {
-        final phase = _t * (0.8 + i * 0.3) + c * 1.7 + i * 2.1;
-        final y = top + 3 + i * 9 + math.sin(phase) * 1.5;
-        final len = 6 + 6 * (0.5 + 0.5 * math.sin(phase * 1.3));
-        final gx = x + ((c * 13 + i * 11) % 24) + math.sin(_t * 0.5 + c) * 3;
-        glint.color = (_bog ? const Color(0xFFD8E8A0) : const Color(0xFFE8915A))
-            .withValues(
-              alpha: (0.35 - i * 0.1) * (0.6 + 0.4 * math.sin(phase * 2)),
-            );
-        canvas.drawLine(Offset(gx, y), Offset(gx + len, y), glint);
-      }
-    }
-    // Sütunların su üstündeki dalgalı yansımaları.
-    final reflection = Paint()
-      ..color = const Color(0xFF050302).withValues(alpha: 0.55);
-    for (final cx in _columns) {
-      if (cx < view.left - kTile || cx > view.right + kTile) continue;
-      final top = _surface[(cx / kTile).floor()];
-      if (top == null) continue;
-      for (var y = top + 2; y < top + 60; y += 4) {
-        final dx = math.sin(_t * 2 + y * 0.3) * 2.5;
-        canvas.drawRect(Rect.fromLTWH(cx - 10 + dx, y, 20, 3), reflection);
-      }
-    }
-    // Su yüzünün ince ışığı: yalnız suyun olduğu sütunlarda (önceden bütün
-    // bölüm boyunca, kayaların üstünden de geçen bir çizgiydi).
-    final edge = Paint()
-      ..color = (_bog ? const Color(0xFF9AB870) : const Color(0xFFC0703A))
-          .withValues(alpha: 0.55)
-      ..strokeWidth = 2;
-    // Kenarın altında ince bir ışık ve dalgalanan yüzey: telefonda da
-    // suyun nerede başladığı seçilir, taş zeminle karışmaz.
-    final sheen = Paint()..color = edge.color.withValues(alpha: 0.16);
-    edge.style = PaintingStyle.stroke;
-    for (final MapEntry(key: c, value: top) in visible) {
-      final x0 = c * kTile.toDouble();
-      canvas.drawRect(Rect.fromLTWH(x0, top, kTile.toDouble(), 6), sheen);
-    }
-    for (final (x0, x1, top) in runs) {
-      final wave = Path()..moveTo(x0, top + 1);
-      for (var x = x0 + 4; x <= x1; x += 4) {
-        wave.lineTo(x, top + 1 + math.sin(x * 0.13 + _t * 2.2) * 1.3);
-      }
-      canvas.drawPath(wave, edge);
+      canvas.restore();
     }
   }
 }
@@ -2165,229 +1868,6 @@ void _surfaceLight(
 }
 
 // --------------------------------------------------------- görsel deneme
-
-/// Karikatürize taş: sıcak kahve gövde, her tuğlada ton çeşitliliği ve iç pah;
-/// yüzeyde yuvarlatılmış el çizimi kaldırım taşları ve aralarında minik yosunlar.
-void _cartoonStone(
-  Canvas canvas,
-  Level lv,
-  int c,
-  int r,
-  double x,
-  double y,
-  math.Random rnd,
-) {
-  final top = r > 0 && !lv.solid(c, r - 1);
-  var depth = 0;
-  while (depth < 6 && r - depth - 1 >= 0 && lv.solid(c, r - depth - 1)) {
-    depth++;
-  }
-  final baseCol = Color.lerp(
-    Cartoon.stone,
-    Cartoon.stoneBottom,
-    (depth / 5).clamp(0.0, 1.0),
-  )!;
-  canvas.drawRect(
-    Rect.fromLTWH(x - 0.5, y - 0.5, kTile + 1, kTile + 1),
-    Paint()..color = baseCol,
-  );
-  if (depth >= 5) return;
-
-  final fade = (1.0 - depth * 0.18).clamp(0.18, 1.0);
-  // Yuvarlatılmış, sıcak ton farklılıklı çizgi film tuğlaları.
-  for (var row = 0; row < 2; row++) {
-    final sy = y + row * 16.0 + (top ? 8.0 : 0.0);
-    final bh = math.min(15.0, y + kTile - sy);
-    if (bh <= 3) continue;
-    final shift = (r + row).isEven ? 0.0 : 8.0;
-    final split = 14.0 + (rnd.nextDouble() - 0.5) * 4.0;
-    final bricks = shift == 0.0
-        ? [(0.5, split - 1.2), (split + 0.4, kTile - split - 1.0)]
-        : [(0.5, shift - 1.0), (shift + 0.4, kTile - shift - 1.0)];
-    for (final (bx, bw) in bricks) {
-      if (bw <= 2) continue;
-      final warmShift = (rnd.nextDouble() - 0.42) * 0.18 * fade;
-      final brickCol = warmShift >= 0
-          ? Color.lerp(baseCol, Cartoon.lip, warmShift)!
-          : Color.lerp(baseCol, Cartoon.seam, -warmShift * 1.4)!;
-      final br = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x + bx, sy + 0.6, bw, bh - 1.2),
-        const Radius.circular(2.6),
-      );
-      canvas.drawRRect(br, Paint()..color = brickCol);
-      // Tuğlanın üst kenarında ince çizgi film pah ışığı.
-      canvas.drawLine(
-        Offset(x + bx + 1.8, sy + 1.3),
-        Offset(x + bx + bw - 1.8, sy + 1.3),
-        Paint()
-          ..color = Cartoon.lip.withValues(alpha: 0.22 * fade)
-          ..strokeWidth = 1.1,
-      );
-    }
-    // Yatay ve dikey derz gölgesi.
-    final seam = Paint()
-      ..color = Cartoon.seam.withValues(alpha: 0.62 * fade)
-      ..strokeWidth = 1.3;
-    canvas.drawLine(Offset(x, sy), Offset(x + kTile, sy), seam);
-    final vx = x + (shift == 0.0 ? split : shift);
-    canvas.drawLine(Offset(vx, sy), Offset(vx, sy + bh), seam);
-  }
-
-  if (!top) return;
-  // Üst dudak: cetvelle çizilmiş düz şerit yerine yuvarlatılmış, bombeli
-  // kaldırım taşları (flagstones) ve taş aralarında minik yosun tutamları.
-  canvas.drawRect(
-    Rect.fromLTWH(x - 0.5, y + 6.5, kTile + 1, 2.2),
-    Paint()..color = Cartoon.seam.withValues(alpha: 0.85),
-  );
-  final splitX = 14.0 + (rnd.nextDouble() - 0.5) * 5.0;
-  final stones = [(0.4, splitX - 1.0), (splitX + 0.6, kTile - splitX - 1.0)];
-  for (final (sx, sw) in stones) {
-    final tone = (rnd.nextDouble() - 0.45) * 0.22;
-    final stoneTop = tone >= 0
-        ? Color.lerp(Cartoon.lip, Cartoon.lipHot, tone)!
-        : Color.lerp(Cartoon.lip, Cartoon.stone, -tone)!;
-    final stoneRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(x + sx, y - 0.6, sw, 7.6),
-      const Radius.circular(3.2),
-    );
-    canvas.drawRRect(
-      stoneRect,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          Offset(x + sx, y - 0.6),
-          Offset(x + sx, y + 7.0),
-          [stoneTop, Color.lerp(stoneTop, Cartoon.stone, 0.38)!],
-        ),
-    );
-    // Kaldırım taşının üst kubbe parıltısı.
-    canvas.drawLine(
-      Offset(x + sx + 2.2, y + 0.7),
-      Offset(x + sx + sw - 2.2, y + 0.7),
-      Paint()
-        ..color = Cartoon.lipHot.withValues(alpha: 0.88)
-        ..strokeWidth = 1.6
-        ..strokeCap = StrokeCap.round,
-    );
-    // Koyu çizgi film dış konturu.
-    canvas.drawRRect(
-      stoneRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = Cartoon.seam.withValues(alpha: 0.75),
-    );
-  }
-  // Taş derzinde minik sarnıç yosunu veya çakıl detayı.
-  if (rnd.nextDouble() < 0.58) {
-    final mx = x + splitX;
-    final moss = Paint()
-      ..color = const Color(0xFF7CA850).withValues(alpha: 0.78);
-    canvas.drawCircle(Offset(mx, y + 1.2), 1.7, moss);
-    canvas.drawCircle(Offset(mx - 1.4, y + 2.0), 1.2, moss);
-    canvas.drawCircle(Offset(mx + 1.3, y + 1.9), 1.1, moss);
-  }
-}
-
-/// Karikatürize sütun: kalın gövde, kıvrımlı Bizans başlığı, taş tambur
-/// halkaları, ışıyan tavus gözü madalyonları ve kaidede yosun dokusu.
-void _cartoonColumn(
-  Canvas canvas,
-  double cx,
-  double top,
-  double bottom, {
-  bool back = false,
-}) {
-  final hw = back ? 10.0 : 15.0;
-  final body = back
-      ? (Paint()..color = Cartoon.backCol)
-      : (Paint()
-          ..shader = ui.Gradient.linear(
-            Offset(cx - hw, 0),
-            Offset(cx + hw, 0),
-            Cartoon.colGrad,
-            const [0, 0.42, 1],
-          ));
-  final cap = Paint()..color = back ? Cartoon.backCol : Cartoon.stone;
-  final capW = back ? 5.0 : 12.0;
-  canvas.drawRect(Rect.fromLTRB(cx - hw, top, cx + hw, bottom), body);
-  // Başlık: iki kademe ve kıvrımlı yan volütler.
-  canvas.drawPath(
-    Path()
-      ..moveTo(cx - hw - capW, top)
-      ..lineTo(cx + hw + capW, top)
-      ..lineTo(cx + hw + 4, top + 10)
-      ..lineTo(cx + hw, top + 18)
-      ..lineTo(cx - hw, top + 18)
-      ..lineTo(cx - hw - 4, top + 10)
-      ..close(),
-    cap,
-  );
-  canvas.drawRect(
-    Rect.fromLTRB(cx - hw - capW, top, cx + hw + capW, top + 2.8),
-    Paint()..color = Cartoon.lip.withValues(alpha: back ? 0.35 : 0.85),
-  );
-  if (!back) {
-    final volute = Paint()
-      ..color = Cartoon.lip.withValues(alpha: 0.72)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6;
-    canvas.drawCircle(Offset(cx - hw - 4, top + 8), 3.4, volute);
-    canvas.drawCircle(Offset(cx + hw + 4, top + 8), 3.4, volute);
-  }
-  // Kaide.
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Rect.fromLTRB(cx - hw - 6, bottom - 12, cx + hw + 6, bottom),
-      const Radius.circular(2.5),
-    ),
-    cap,
-  );
-  canvas.drawRect(
-    Rect.fromLTRB(cx - hw - 6, bottom - 12, cx + hw + 6, bottom - 9.5),
-    Paint()..color = Cartoon.lip.withValues(alpha: back ? 0.3 : 0.78),
-  );
-  if (back) return;
-  // Sol kenar çizgi film vurgu ışığı.
-  canvas.drawLine(
-    Offset(cx - hw + 1.8, top + 18),
-    Offset(cx - hw + 1.8, bottom - 12),
-    Paint()
-      ..color = Cartoon.lipHot.withValues(alpha: 0.62)
-      ..strokeWidth = 2.8,
-  );
-  // Sütun gövdesinde yatay taş tambur derzleri ve ince ışık çizgisi.
-  final drumSeam = Paint()
-    ..color = Cartoon.seam.withValues(alpha: 0.55)
-    ..strokeWidth = 1.3;
-  final drumLit = Paint()
-    ..color = Cartoon.lip.withValues(alpha: 0.32)
-    ..strokeWidth = 1.0;
-  for (var y = top + 66; y < bottom - 28; y += 80) {
-    canvas.drawLine(Offset(cx - hw, y), Offset(cx + hw, y), drumSeam);
-    canvas.drawLine(
-      Offset(cx - hw + 1, y + 1.4),
-      Offset(cx + hw - 1, y + 1.4),
-      drumLit,
-    );
-  }
-  // Yerebatan tavus gözü (gözyaşı) madalyonları: iç dolgulu ve sıcak parıltılı.
-  final eyeFill = Paint()..color = Cartoon.seam.withValues(alpha: 0.45);
-  final eye = Paint()
-    ..color = Cartoon.lip.withValues(alpha: 0.65)
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.9;
-  for (var y = top + 46; y < bottom - 36; y += 40) {
-    final oval = Rect.fromCenter(center: Offset(cx, y), width: 12, height: 20);
-    canvas.drawOval(oval, eyeFill);
-    canvas.drawOval(oval, eye);
-    canvas.drawCircle(
-      Offset(cx - 0.6, y - 1.2),
-      2.6,
-      Paint()..color = Cartoon.lipHot.withValues(alpha: 0.55),
-    );
-  }
-}
 
 // --------------------------------------------------------- doku denemesi
 

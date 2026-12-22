@@ -65,6 +65,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Su yüzü (lib/game/su.dart) ve denizin içi (lib/game/deniz.dart).
+  shaders:
+    - shaders/su.frag
+    - shaders/deniz.frag
+    - shaders/kostik.frag
+
   assets:
     - assets/audio/
     - assets/icon/

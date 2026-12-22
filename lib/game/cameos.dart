@@ -498,7 +498,16 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
       canvas.translate(x, originY);
       canvas.rotate(theta);
       canvas.scale(sc * flip, sc);
-      tip = SuIyesi.paint(canvas, pose, 1);
+      final yon = target - SuIyesi.shoulder;
+      tip = Tasvir.suIyesi(
+        canvas,
+        _t,
+        aci: math.atan2(yon.dy, yon.dx),
+        kalk: pose.lift,
+        goz: pose.eyes,
+        bak: pose.gaze,
+        bas: pose.headTilt,
+      );
       canvas.restore();
       canvas.restore();
     }
