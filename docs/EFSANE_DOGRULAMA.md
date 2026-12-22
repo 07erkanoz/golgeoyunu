@@ -93,6 +93,7 @@ Kaynaklar: [TDV, Hezârfen Ahmed Çelebi](https://islamansiklopedisi.org.tr/heza
   - :1725 → `'Ozan anlatır: bir kervan bir gece çığa yakalanmış...'`
   - :1666'daki "Eski inanışta dağların doruğu kutsaldır; orada koruyucu ruhlar, dev ejderler yaşar" → `'...Eski inanışta dağların doruğu kutsaldır, dağın da bir iyesi vardır. Ozan der ki bu doruklarda iki ejder uyur...'` (Dağ iyesi ve kutlu dağ inancı gerçek; doruklarda ejder yaşadığı inancı genel bir Türk inancı olarak gösterilemez.)
   - "Küçük Ejder" haritada doğrulanamadı. Kurgu olarak kalabilir, ama yer satırında (:1706 civarı, `'Küçük Ejder Yamacı · Erzurum'`) gerçek bir doruk gibi duruyor.
+- Durum (22 Aralık 2026): Defter kartı düzeltildi. Gerçek dayanak bulundu: Çifte Minareli Medrese'nin taçkapısında hayat ağacını taşıyan çift ejder ve çift başlı kartal kabartması. Palandöken'in sonunda Sâye'nin ışığı bu kabartmaya düşer (`lib/game/erzurum_sehir.dart`).
 - Kaynak: [Hürriyet Daily News, Palandöken (Ejder 3.176 m)](https://hurriyetdailynews.com/palandoken-at-the-peak-of-anatolia-151365) · Ejder efsanesi aramalarında sonuç çıkmadı.
 
 **6. Ergenekon "Türklerin ataları" ve "Bu güne Nevruz derler" (TARTIŞMALI).**

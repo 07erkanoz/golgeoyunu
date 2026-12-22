@@ -16,6 +16,7 @@ import 'cistern_water.dart';
 import 'frame_meter.dart';
 import 'anlatim_plani.dart';
 import 'entrance.dart';
+import 'erzurum_sehir.dart';
 import 'feedback.dart';
 import 'shadow_decoy.dart';
 import 'golgehane.dart';
@@ -219,6 +220,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     }
     return t;
   }
+
   double _lookAhead = 0;
 
   /// Yumuşatılmış yakınlık (boyut değişiminde kamera sıçramaz).
@@ -1374,6 +1376,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
               level.lampCells[0].y - kTile - 24,
             ),
           ),
+        if (level.def.erzurum > 0)
+          SehirUfku(level.def.erzurum, level.exitCell.x ~/ kTile),
         if (skiSurface != null) SkiTerrain(skiSurface!),
         if (skiSurface != null) SkiDecor(skiSurface!, level.def.skiDecor),
         if (skiSurface != null)
@@ -1938,65 +1942,86 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     if (_transitioning) return;
     _transitioning = true;
     cinematic = true;
-    effects.fadeTo(
-      1,
-      1.4,
-      color: kLight,
-      onDone: () {
-        final next = nextLevel(levelIndex);
-        if (next != null) {
-          void enter() {
-            _buildLevel(next);
-            // Yeni bölüme girer girmez kaydedilir (ilk kontrol noktasına
-            // varmadan uygulama kapansa da bölüm kaybolmasın).
-            _saveProgress();
-            cinematic = false;
-            _transitioning = false;
-            effects.fadeTo(0, 1.8);
-            _showLevelTitle();
-            _startEntrance();
-          }
+    // Palandöken'in sonu: önce Erzurum'da, medresenin önünde kısa bir an.
+    if (level.def.erzurum > 0) {
+      effects.fadeTo(1, 1.0, color: kInk, onDone: _playMedrese);
+      return;
+    }
+    effects.fadeTo(1, 1.4, color: kLight, onDone: _afterLevel);
+  }
 
-          // Bölüm arasında perdede bir gölge oyunu oynanır.
-          final interlude = interludeText(next);
-          if (interlude.isEmpty) {
-            enter();
-          } else {
-            effects.setFade(1, kInk);
-            // Ekran kapalıyken yeni bölümün araziyi ve yakın katmanı önceden
-            // hazırlanır: perdeden oyuna geçiş takılmasın. Önce karanlık bir
-            // kare çizilir: hazırlık uzun sürerse (bir katmanın ilk kullanımı,
-            // ör. Kaf'tan Ağrı'ya) ekran bölüm sonunun beyazında donmasın.
-            effects.after(0.06, () {
-              _prewarm(next);
-              _playPerde('$next', interlude, interludeScene(next), enter);
-            });
-          }
-          return;
-        }
-        final ending = epilogueText;
-        // Oyun bitti: tiyatronun son perdesi bundan sonra açılır. Kayıt
-        // silinir: menüde "Devam et" olmaz (bölümler listeden yeniden
-        // oynanabilir).
-        Settings.finished = true;
-        Settings.save();
-        _ended = true;
-        SaveGame.clear();
-        narration.playCinematic(
-          [
-            ...ending.take(ending.length - 1),
-            '${S.of('memoriesGathered')}: $memoryCount / $memoryTotal',
-            ending.last,
-          ],
-          () {
-            // Perde kapanır: ana menüye dönülür.
-            _transitioning = false;
-            _enterMenu();
-          },
-          instantBlack: true,
-          scene: PerdeScene.epilogue,
-        );
+  /// Medresenin önündeki sahne; bitince (ya da geçilince) bölümden çıkılır.
+  void _playMedrese() {
+    narration.resetScene();
+    late final MedreseSahnesi sahne;
+    sahne = MedreseSahnesi(() {
+      effects.setFade(1, kInk);
+      narration
+        ..endScene()
+        ..resetScene();
+      sahne.removeFromParent();
+      // Ekran zaten karanlık: yeniden karartılmaz, doğrudan geçilir.
+      effects.after(0.1, _afterLevel);
+    });
+    camera.viewport.add(sahne);
+    narration.beginScene(sahne.gec);
+    effects.fadeTo(0, 0.4);
+  }
+
+  /// Ekran kapalı: sıradaki bölüme (ya da oyunun sonuna) geçilir.
+  void _afterLevel() {
+    final next = nextLevel(levelIndex);
+    if (next != null) {
+      void enter() {
+        _buildLevel(next);
+        // Yeni bölüme girer girmez kaydedilir (ilk kontrol noktasına
+        // varmadan uygulama kapansa da bölüm kaybolmasın).
+        _saveProgress();
+        cinematic = false;
+        _transitioning = false;
+        effects.fadeTo(0, 1.8);
+        _showLevelTitle();
+        _startEntrance();
+      }
+
+      // Bölüm arasında perdede bir gölge oyunu oynanır.
+      final interlude = interludeText(next);
+      if (interlude.isEmpty) {
+        enter();
+      } else {
+        effects.setFade(1, kInk);
+        // Ekran kapalıyken yeni bölümün araziyi ve yakın katmanı önceden
+        // hazırlanır: perdeden oyuna geçiş takılmasın. Önce karanlık bir
+        // kare çizilir: hazırlık uzun sürerse (bir katmanın ilk kullanımı,
+        // ör. Kaf'tan Ağrı'ya) ekran bölüm sonunun beyazında donmasın.
+        effects.after(0.06, () {
+          _prewarm(next);
+          _playPerde('$next', interlude, interludeScene(next), enter);
+        });
+      }
+      return;
+    }
+    final ending = epilogueText;
+    // Oyun bitti: tiyatronun son perdesi bundan sonra açılır. Kayıt
+    // silinir: menüde "Devam et" olmaz (bölümler listeden yeniden
+    // oynanabilir).
+    Settings.finished = true;
+    Settings.save();
+    _ended = true;
+    SaveGame.clear();
+    narration.playCinematic(
+      [
+        ...ending.take(ending.length - 1),
+        '${S.of('memoriesGathered')}: $memoryCount / $memoryTotal',
+        ending.last,
+      ],
+      () {
+        // Perde kapanır: ana menüye dönülür.
+        _transitioning = false;
+        _enterMenu();
       },
+      instantBlack: true,
+      scene: PerdeScene.epilogue,
     );
   }
 
@@ -2256,6 +2281,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     }
     final jump = controls.jump;
     if (narration.inCinematic && jump && !_prevJump) narration.skip();
+    if (narration.inScene && jump && !_prevJump) narration.skipAll();
     _prevJump = jump;
 
     final p = player;
@@ -2322,8 +2348,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     // Eller doluysa Karagöz ile utangaç gölge yine ateşböceği verir;
     // kendiliğinden gelen gölge oyunu (boş durunca) vermez.
     if (!secretSeen(name)) {
-      if (shadowSecrets.contains(name) &&
-          shadowCharges < maxShadowCharges) {
+      if (shadowSecrets.contains(name) && shadowCharges < maxShadowCharges) {
         gainShadowCharge();
       } else if (name != 'golgeOyunu') {
         gainFirefly();

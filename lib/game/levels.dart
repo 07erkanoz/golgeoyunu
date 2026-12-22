@@ -168,6 +168,7 @@ class LevelDef {
     this.lifeTree,
     this.legends = const [],
     this.gokboruRun = false,
+    this.erzurum = 0,
     this.shadowStones = const [],
     this.shadowCracks = const [],
     this.shadowPlates = const [],
@@ -336,6 +337,10 @@ class LevelDef {
 
   /// Kayak bölümünde çığ uyanınca Gökbörü önde koşup güvenli hattı gösterir.
   final bool gokboruRun;
+
+  /// Kayakta Erzurum'un ufukta belirdiği sütun (0: yok); bölümün sonunda
+  /// medresenin önündeki sahne oynar (erzurum_sehir.dart).
+  final int erzurum;
 
   /// Bölüm başında (ozan dizesinden sonra) Defter'e yazılan efsaneler.
   final List<String> legends;
@@ -2099,6 +2104,7 @@ const levels = <LevelDef>[
   ),
   LevelDef(
     title: 'X · PALANDÖKEN',
+    erzurum: 1900,
     gokboruRun: true,
     legends: ['ejder'],
     bard: 'Ozan der ki: Dağdan inen rüzgârı geçemezsin; rüzgârla inersin.',
