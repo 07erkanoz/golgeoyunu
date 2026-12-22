@@ -315,7 +315,7 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
   static const double rise = 1.6;
   static const double stay = 7.5;
   static const double sink = 1.8;
-  static const double drawScale = 0.66;
+  static const double drawScale = 0.98;
 
   /// Sudan çıkış (0: suyun altında, 1: belden yukarısı dışarıda).
   double get _up {
@@ -329,6 +329,13 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
   }
 
   double get alpha => _up;
+
+  static const _wet = ColorFilter.matrix([
+    0.78, 0.08, 0.02, 0, 8, //
+    0.08, 0.84, 0.08, 0, 14, //
+    0.06, 0.16, 0.80, 0, 16, //
+    0, 0, 0, 1, 0,
+  ]);
 
   /// Vanaya doğru eğilme (-1 sola, 1 sağa), sudan çıktıkça.
   double get _lean {
@@ -460,8 +467,10 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
     final s = basin.surface;
     final x = _at.dx;
     const sc = drawScale;
-    // Bel su yüzünde; çıkarken aşağıdan yükselir.
-    final originY = s + (1 - up) * 58 * sc;
+    // Kuşağı suyun içinde kalır (suyun üstünde durmaz, suda durur);
+    // çıkarken aşağıdan yükselir, dalgayla hafifçe inip kalkar.
+    final originY =
+        s + 7 * sc + 1.2 * math.sin(_t * 1.3) + (1 - up) * 58 * sc;
     const water = Color(0xFF9EE8DC);
     // Çevresine saçtığı ışık.
     canvas.drawCircle(
@@ -494,7 +503,14 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
       canvas.clipRect(clip);
       // Saydamlık tek katmanda: üst üste binen kumaş ve saç birbirinin
       // içinden görünmez.
-      canvas.saveLayer(clip, Paint()..color = Color.fromRGBO(0, 0, 0, a));
+      // Renkleri suyun ışığına çekilir: parlak boya değil, ıslak ve soğuk.
+      canvas.saveLayer(
+        clip,
+        Paint()
+          ..color = Color.fromRGBO(0, 0, 0, a)
+          ..colorFilter = _wet,
+      );
+      canvas.save();
       canvas.translate(x, originY);
       canvas.rotate(theta);
       canvas.scale(sc * flip, sc);
@@ -509,17 +525,49 @@ class WaterFace extends Component with HasGameReference<GolgeGame> {
         bas: pose.headTilt,
       );
       canvas.restore();
+      // Aşağıdan vuran su ışığı bedenin suya yakın yerini boyar.
+      canvas.drawRect(
+        clip,
+        Paint()
+          ..blendMode = BlendMode.srcATop
+          ..shader = ui.Gradient.linear(
+            Offset(0, s - 34),
+            Offset(0, s + 4),
+            const [Color(0x001E5A54), Color(0x961E5A54)],
+          ),
+      );
+      canvas.restore();
       canvas.restore();
     }
 
     // Suyun içinde soluk (kuyruk), üstünde parlak.
     body(Rect.fromLTRB(x - 90, s + 0.5, x + 90, s + 70), 0.38 * up);
     body(Rect.fromLTRB(x - 90, s - 120, x + 90, s + 0.5), up);
-    // Suyun altındaki yansıma.
-    canvas.drawOval(
-      Rect.fromCenter(center: Offset(x, s + 8), width: 30, height: 10),
-      Paint()..color = water.withValues(alpha: 0.2 * up),
-    );
+    // Suyu yardığı yer: bedenin önünde kabaran ince dudak.
+    for (final (w, h, a) in const [(46.0, 7.0, 0.5), (34.0, 4.5, 0.75)]) {
+      canvas.drawArc(
+        Rect.fromCenter(center: Offset(x, s), width: w, height: h),
+        0.15,
+        math.pi - 0.3,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 1.3
+          ..color = const Color(0xFFD8F6EE).withValues(alpha: a * up),
+      );
+    }
+    // Saçından süzülen damlalar.
+    for (var i = 0; i < 7; i++) {
+      final u = (_t * (0.5 + 0.07 * i) + i * 0.37) % 1.0;
+      canvas.drawCircle(
+        Offset(x + (i - 3) * 6.5 + 2 * math.sin(i * 2.4), s - 34 * (1 - u * u)),
+        0.9,
+        Paint()
+          ..color = const Color(0xFFCFF4F0)
+              .withValues(alpha: 0.7 * up * math.sin(math.pi * u)),
+      );
+    }
     // Halkalar.
     for (var i = 0; i < 3; i++) {
       final u = (_t * 0.35 + i / 3) % 1;

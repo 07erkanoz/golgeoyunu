@@ -481,6 +481,22 @@ class SayeKukla {
         V((q[0] as num).toDouble(), (q[1] as num).toDouble()),
     ];
     final L = data['layers'] as Map<String, dynamic>;
+    // Çizimde çizmenin burnu yerden kalkıktı, dururken ayakları havaya
+    // bakıyordu: taban düzlenir, burun yere iner.
+    List<List<V>> legRings(V shift) => [
+      for (final r in ringsOf(L['bacak']))
+        [
+          for (final v in r)
+            v +
+                shift +
+                V(
+                  0,
+                  0.114 *
+                      math.max(0.0, v.dx - 945) *
+                      sm((v.dy - (_legA.dy + 10)) / 90),
+                ),
+        ],
+    ];
     _braidLine = pts(data['braid']);
     _scarfLine = pts(data['scarf']);
 
@@ -528,7 +544,7 @@ class SayeKukla {
           ),
         ),
         'bacakB': layer(
-          ringsOf(L['bacak'], _backLeg),
+          legRings(_backLeg),
           far,
           (v) => leg(v, _backLeg, _thB, _shB, _ftB),
         ),
@@ -548,7 +564,7 @@ class SayeKukla {
           (v) => chainWeights(_braidLine, v, _braid0, 25),
         ),
         'bacakF': layer(
-          ringsOf(L['bacak'], _nearLeg),
+          legRings(_nearLeg),
           ink,
           (v) => leg(v, _nearLeg, _thF, _shF, _ftF),
         ),
@@ -855,8 +871,9 @@ class SayeKukla {
   double _still = 0;
 
   static final _footHome = [
-    _footX(_nearLeg) - 7 * _px,
-    _footX(_backLeg) - 2 * _px,
+    // Dururken ayaklar üst üste binmez: yakındaki önde, uzaktaki arkada.
+    _footX(_nearLeg) + 4 * _px,
+    _footX(_backLeg) - 11 * _px,
   ];
   static final _footLen = (_toe.dx - _heel.dx) * k;
 
@@ -1058,6 +1075,9 @@ class SayeKukla {
     _reach = _approach(_reach, i.reach.clamp(0.0, 1.0), dt, 0.07);
     _push = _approach(_push, i.pushing ? 1 : 0, dt, 0.1);
     final e = _amp, run = _run, kk = _crouch;
+    // Tam çömelme: gövde öne kapanır, dizler iyice bükülür, baş ileri
+    // bakar. Hafif çökmelerde (iniş, parmak ucu) karışmaz.
+    final deep = i.naturalMotion ? sm((kk - 0.35) / 0.65) * (1 - _push) : 0.0;
     // Kalça salınımıyla desteklenen doğal adım açıklığı: çok sık ve telaşlı
     // adımlar yerine akıcı, okunaklı adım ritmi.
     final gBase =
@@ -1105,7 +1125,7 @@ class SayeKukla {
           stance,
           e,
           run,
-          -3 * _px * (1 - e),
+          (i.naturalMotion ? 13 : -3) * _px * (1 - e),
           0.45 + 0.55 * size,
         );
     var fB =
@@ -1117,7 +1137,7 @@ class SayeKukla {
           stance,
           e,
           run,
-          2 * _px * (1 - e),
+          (i.naturalMotion ? -20 : 2) * _px * (1 - e),
           0.45 + 0.55 * size,
         );
     // Diz çöküş: uzaktaki ayak geri açılıp dizini yere koyar, yakındaki
@@ -1154,8 +1174,10 @@ class SayeKukla {
         0.014 * shift +
         0.03 * lookJar -
         0.02 * lookUp +
-        (i.naturalMotion ? -0.023 : 0.02) +
+        (i.naturalMotion ? 0.004 : 0.02) +
         (i.naturalMotion ? 0.25 : 0.38) * kk +
+        0.36 * deep +
+        0.035 * two * deep * e +
         0.22 * _reach +
         (i.naturalMotion ? 0.39 : 0.30) * _push +
         0.20 * dip;
@@ -1166,6 +1188,7 @@ class SayeKukla {
         _legLen * 0.035 * run * e -
         breath +
         kk * _legLen * (i.naturalMotion ? 0.47 : 0.58) +
+        deep * _legLen * 0.13 +
         kn * (-_lt * k - 0.9 - _standY) +
         (i.naturalMotion ? _push * (0.65 + 0.28 * weight * e) : 0) +
         dip * 32 * _px +
@@ -1178,13 +1201,19 @@ class SayeKukla {
               0.57 * (1 - e) +
               0.55 * shift -
               0.57 * kk -
+              2.5 * deep -
               5.1 * _push +
               0.56 * weight * e * (1 - run)
         : _hipX - 16 * _px * kk;
     final pushBack = i.naturalMotion ? 2.8 * _push : 0.0;
     final front =
-        fF.$1 + V((i.naturalMotion ? 8 : 16) * _px * kk - pushBack, 0);
-    final rear = fB.$1 - V((i.naturalMotion ? 7 : 12) * _px * kk + pushBack, 0);
+        fF.$1 +
+        V((i.naturalMotion ? 8 : 16) * _px * kk + 1.3 * deep - pushBack, 0);
+    final rear =
+        fB.$1 -
+        V((i.naturalMotion ? 7 : 12) * _px * kk + 1.5 * deep + pushBack, 0) +
+        // Arkadaki topuk kalkar, parmak ucu yerde kalır.
+        (_onToe(0, 0, 0.52) - _onToe(0, 0, 0)) * (deep * (1 - e));
     var y = hipY;
     for (final (f, shift) in [(front, _nearLeg), (rear, _backLeg)]) {
       final h0 = V(hipX, 0) + rot(_legH + shift - _hip0, lean) * k;
@@ -1235,13 +1264,14 @@ class SayeKukla {
           0.17 * lookUp +
           0.19 * lookJar +
           math.sin(_time * 1.3) * 0.025 * (1 - e) -
-          (i.naturalMotion ? 0.19 : 0.12) * kk +
+          (i.naturalMotion ? 0.19 : 0.12) * kk -
+          0.34 * deep +
           0.28 * _reach -
           0.2 * _push,
       fF: front,
       pF: fF.$2,
       fB: rear,
-      pB: fB.$2 + 0.18 * kk * (1 - e),
+      pB: fB.$2 + (0.18 * kk + 0.34 * deep) * (1 - e),
       // Uzaktaki kol uzaktaki bacağın tersine salınır; öne gelince
       // gövdenin önünden görünür.
       sb:
@@ -2120,13 +2150,15 @@ class SayeKukla {
         ? (math.sin(2 * math.pi * _q) * 0.055 +
                       math.sin(4 * math.pi * _q) * 0.03) *
                   _amp -
-              0.28 * _crouch
+              0.28 * _crouch -
+              // Öne kapanınca etek dizlerin üstüne düşer, arkaya savrulmaz.
+              (i.naturalMotion ? 0.34 * sm((_crouch - 0.35) / 0.65) : 0.0)
         : 0.0;
     final flutter = i.mode == KuklaMode.air
         ? math.sin(_time * 8.5) * 0.06 * (i.vy.abs() / 500).clamp(0.0, 1.0)
         : (i.mode == KuklaMode.swim ? math.sin(_time * 4.5) * 0.05 : stepSway);
     final skirtTarget = (-acc * 0.00008 - vel.dx * 0.0003 + flutter).clamp(
-      -0.32,
+      -0.32 - 0.36 * _crouch,
       0.25,
     );
     _skirtV += ((skirtTarget - _skirtA) * 140 - _skirtV * 9) * dt;
@@ -2347,28 +2379,26 @@ class SayeKukla {
           n == 'kolF' ||
           n == 'bacakF' ||
           n == 'orgu') {
-        // Morumsu veya zifiri siyah yerine, duvardaki gölgeyle aynı büyüyü
-        // koruyan doğal mat is-antrasit siyahı ve kavanozdan hafif sıcak yansıma.
-        var baseMatte = switch (n) {
-          'govde' => const ui.Color(0xFF1A1715),
-          'kolF' || 'bacakF' => const ui.Color(0xFF1D1917),
-          _ => const ui.Color(0xFF171413),
-        };
-        var litMatte = switch (n) {
-          'govde' => const ui.Color(0xFF26201C),
-          'kolF' || 'bacakF' => const ui.Color(0xFF29231E),
-          _ => const ui.Color(0xFF211C19),
-        };
-        if (kon) {
-          // Konseptte gölge değil, ışık alan bir çizgi film figürü: koyu
-          // sıcak kahve gövde, kavanoza bakan yanda belirgin kızıl ton.
-          baseMatte = ui.Color.lerp(
-            baseMatte,
-            const ui.Color(0xFF2A1E1C),
-            0.8,
-          )!;
-          litMatte = ui.Color.lerp(litMatte, const ui.Color(0xFF6A4434), 0.8)!;
-        }
+        // Gölge ama kapkara değil: is kahvesi beden, kavanoza bakan yanı
+        // sıcak. Sarnıç gibi loş yerlerde ([konseptLook]) bir ton açık.
+        final baseMatte = ui.Color.lerp(
+          switch (n) {
+            'govde' => const ui.Color(0xFF2E2120),
+            'kolF' || 'bacakF' => const ui.Color(0xFF362725),
+            _ => const ui.Color(0xFF241A1A),
+          },
+          const ui.Color(0xFF3A2A27),
+          kon ? 0.4 : 0,
+        )!;
+        final litMatte = ui.Color.lerp(
+          switch (n) {
+            'govde' => const ui.Color(0xFF5A3C32),
+            'kolF' || 'bacakF' => const ui.Color(0xFF6E4A3A),
+            _ => const ui.Color(0xFF4A322C),
+          },
+          const ui.Color(0xFF80563F),
+          kon ? 0.4 : 0,
+        )!;
         c.drawPath(
           paths[n]!,
           ui.Paint()
@@ -2378,7 +2408,19 @@ class SayeKukla {
             ]),
         );
       } else if (n == 'kolB' || n == 'bacakB') {
-        c.drawPath(paths[n]!, ui.Paint()..color = far);
+        // Uzaktaki kol ve bacak yakındakiyle aynı renkte, hafif gölgeli.
+        c.drawPath(
+          paths[n]!,
+          ui.Paint()
+            ..shader = ui.Gradient.linear(const V(-8, -32), const V(10, -4), [
+              const ui.Color(0xFF2E2120),
+              ui.Color.lerp(
+                const ui.Color(0xFF2E2120),
+                const ui.Color(0xFF573A2F),
+                1 - 0.65 * _hide,
+              )!,
+            ]),
+        );
       } else {
         c.drawPath(paths[n]!, ui.Paint()..color = _layers[n]!.color);
       }
@@ -2409,6 +2451,8 @@ class SayeKukla {
                 .withValues(alpha: 0.45 * (1 - 0.6 * _hide)),
         );
         c.restore();
+      } else if (n == 'bas') {
+        _paintFace(c, paths[n]!);
       } else if (n == 'kolF' || n == 'bacakF' || n == 'orgu') {
         // Çizgi film cel-shading: ön kol, ön bacak/çizme ve saç örgüsü
         // gövdenin içinde kaybolmasın diye kavanoz ışığıyla ince altın kontur alır.
@@ -2421,35 +2465,145 @@ class SayeKukla {
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 0.42
             ..color = const ui.Color(0xFFFFD88A)
-                .withValues(alpha: 0.42 * (1 - 0.7 * _hide)),
+                .withValues(
+                  // Kol göğse kapanınca dirsekteki kontur kendi üstüne
+                  // katlanıp üçgen gibi görünüyordu.
+                  alpha: 0.42 * (1 - (n == 'kolF' ? 1.0 : 0.7) * _hide),
+                ),
         );
         c.restore();
       }
     }
-    // Göz: ışıyan hilal ve parıltı beneği, çevresinde ılık odaklanmış parıltı.
-    final eyeC = _bones[_head](const V(940, 465));
-    final eyeK = kon ? 1.45 : 1.0;
+    _paintEye(c);
+    if (jar) _paintJar(c);
+  }
+
+  /// Yüz: saçın altından çıkan alın, yanak ve burun kavanozun ışığında bir
+  /// ton açık; yanakta hafif bir allık.
+  void _paintFace(ui.Canvas c, ui.Path head) {
+    final m = _bones[_head];
+    final at = m(const V(975, 500));
+    final r = 36 * _px;
+    final a = 1 - 0.45 * _hide;
+    c.save();
+    c.clipPath(head);
     c.drawCircle(
-      eyeC,
-      15 * _px * eyeK,
+      at,
+      r,
       ui.Paint()
-        ..shader = ui.Gradient.radial(eyeC, 15 * _px * eyeK, [
-          ui.Color.fromRGBO(255, 224, 152, 0.42 * (1 - 0.6 * _hide)),
+        ..shader = ui.Gradient.radial(
+          at,
+          r,
+          [
+            ui.Color.fromRGBO(176, 120, 88, 0.86 * a),
+            ui.Color.fromRGBO(158, 104, 76, 0.78 * a),
+            const ui.Color(0x00805040),
+          ],
+          const [0, 0.66, 1],
+        ),
+    );
+    final cheek = m(const V(925, 535));
+    final cr = r * 0.62;
+    c.drawCircle(
+      cheek,
+      cr,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(cheek, cr, [
+          ui.Color.fromRGBO(222, 100, 72, 0.50 * a),
+          const ui.Color(0x00DE6448),
+        ]),
+    );
+    // Küçük bir gülümseme.
+    final a0 = m(const V(950, 556)), a1 = m(const V(992, 548));
+    final mid = m(const V(968, 568));
+    c.drawPath(
+      ui.Path()
+        ..moveTo(a0.dx, a0.dy)
+        ..quadraticBezierTo(mid.dx, mid.dy, a1.dx, a1.dy),
+      ui.Paint()
+        ..color = const ui.Color(0xFF4A2018)
+        ..style = ui.PaintingStyle.stroke
+        ..strokeCap = ui.StrokeCap.round
+        ..strokeWidth = 1.5 * _px,
+    );
+    c.restore();
+  }
+
+  /// Göz: iri, yuvarlak ve canlı; ara sıra kırpar. Kirpikleri yukarı kıvrık.
+  void _paintEye(ui.Canvas c) {
+    final m = _bones[_head];
+    final at = m(const V(930, 468));
+    // Baş kemiğinin yönü.
+    final turn = ang(m(const V(1038, 464)) - at);
+    const u = _px * 1.5;
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.rotate(turn);
+    c.scale(u);
+    final glow = 1 - 0.6 * _hide;
+    c.drawCircle(
+      V.zero,
+      17,
+      ui.Paint()
+        ..shader = ui.Gradient.radial(V.zero, 17, [
+          ui.Color.fromRGBO(255, 224, 152, 0.34 * glow),
           const ui.Color(0x00FFD98A),
         ]),
     );
-    if (kon) {
-      c.save();
-      c.translate(eyeC.dx, eyeC.dy);
-      c.scale(eyeK);
-      c.translate(-eyeC.dx, -eyeC.dy);
-    }
-    c.drawPath(
-      _layers['goz']!.path(_bones),
-      ui.Paint()..color = const ui.Color(0xFFFFF8E4),
+    // Kırpma: birkaç saniyede bir, bir anlığına.
+    final b = _time % 4.3;
+    final open = b < 0.16 ? (math.cos(b / 0.16 * 2 * math.pi) + 1) / 2 : 1.0;
+    final h = 8.4 * math.max(0.08, open);
+    final eye = ui.Path()
+      ..moveTo(-6.4, 1)
+      ..cubicTo(-6.2, -h * 0.9, 3.6, -h * 1.25, 6.4, -h * 0.25)
+      ..cubicTo(7.2, h * 0.55, 1.6, h * 1.12, -2.6, h * 0.86)
+      ..cubicTo(-5.2, h * 0.7, -6.5, h * 0.3, -6.4, 1)
+      ..close();
+    c.drawPath(eye, ui.Paint()..color = const ui.Color(0xFFFFF6E2));
+    c.save();
+    c.clipPath(eye);
+    c.drawOval(
+      ui.Rect.fromCenter(center: const V(2.3, 0), width: 8.2, height: 12.6),
+      ui.Paint()
+        ..shader = ui.Gradient.linear(const V(0, -6), const V(0, 6), const [
+          ui.Color(0xFF1C100C),
+          ui.Color(0xFF6A3A1E),
+        ]),
     );
-    if (kon) c.restore();
-    if (jar) _paintJar(c);
+    c.restore();
+    if (open > 0.4) {
+      c.drawCircle(
+        const V(4.0, -2.9),
+        1.75,
+        ui.Paint()..color = const ui.Color(0xFFFFFFFF),
+      );
+      c.drawCircle(
+        const V(0.9, 3.0),
+        0.9,
+        ui.Paint()..color = const ui.Color(0xB3FFE8C0),
+      );
+    }
+    final lash = ui.Paint()
+      ..color = const ui.Color(0xFF120B0A)
+      ..style = ui.PaintingStyle.stroke
+      ..strokeCap = ui.StrokeCap.round
+      ..strokeWidth = 1.7;
+    c.drawPath(
+      ui.Path()
+        ..moveTo(-7.0, 0.8)
+        ..cubicTo(-6.2, -h * 0.98, 3.6, -h * 1.33, 6.9, -h * 0.3),
+      lash,
+    );
+    c.drawPath(
+      ui.Path()
+        ..moveTo(-6.6, -1)
+        ..quadraticBezierTo(-8.6, -2.6, -10.2, -5.0)
+        ..moveTo(-5.0, -h * 0.55)
+        ..quadraticBezierTo(-6.4, -h * 0.9, -7.2, -h * 1.25),
+      lash..strokeWidth = 1.2,
+    );
+    c.restore();
   }
 
   /// Perdede dönerken Sâye'nin eni daralır; ışığının halesi daralmaz.

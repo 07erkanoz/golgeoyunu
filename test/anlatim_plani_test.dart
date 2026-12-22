@@ -1,5 +1,6 @@
 // Anlatımın yeni düzeni: oynanış sırasında az söz; rivayetler Umay ağacında
 // (Sâye durup dinlerse), fazlası Defter'de.
+import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/anlatim_plani.dart';
@@ -18,8 +19,8 @@ void main() {
       expect(whisperPlan[l]?.length, n, reason: 'bölüm $l');
       expect(
         places.where((p) => p == WhisperPlace.yazi).length,
-        lessThanOrEqualTo(4),
-        reason: 'bölüm $l: oynanış sırasında en çok dört yazı',
+        lessThanOrEqualTo(1),
+        reason: 'bölüm $l: oynanış sırasında en çok bir süs sözü',
       );
       expect(
         places.where((p) => p == WhisperPlace.tehlike).length,
@@ -49,7 +50,7 @@ void main() {
       p.position.setFrom(Level.standOn(tree, Player.w, Player.h));
       final text = levels[lv].whisperTexts[tale.key];
       var heard = false;
-      for (var i = 0; i < 60 * 4 && !heard; i++) {
+      for (var i = 0; i < 60 * 16 && !heard; i++) {
         game.update(1 / 60);
         heard = game.narration.debugWhispers.contains(text);
       }
@@ -86,6 +87,59 @@ void main() {
         game.narration.debugWhispers.contains(levels[lv].whisperTexts[i]),
         isFalse,
       );
+    },
+  );
+
+  /// Bölümü başından yürür gibi ışınlayarak geçer; [text] ilk ne zaman
+  /// söylendi (sütun ya da satır).
+  Future<Vector2?> firstSaid(
+    GolgeGame game,
+    int lv,
+    String text,
+    List<Vector2> path,
+  ) async {
+    game.debugLoadLevel(lv);
+    await game.ready();
+    game.cinematic = false;
+    game.narration.resetScene();
+    final p = game.player!;
+    for (final c in path) {
+      p.position.setFrom(Level.standOn(c, Player.w, Player.h));
+      p.velocity.setZero();
+      game.update(1 / 60);
+      game.update(1 / 60);
+      if (game.narration.recent.any((l) => l.text == text) ||
+          game.narration.debugWhispers.contains(text)) {
+        return c;
+      }
+      if (p.isDead) return null;
+    }
+    return null;
+  }
+
+  testWithGame<GolgeGame>(
+    'Gökyolu: sağanak, yağmura girmeden önce söylenir',
+    GolgeGame.new,
+    (game) async {
+      S.lang = Lang.tr;
+      final at = await firstSaid(game, 2, S.of('rainWings'), [
+        for (var c = 185; c < 206; c++) Vector2(c * kTile, 9 * kTile),
+      ]);
+      expect(at, isNotNull);
+      expect(at!.x, lessThan(game.level.rainZones.first.left));
+    },
+  );
+
+  testWithGame<GolgeGame>(
+    'Kule: kopan taşlar ilk taşa varmadan önce söylenir',
+    GolgeGame.new,
+    (game) async {
+      S.lang = Lang.tr;
+      final at = await firstSaid(game, 1, levels[1].whisperTexts[1], [
+        for (var r = 200; r > 175; r--) Vector2(9 * kTile, r * kTile),
+      ]);
+      expect(at, isNotNull);
+      expect(at!.y, greaterThan(184 * kTile));
     },
   );
 }

@@ -343,7 +343,7 @@ void drawShadowGuard(
       lampAngle,
       flameTime ?? 0,
       silhouette ? const Color(0) : lampGlass,
-      eyes: kon ? eye : null,
+      eyes: silhouette ? null : eye,
     );
     if (layer) c.restore();
     if (silhouette && lampGlass.a > 0) {

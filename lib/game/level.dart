@@ -61,6 +61,11 @@ class Level {
 
   Vector2 playerStart = Vector2.zero();
   Vector2 exitCell = Vector2.zero();
+  /// Uyarısı ilk karşılaşmada söylenen tehlikelerin yerleri (işaret →
+  /// hücreler; bkz. anlatim_plani.dart, dangerWhispers).
+  final dangerCells = <String, List<Vector2>>{};
+  static const _dangerMarks = {'O', 'k', 'b', 'u', 'N', '/'};
+
   final guardCells = <Vector2>[];
   final birdCells = <Vector2>[];
   final memoryCells = <Vector2>[];
@@ -226,6 +231,7 @@ class Level {
       for (var c = 0; c < width; c++) {
         final ch = row[c];
         final cell = Vector2(c * kTile, r * kTile);
+        if (_dangerMarks.contains(ch)) (dangerCells[ch] ??= []).add(cell);
         switch (ch) {
           case 'P':
             playerStart = cell;

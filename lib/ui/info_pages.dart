@@ -59,10 +59,12 @@ TextStyle get _body =>
 
 // ========================================================== Hatıra defteri
 
-/// Bölümün rivayetleri: Umay ağacında anlatılan ve Defter'e kalan sözler.
+/// Bölümün rivayetleri: ozanın dizesi, Umay ağacında anlatılan ve Defter'e kalan sözler.
 List<String> _tales(int level) {
   final texts = levels[level].whisperTexts;
+  final bard = levels[level].bardText;
   return [
+    if (bard.isNotEmpty) bard,
     for (var i = 0; i < texts.length; i++)
       if (whisperPlace(level, i).$1 == WhisperPlace.agac ||
           whisperPlace(level, i).$1 == WhisperPlace.defter)

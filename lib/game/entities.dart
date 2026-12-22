@@ -85,6 +85,37 @@ class Guard extends PositionComponent
     _t = 0;
   }
 
+  /// Devriye Umay ağacına bundan çok yaklaşmaz: ağacın dibinden kalkan
+  /// çocuk Kandilci'nin burnunun dibinde başlamasın.
+  static const double treeGap = 4 * kTile;
+
+  /// Bu Kandilci'nin zeminindeki Umay ağaçlarının yerleri (x).
+  late final List<double> _trees = [
+    for (final c in level.checkpointCells)
+      if ((c.y + kTile - position.y - gh).abs() < 10) c.x + kTile / 2,
+  ];
+
+  @override
+  void onMount() {
+    super.onMount();
+    // Nöbete yakındaki ağaca sırtı dönük başlar.
+    double? near;
+    for (final x in _trees) {
+      final d = (x - center.x).abs();
+      if (d < 12 * kTile && (near == null || d < (near - center.x).abs())) {
+        near = x;
+      }
+    }
+    if (near != null) facing = near < center.x ? 1 : -1;
+    _drawnFacing = facing;
+  }
+
+  /// [dist] kadar yürürse bir ağacın payına mı girer.
+  bool _towardTree(double dist) => _trees.any((x) {
+    final d = x - center.x;
+    return d * facing > 0 && d.abs() - dist < treeGap;
+  });
+
   /// Oyuncu ne zamandır bekçinin önünde (üstünden atlayışta).
   double _frontT = 0;
 
@@ -312,6 +343,7 @@ class Guard extends PositionComponent
         : reach;
     if (!p.isDead &&
         !distracted &&
+        !p.sheltered &&
         (!p.hidden || justSaw) &&
         p.toRect().deflate(2).overlaps(catchZone)) {
       p.die(cause: DeathCause.light);
@@ -382,6 +414,7 @@ class Guard extends PositionComponent
 
   /// Yürüyebildiyse true; duvar ya da uçurum varsa false.
   bool _walk(double dist) {
+    if (_calmPatrol && _towardTree(dist)) return false;
     final front = facing > 0 ? position.x + gw + dist : position.x - dist;
     final c = (front / kTile).floor();
     final r0 = ((position.y + 1) / kTile).floor();
@@ -525,7 +558,7 @@ class Guard extends PositionComponent
   ).expandToInclude(toRect().inflate(24));
 
   bool _canSee(Player p) {
-    if (p.isDead || p.hidden) return false;
+    if (p.isDead || p.hidden || p.sheltered) return false;
     // Şafakta güneşte duranı göremez: gözü kamaşır.
     if (game.dawn?.sunlit(p.center.x) ?? false) return false;
     final eye = _lantern;

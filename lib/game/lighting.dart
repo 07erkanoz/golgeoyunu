@@ -47,11 +47,12 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
       : const Color(0xFF040201);
 
   static double _baseDarkness(LevelTheme theme) => switch (theme) {
-    // Görsel deneme: renk dili okunsun diye sarnıç çok daha aydınlık.
-    LevelTheme.cistern => Cartoon.on ? Cartoon.darkness : 0.48,
+    // Sarnıç loştur: gizemini karanlık verir; yolu kandiller, Sâye'nin
+    // kavanozu ve taşın ışıklı kenarı gösterir.
+    LevelTheme.cistern => Cartoon.on ? 0.44 : 0.48,
     LevelTheme.cave => 0.45,
-    LevelTheme.cliffs => 0.32,
-    LevelTheme.sky => 0.18,
+    LevelTheme.cliffs => 0.3,
+    LevelTheme.sky => 0.16,
     LevelTheme.kaf => 0.3,
     LevelTheme.snow => 0.3,
     LevelTheme.ark => 0.34,

@@ -77,6 +77,9 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   bool inShadow = false;
   bool hidden = false;
 
+  /// Uyanık bir Umay ağacının dibinde: Kandilciler ve Gözcüler onu göremez.
+  bool sheltered = false;
+
   /// Parmak uçlarında yürüyor: yavaş ve sessiz, ışığı kısık.
   bool sneaking = false;
 
@@ -406,6 +409,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
             (crouching || sneaking || velocity.x.abs() < 20)) ||
         // Suyun altında yosun ve mürekkep saklar.
         (swimming && game.seaCover(center));
+    sheltered = onGround && !isDead && game.underUmay(this);
   }
 
   /// Oyuncunun taşıdığı ışık: konumu ve yarıçapı (aydınlatma katmanı için).

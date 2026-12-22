@@ -53,6 +53,9 @@ class UmayTree extends PositionComponent with Persistent {
   static double _fit(double headroom) =>
       ((headroom - 6) / 86).clamp(0.42, 1.2).toDouble();
 
+  /// Gövdenin iki yanında, dibine sığınanı Kandilcilerin göremediği mesafe.
+  static const double shelter = 42;
+
   bool _awake = false;
   double _lit = 0;
   double _t = 0;

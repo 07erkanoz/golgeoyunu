@@ -55,7 +55,8 @@ void main() {
             (b.center.x - stone.position.x).abs(),
           ),
         );
-      final g = guards.first;
+      // Kandilci nöbete ağaca sırtı dönük başlar; bu tarafa dönmüş olsun.
+      final g = guards.first..facing = -1;
       // Oyuncu gölgeyi Kandilci'ye doğru yürütür ama fenerine değdirmez:
       // biraz önünde bekletir; Kandilci dönüp görünce ona dalar.
       final k = game.controls.keyboard;

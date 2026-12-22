@@ -349,17 +349,17 @@ class Backdrop extends Component with HasGameReference<GolgeGame> {
       case LevelTheme.konya:
         _konya(canvas, w, h, cam);
       case LevelTheme.sky:
-        // Gökyolu: dumanlı mor tepe, kızıl ufuk, kırık güneş.
+        // Gökyolu: İstanbul'un üstünde alacakaranlık (doku_gok.dart).
+        if (Cartoon.on) {
+          paintGokBackdrop(canvas, w, h, Offset(cam.x, cam.y), _t);
+          break;
+        }
         _gradient(canvas, rect, const [
           Color(0xFF2E2228),
           Color(0xFF9C4528),
           Color(0xFFE39B62),
         ]);
         _brokenSun(canvas, Offset(w * 0.72, h * 0.24), h * 0.11);
-        if (Cartoon.on) {
-          paintGokBackdrop(canvas, w, h, Offset(cam.x, cam.y), _t);
-          break;
-        }
         _islands(canvas, w, h, offset: cam.x * 0.18);
         _ridge(
           canvas,

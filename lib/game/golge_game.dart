@@ -703,6 +703,18 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// yeniden kaydetmesin).
   Vector2? _atCheckpoint;
 
+  /// [p] uyanık bir Umay ağacının dibinde mi: "uyanık kalanı Umay korur".
+  bool underUmay(Player p) {
+    for (final cell in level.checkpointCells) {
+      if ((cell.x + kTile / 2 - p.center.x).abs() > UmayTree.shelter) continue;
+      if ((cell.y + kTile - p.position.y - Player.h).abs() > 12) continue;
+      for (final t in world.children.whereType<UmayTree>()) {
+        if (t.awake && t.cell.x == cell.x && t.cell.y == cell.y) return true;
+      }
+    }
+    return false;
+  }
+
   /// Kontrol noktasına dokunuldu: konum, bulmaca durumu ve elde olanlar
   /// saklanır.
   void _reachCheckpoint(Vector2 cell) {
@@ -972,7 +984,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     return null;
   }
 
-  /// Testler için: bölüm başlığını (ve ardından ozan dizesini) gösterir.
+  /// Testler için: bölüm başlığını gösterir.
   void debugShowTitle() => _showLevelTitle();
 
   void _showLevelTitle() {
@@ -981,16 +993,12 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       level.def.subtitleText,
       level.def.placeText,
     );
-    // Başlık söndükten sonra ozanın dizesi (bölüm başına bir kez).
-    final line = level.def.bardText;
-    if (line.isEmpty || _whispersShown.contains('once:bard:$levelIndex')) {
-      return;
-    }
+    // Ozanın dizesi oyunda söylenmez (perde zaten anlattı); Defter'de okunur.
     _bardIn = 5.6;
     _bardLevel = levelIndex;
   }
 
-  /// Ozan dizesine kalan süre (yoksa negatif).
+  /// Bölümün efsaneleri Defter'e yazılana dek kalan süre (yoksa negatif).
   double _bardIn = -1;
   int _bardLevel = -1;
 
@@ -1018,7 +1026,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     _bardIn -= dt;
     if (_bardIn >= 0) return;
     if (_bardLevel == levelIndex && !menuMode.value) {
-      once('bard:$levelIndex', level.def.bardText);
       // Bölümün kendi efsaneleri (yerin ve hikâyenin) Defter'e yazılır.
       for (final id in level.def.legends) {
         meetMyth(id);
@@ -2106,6 +2113,34 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     narration.pulseCounter();
   }
 
+  /// Tehlikenin uyarısı: ona ilk yaklaşırken, varmadan önce, bir kez.
+  void _warnDangers(Player p, Map<String, int>? dangers) {
+    if (dangers != null) {
+      final (rx, ry) = dangerReach;
+      for (final MapEntry(key: ch, value: i) in dangers.entries) {
+        final key = '$levelIndex:$i';
+        if (_whispersShown.contains(key)) continue;
+        final cells = level.dangerCells[ch] ?? const <Vector2>[];
+        if (!cells.any(
+          (c) =>
+              (c.x - p.center.x).abs() < rx * kTile &&
+              (c.y - p.center.y).abs() < ry * kTile,
+        )) {
+          continue;
+        }
+        _whispersShown.add(key);
+        narration.whisper(level.def.whisperTexts[i], urgent: true);
+      }
+    }
+    // Sağanak: kanat ıslanmadan, yağmura girmeden söylenir.
+    if (p.hasWings) {
+      for (final z in level.rainZones) {
+        final near = z.inflate(10 * kTile).contains(p.center.toOffset());
+        if (near) once('rainWings$levelIndex', S.of('rainWings'), urgent: true);
+      }
+    }
+  }
+
   void _checkStoryPoints(Player p) {
     final c = p.center;
     bool near(Vector2 cell, double rx, double ry) {
@@ -2139,6 +2174,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         GameAudio.instance.play('perde_ney', volume: 0.8);
       }
     }
+    final dangers = debugLevels == null ? dangerWhispers[levelIndex] : null;
     for (final (i, cell) in level.triggers) {
       final key = '$levelIndex:$i';
       if (_whispersShown.contains(key) || !near(cell, 48, 80)) continue;
@@ -2146,11 +2182,17 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       // Yalnız oynanış sırasındaki sözler burada söylenir; rivayetler Umay
       // ağacında, fazlası Defter'de.
       final place = whisperPlace(levelIndex, i).$1;
-      if (i < level.def.whisperTexts.length &&
-          (place == WhisperPlace.yazi || place == WhisperPlace.tehlike)) {
-        narration.whisper(level.def.whisperTexts[i]);
+      if (i >= level.def.whisperTexts.length ||
+          (dangers?.containsValue(i) ?? false)) {
+        continue;
+      }
+      if (place == WhisperPlace.tehlike) {
+        narration.whisper(level.def.whisperTexts[i], urgent: true);
+      } else if (place == WhisperPlace.yazi) {
+        narration.whisper(level.def.whisperTexts[i], extra: true);
       }
     }
+    _warnDangers(p, dangers);
     Vector2? touching;
     for (final cell in level.checkpointCells) {
       if (near(cell, 40, 60)) touching = cell;
@@ -2312,14 +2354,22 @@ class GolgeGame extends FlameGame with KeyboardEvents {
 
   /// [story] false: oynanışı da anlatan söz (düzeneğin şiiri, kovalamaca,
   /// binek); hikâye fısıltıları kapalıyken de söylenir.
-  void once(String key, String text, {bool hint = false, bool story = true}) {
+  /// Olay sözü süstür: o an başka söz varsa araya girmez, "Az önce"
+  /// panelinde durur. [urgent] tehlike uyarısı: hemen söylenir.
+  void once(
+    String key,
+    String text, {
+    bool hint = false,
+    bool story = true,
+    bool urgent = false,
+  }) {
     final id = 'once:$key';
     if (_whispersShown.contains(id)) return;
     _whispersShown.add(id);
     if (hint) {
       narration.hint(text, queue: true);
     } else {
-      narration.whisper(text, story: story);
+      narration.whisper(text, story: story, extra: story, urgent: urgent);
     }
   }
 
@@ -2495,16 +2545,20 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     _still = tree == null || moving ? 0 : _still + dt;
     if (tree == null) return;
     final col = (tree.x / kTile).round();
-    final waiting = [
+    // Her ağaç tek rivayet anlatır; ötekiler Defter'dedir.
+    final here = [
       for (final (i, c) in _tales)
-        if ((c - col).abs() <= 1 &&
-            !_whispersShown.contains('$levelIndex:tale:$i'))
-          i,
+        if ((c - col).abs() <= 1) i,
     ]..sort();
+    if (here.any((i) => _whispersShown.contains('$levelIndex:tale:$i'))) {
+      return;
+    }
+    final waiting = here;
     if (waiting.isEmpty) return;
     // İlk kez: ağacın yanında durunca anlatacağı söylenir (ipucu simgesi).
     _queueHint('treeTale');
-    if (_still < 1.2 || GameAudio.instance.voiceBusy) return;
+    // Yalnız sakinken ve başka söz yokken anlatır.
+    if (_still < 2 || narration.busy || !calmMoment) return;
     final i = waiting.first;
     if (i >= level.def.whisperTexts.length) return;
     _whispersShown.add('$levelIndex:tale:$i');
