@@ -2,6 +2,7 @@
 //
 // Harita gösterimi: lib/game/level.dart başındaki açıklamaya bakın.
 
+import 'ski_kervan.dart' show SkiRun;
 import 'lesson.dart';
 import 'maps.dart';
 import 'strings.dart';
@@ -168,6 +169,7 @@ class LevelDef {
     this.lifeTree,
     this.legends = const [],
     this.gokboruRun = false,
+    this.skiRun,
     this.erzurum = 0,
     this.shadowStones = const [],
     this.shadowCracks = const [],
@@ -352,6 +354,10 @@ class LevelDef {
 
   /// Kayakta Erzurum'un ufukta belirdiği sütun (0: yok); bölümün sonunda
   /// medresenin önündeki sahne oynar (erzurum_sehir.dart).
+
+  /// Kayakta fenerli ipler, dağın soluğu ve kervan (ski_kervan.dart).
+  final SkiRun? skiRun;
+
   final int erzurum;
 
   /// Bölüm başında (ozan dizesinden sonra) Defter'e yazılan efsaneler.
@@ -2125,6 +2131,34 @@ const levels = <LevelDef>[
     theme: LevelTheme.snow,
     variant: 1,
     skiSurface: kSkiPalandoken,
+    // Üç cevap: zıpla, çömel, hızlan. İpler önce tek tek, sonra kayanın ve
+    // uçurumun hemen ardında; soluk düz yerlerde eser.
+    skiRun: SkiRun(
+      ropes: [
+        118,
+        205,
+        240,
+        320,
+        410,
+        455,
+        560,
+        640,
+        835,
+        1020,
+        1110,
+        1165,
+        1260,
+        1335,
+        1455,
+        1540,
+        1690,
+        1745,
+        1815,
+        1866,
+      ],
+      breaths: [(655, 725), (790, 865), (1145, 1215), (1665, 1780)],
+      caravan: (225, 1850),
+    ),
     skiMarks: kSkiMarksPalandoken,
     skiDecor: kSkiDecorPalandoken,
     magnet: kSkiPalandokenMagnet,

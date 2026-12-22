@@ -44,6 +44,7 @@ import 'shadow_art.dart';
 import 'shafts.dart';
 import 'ski_decor.dart';
 import 'ski_fx.dart';
+import 'ski_kervan.dart';
 import 'ski_light.dart';
 import 'dawn.dart';
 import 'final.dart';
@@ -1404,6 +1405,15 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         ],
         if (level.def.erzurum > 0)
           SehirUfku(level.def.erzurum, level.exitCell.x ~/ kTile),
+        if (level.def.skiRun case final SkiRun run when skiSurface != null) ...[
+          for (final c in run.ropes)
+            if (skiSurface!.at((c + 0.5) * kTile) case final double y)
+              FenerIpi(c, y),
+          for (final (a, b) in run.breaths)
+            DagSolugu(a * kTile.toDouble(), b * kTile.toDouble()),
+          if (run.caravan case (final a, final b))
+            KervanYarisi(a * kTile.toDouble(), b * kTile.toDouble()),
+        ],
         if (skiSurface != null) SkiTerrain(skiSurface!),
         if (skiSurface != null) SkiDecor(skiSurface!, level.def.skiDecor),
         if (skiSurface != null)

@@ -255,6 +255,11 @@ class Hints {
     'giant': 'İşaretten çekil · kulağı parlayınca {firefly} ateşböceği sal: atıştan sonra ya da soluklanırken (üç kez)',
     'wolf': 'Kurt kokunu alır · yükseğe çık ya da {firefly}',
     'ice': 'İnce buzda durma · çatlar',
+    'fenerIpi': '{down} Çömel · fenerli ipin altından süzül',
+    'dagSolugu': 'Dağ soluyor · {down} çömelen rüzgârı yarar',
+    'kervan': 'Kandilci kervanı karşı yamaçta · çömelerek hızlan, yetiş',
+    'kervanGecti': 'Kervanı geçtin · Erzurum\'a onlardan önce ineceksin',
+    'atilanFener': 'Önüne fener atıyorlar · parlayan yerin üstünden atla',
     'ski': '{right} hızlan · {left} yavaşla · {jump} sıçra',
     'ring': 'Peri halkasına bas · göğe fırla',
     'millstone': 'Sürgü taşını it · basamak yap',
@@ -406,6 +411,14 @@ class Hints {
     'giant': 'Step off the mark · when its ear glows, {firefly} release a firefly: after a throw or while it rests (three times)',
     'wolf': 'Wolves smell you · climb high or {firefly}',
     'ice': 'Don\'t stand on thin ice · it cracks',
+    'fenerIpi': '{down} Crouch · slip beneath the rope of lanterns',
+    'dagSolugu':
+        'The mountain breathes · {down} crouch to cut through the wind',
+    'kervan': 'The Lamplighters\' caravan rides the far slope · crouch for speed, catch it',
+    'kervanGecti':
+        'You have passed the caravan · you will reach Erzurum before them',
+    'atilanFener':
+        'They throw lanterns in your path · leap over the glowing spot',
     'ski': '{right} speed up · {left} slow down · {jump} leap',
     'ring': 'Step on the fairy ring · fly up',
     'millstone': 'Push the rolling stone · make a step',
