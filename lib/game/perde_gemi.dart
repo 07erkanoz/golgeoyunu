@@ -14,6 +14,7 @@ const _dNuh = _DeriLook(
   sakalRenk: Color(0xFFF4EAD4),
   uzun: true,
   genis: 1.08,
+  nurlu: true,
 );
 void _gemiPerdesi(Canvas c, double time, double u) {
   _P._c = c;

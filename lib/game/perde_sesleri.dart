@@ -95,8 +95,8 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.25, 'chain', volume: 0.6),
     PerdeCue(5.08, 'splash', volume: 0.5),
   ],
-  // perde_east.dart: taş baş gözünü açar 0,72; deprem 2,55
-  // (_agGodsTomb), baş yuvarlanır 2,6; Kandilciler 4,3.
+  // perde_nemrut.dart: taş baş gözünü açar 0,72; deprem 2,55
+  // (_tTepe), baş yuvarlanır 2,6; Kandilciler 4,3.
   PerdeScene.gods: [
     PerdeCue(0.72, 'grind', volume: 0.4),
     PerdeCue(2.55, 'thunder', volume: 0.8),
@@ -104,7 +104,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(2.95, 'land', volume: 0.6),
     PerdeCue(4.3, 'sting', volume: 0.5),
   ],
-  // perde_east.dart _dawnTale: kartallar 1,05; ok 1,8; İbrahim'in ateşi
+  // perde_nemrut.dart: kartallar 1,05; ok 1,8; İbrahim'in ateşi
   // 2,3, güle döner 2,62; deprem 4,02, taş dev 4,1.
   PerdeScene.dawn: [
     PerdeCue(1.05, 'glide', volume: 0.5),
