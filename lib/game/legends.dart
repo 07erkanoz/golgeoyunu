@@ -959,7 +959,7 @@ class LanternBalloon extends PositionComponent
     }
     final p = game.player;
     if (p == null || p.isDead || game.cinematic) return;
-    final sees = !p.hidden && inBeam(p.center);
+    final sees = !p.hidden && !p.sheltered && inBeam(p.center);
     if (sees && suspicion == 0) {
       GameAudio.instance.play('suspect', volume: 0.6, minGapMs: 1200);
     }

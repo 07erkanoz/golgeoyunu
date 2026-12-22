@@ -161,7 +161,8 @@ class Hints {
     'shadePlank': '{down} Çömel · gölge tahtası ışıkta erir',
     'crate': 'Sandığı it · üstüne çıkıp yüksel',
     'lever': '{up} Kolu çek',
-    'umay': 'Umay ağacı · dokun: düştüğünde buradan yeniden başlarsın',
+    'umay':
+        'Umay ağacı · dokun: düşersen buradan başlarsın · dibindeyken Kandilciler seni göremez',
     'treeTale':
         'Umay ağacının yanında dur: ağaç sana bu yerin rivayetini anlatır',
     'drum': 'Kam\'ın davulu · her vuruşta bir bulut takımı belirir, öbürü söner · vuruşu bekle, sonra atla',
@@ -299,7 +300,8 @@ class Hints {
     'shadePlank': '{down} Crouch · the shadow plank melts in light',
     'crate': 'Push the crate · climb it to reach higher',
     'lever': '{up} Pull the lever',
-    'umay': 'Umay tree · touch it: if you fall, you rise here again',
+    'umay':
+        'Umay tree · touch it: if you fall, you rise here · beneath it the Lamplighters cannot see you',
     'treeTale':
         'Stand by the Umay tree: it will tell you the legend of this place',
     'drum': 'Kam\'s drum · on each beat one set of clouds appears and the other fades · wait for the beat, then jump',

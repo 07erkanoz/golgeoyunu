@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/cameos.dart';
 import 'package:golge/game/entities.dart';
 import 'package:golge/game/golge_game.dart';
+import 'package:golge/game/levels.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/nemrut.dart';
 import 'package:golge/game/player.dart';
@@ -157,15 +158,17 @@ void main() {
   );
 
   testWithGame<GolgeGame>(
-    'bölüm başlığından sonra ozanın dizesi bir kez söylenir',
+    'bölüm başında ozanın dizesi araya girmez, efsaneler Defter\'e yazılır',
     GolgeGame.new,
     (game) async {
       await _level(game, 0);
       game.debugShowTitle();
       run(game, 0.5);
-      expect(game.onceShown('bard:0'), isFalse);
       run(game, 6.5);
-      expect(game.onceShown('bard:0'), isTrue);
+      expect(
+        game.narration.recent.any((l) => l.text == levels[0].bardText),
+        isFalse,
+      );
     },
   );
 }

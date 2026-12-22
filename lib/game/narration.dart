@@ -147,25 +147,12 @@ class Narration extends Component with HasGameReference<GolgeGame> {
   /// Ekrandaki fısıltının süresi (sırada bekleyen varsa kısalır).
   double _whisperLen = 0;
 
-  /// Alt yazı gibi akış: yeni fısıltı beklemeden en alta gelir, önceki bir
-  /// satır yukarı kayıp okunmayı sürdürür. En çok iki satır görünür.
-  String? _prev;
-  double _prevT = 0;
-  double _prevLen = 0;
-
-  /// Önceki satırın yukarı kayışı (0 → 1).
-  double _shift = 1;
-
-  /// Yeni satır gelmeden önce alttaki satırın en az görünme süresi.
-  static const double _minShow = 1.0;
-
   /// Anlatımın kendi saati (sıradakinin ne kadar beklediğini ölçer).
   double _clock = 0;
 
   /// Bu kadar bekleyen satır ekrana gelmez: o yer çoktan geçildi; "Az önce"
-  /// panelinde okunur. Art arda gelen üç dört hikâye satırı düşmesin diye
-  /// geniş tutulur (sırada bekleyen varken satırlar zaten kısalır).
-  static const double staleAfter = 25;
+  /// panelinde okunur.
+  static const double staleAfter = 20;
 
   double _counterT = 99;
   double _fireflyT = 99;
@@ -205,7 +192,6 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     _backdrop = instantBlack ? 1 : 0;
     _onCinematicDone = onDone;
     _whisper = null;
-    _prev = null;
     _title = null;
     if (lines.isEmpty) {
       GameAudio.instance.stopVoice(clearQueue: true);
@@ -321,14 +307,45 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     return parts.last;
   }
 
-  void whisper(String text, {bool story = true}) {
-    if (story && !Settings.storyWhispers) {
+  /// Ekranda ya da kulakta başka söz var mı (bölüm başlığı, efsane kartı,
+  /// fısıltı, anlatım sesi).
+  bool get busy =>
+      inCinematic ||
+      _title != null ||
+      _myth != null ||
+      _myths.isNotEmpty ||
+      _whisper != null ||
+      _whispers.isNotEmpty ||
+      GameAudio.instance.talking;
+
+  /// Tek seferde tek söz: yeni söz öncekinin bitmesini bekler, üstüne
+  /// binmez. [extra] süs sözüdür: başka söz varken hiç gelmez, yalnız
+  /// "Az önce" panelinde durur. [urgent] tehlike uyarısıdır: ötekileri
+  /// keser, hemen söylenir.
+  void whisper(
+    String text, {
+    bool story = true,
+    bool extra = false,
+    bool urgent = false,
+  }) {
+    if (story && !urgent && !Settings.storyWhispers) {
       _remember(RecentKind.story, text);
       return;
     }
+    if (extra && busy) {
+      _remember(RecentKind.story, text);
+      return;
+    }
+    if (urgent) {
+      for (final (t, _) in _whispers) {
+        _remember(RecentKind.story, t);
+      }
+      _whispers.clear();
+      _whisper = null;
+      GameAudio.instance.stopVoice(clearQueue: true);
+    }
     // Yazı ekranı kaplamasın: seslendirilmeyecek uzun yazı (düzeneğin şiiri,
-    // olay anlatımı) satır satır, cümle cümle akar; her parça en çok iki
-    // satır, ekranda en çok iki satır kalır.
+    // olay anlatımı) cümle cümle, art arda gösterilir.
     if (!GameAudio.instance.speaks(text)) {
       for (final l in chunks(text)) {
         _whispers.add((l, _clock));
@@ -388,7 +405,6 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     _myth = null;
     _whispers.clear();
     _whisper = null;
-    _prev = null;
     _hint = null;
     _ready = null;
     _readyAt = null;
@@ -464,8 +480,8 @@ class Narration extends Component with HasGameReference<GolgeGame> {
 
   String? get debugWhisper => _whisper;
 
-  /// Ekrandaki bütün fısıltılar (üstteki önceki satır dahil).
-  List<String> get debugWhispers => [?_prev, ?_whisper];
+  /// Ekrandaki fısıltı (en çok bir tane; testler için).
+  List<String> get debugWhispers => [?_whisper];
   String? get debugHint => _hint;
 
   String? _hint;
@@ -587,27 +603,17 @@ class Narration extends Component with HasGameReference<GolgeGame> {
 
   void _updateWhispers(double dt) {
     if (_whisper != null) _whisperT += dt;
-    if (_prev != null) _prevT += dt;
-    _shift = math.min(1, _shift + dt / 0.35);
-    // Sırada bekleyen varsa ekrandakiler okunacak kadar kalır; kapanışları
-    // yarım kesilmez.
-    if (_whispers.isNotEmpty) {
-      if (_prev != null) {
-        _prevLen = math.max(
-          _prevVoice,
-          math.min(_prevLen, math.max(_busyDuration(_prev!), _prevT + 0.8)),
-        );
-      } else if (_whisper != null) {
-        _whisperLen = math.max(
-          _whisperVoice,
-          math.min(
-            _whisperLen,
-            math.max(_busyDuration(_whisper!), _whisperT + 0.8),
-          ),
-        );
-      }
+    // Sırada bekleyen varsa ekrandaki okunacak kadar kalır; sesi yarım
+    // kesilmez.
+    if (_whispers.isNotEmpty && _whisper != null) {
+      _whisperLen = math.max(
+        _whisperVoice,
+        math.min(
+          _whisperLen,
+          math.max(_busyDuration(_whisper!), _whisperT + 0.8),
+        ),
+      );
     }
-    if (_prev != null && _prevT > _prevLen) _prev = null;
     if (_whisper != null && _whisperT > _whisperLen) _whisper = null;
     if (_whispers.isEmpty || inCinematic) return;
     // Çok bekleyen satırlar ekrana gelmez (yer geçildi), panele düşer.
@@ -615,16 +621,8 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       _remember(RecentKind.story, _whispers.removeAt(0).$1);
     }
     if (_whispers.isEmpty) return;
-    // Yeni satır en alta gelir: alt boşsa hemen; doluysa alttaki biraz
-    // görününce o yukarı kayar (üst de doluysa üstteki bitince).
-    if (_whisper != null) {
-      if (_prev != null || _whisperT < _minShow) return;
-      _prev = _whisper;
-      _prevT = _whisperT;
-      _prevLen = _whisperLen;
-      _prevVoice = _whisperVoice;
-      _shift = 0;
-    }
+    // Tek seferde tek söz: önceki yazı ve ses bitmeden yenisi gelmez.
+    if (_whisper != null || GameAudio.instance.talking) return;
     final shown = _whispers.removeAt(0).$1;
     _whisper = shown;
     _remember(RecentKind.story, shown);
@@ -636,21 +634,16 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     GameAudio.instance.speak(
       shown,
       onStart: (d) {
-        if (_whisper == shown) {
-          _whisperVoice = _whisperT + d + 0.8;
-          _whisperLen = math.max(_whisperLen, _whisperVoice);
-        } else if (_prev == shown) {
-          _prevVoice = _prevT + d + 0.8;
-          _prevLen = math.max(_prevLen, _prevVoice);
-        }
+        if (_whisper != shown) return;
+        _whisperVoice = _whisperT + d + 0.8;
+        _whisperLen = math.max(_whisperLen, _whisperVoice);
       },
     );
   }
 
-  /// Ekrandaki fısıltıların sesinin bittiği an (kendi saatlerine göre):
-  /// sırada bekleyen olsa da yazı bundan önce kapanmaz.
+  /// Ekrandaki fısıltının sesinin bittiği an (kendi saatine göre): sırada
+  /// bekleyen olsa da yazı bundan önce kapanmaz.
   double _whisperVoice = 0;
-  double _prevVoice = 0;
 
   double _envelope(double t, double fadeIn, double hold, double fadeOut) {
     if (t < fadeIn) return t / fadeIn;
@@ -700,23 +693,6 @@ class Narration extends Component with HasGameReference<GolgeGame> {
   }
 
   final _cache = <String, TextPainter>{};
-
-  /// Fısıltı satırının yüksekliği (önceki satırı üstüne koymak için).
-  double _measure(String s, double size, double maxWidth) {
-    final key = 'olcu|$s|$size|$maxWidth';
-    final tp = _cache[key] ??= _layout(
-      s,
-      size,
-      1,
-      true,
-      0,
-      maxWidth,
-      kText,
-      true,
-      FontWeight.w400,
-    );
-    return tp.height;
-  }
 
   /// Önbellek boşaltılırken dizilmiş metinlerin yerel kaynakları da bırakılır.
   void _clearCache() {
@@ -989,8 +965,6 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       }
     }
 
-    // Fısıltı yığınının çıkabileceği en üst yer (efsane kartının altı).
-    var stackLimit = hintTop(h) + 44;
     // Efsane kartı: adı büyük, altında kim olduğu, en altta Defter notu.
     final myth = _myth;
     if (myth != null) {
@@ -1004,7 +978,6 @@ class Narration extends Component with HasGameReference<GolgeGame> {
       final nameY = top + nameSize * 0.9;
       final whoY = nameY + nameSize * 0.75 + whoSize * 1.1;
       final noteY = whoY + whoSize * 1.4 + noteSize;
-      stackLimit = noteY + noteSize + 8;
       // Okunurluk: arkada yumuşak, koyu bir şerit (parlak ağacın önünde de).
       if (a > 0) {
         final band = Rect.fromLTRB(0, top - h * 0.03, w, noteY + h * 0.04);
@@ -1069,14 +1042,8 @@ class Narration extends Component with HasGameReference<GolgeGame> {
 
     // Seslendirilen fısıltının yazısı gösterilmez (altyazı kapalıyken).
     final shownW = _whisper != null && !_voiced(_whisper!) ? _whisper : null;
-    final shownP = _prev != null && !_voiced(_prev!) ? _prev : null;
-    if (shownW != null || shownP != null) {
-      final a = math.max(
-        shownW == null
-            ? 0.0
-            : _envelope(_whisperT, 0.6, _whisperLen - 1.4, 0.8),
-        shownP == null ? 0.0 : _envelope(_prevT, 0.6, _prevLen - 1.4, 0.8),
-      );
+    if (shownW != null) {
+      final a = _envelope(_whisperT, 0.6, _whisperLen - 1.4, 0.8);
       // Hep aynı yerde: en altta ortada (dokunmatikte iki başparmağın
       // arasında); uzun satır yukarı doğru büyür.
       final bottom = h - math.max(14.0, h * 0.045);
@@ -1093,48 +1060,17 @@ class Narration extends Component with HasGameReference<GolgeGame> {
             ]),
         );
       }
-      // Önceki satır yeni satırın üstüne kayar, biraz solar.
-      // Küçük ekranda yığın efsane kartına değecekse önceki satır gizlenir
-      // ("Az önce" panelinde okunur).
-      final prev = shownP;
-      final above = prev == null || shownW == null
-          ? 0.0
-          : _measure(shownW, size, w * 0.64) + size * 0.5;
-      // Ekranda en çok iki satır: sığmazsa önceki gizlenir ("Az önce"
-      // panelinde okunur); Sâye ve yol görünür kalsın.
-      final prevH = prev == null ? 0.0 : _measure(prev, size, w * 0.64);
-      if (prev != null &&
-          bottom - above - prevH >= stackLimit &&
-          above + prevH <= size * 3.4) {
-        final e = 1 - math.pow(1 - _shift, 3).toDouble();
-        _text(
-          canvas,
-          prev,
-          Offset(w / 2, bottom - above * e),
-          size,
-          _envelope(_prevT, 0.6, _prevLen - 1.4, 0.8) * 0.75,
-          italic: true,
-          maxWidth: w * 0.64,
-          weight: FontWeight.w400,
-          anchor: 1,
-        );
-      }
-      if (shownW != null) {
-        // Önceki satır yukarı kayarken yenisi altında belirir; üst üste
-        // binmesinler.
-        _text(
-          canvas,
-          shownW,
-          Offset(w / 2, bottom),
-          size,
-          _envelope(_whisperT, 0.6, _whisperLen - 1.4, 0.8) *
-              (prev == null ? 1 : _shift * _shift),
-          italic: true,
-          maxWidth: w * 0.64,
-          weight: FontWeight.w400,
-          anchor: 1,
-        );
-      }
+      _text(
+        canvas,
+        shownW,
+        Offset(w / 2, bottom),
+        size,
+        a,
+        italic: true,
+        maxWidth: w * 0.64,
+        weight: FontWeight.w400,
+        anchor: 1,
+      );
     }
 
     if (game.perfShown && game.perfText.isNotEmpty) {

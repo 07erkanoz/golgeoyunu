@@ -128,7 +128,6 @@ void main() {
       game.world.addAll([
         SeaWater(surface),
         SeaTint(surface),
-        SeaShafts(surface),
         SeaMotes(),
         FishSchool(Vector2(34 * kTile, 12 * kTile), count: 34),
         FishSchool(Vector2(60 * kTile, 9 * kTile), count: 18, seed: 5),
@@ -154,7 +153,6 @@ void main() {
             c is Player ||
             c is SeaWater ||
             c is SeaTint ||
-            c is SeaShafts ||
             c is SeaMotes ||
             c is FishSchool ||
             c is Kelp ||

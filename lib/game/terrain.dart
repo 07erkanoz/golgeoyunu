@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/foundation.dart';
 
 import 'doku_kar.dart';
+import 'doku_gok.dart';
 import 'doku_kule.dart';
 import 'doku_akana.dart';
 import 'doku_derinkuyu.dart';
@@ -462,6 +463,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
       ? null
       : switch (theme) {
           LevelTheme.cliffs => paintKuleTile,
+          LevelTheme.sky => paintGokTile,
           _ => null,
         };
 
@@ -1572,8 +1574,12 @@ void _konseptWalkway(Canvas canvas, Level lv, int c, int r) {
 Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
   final rec = PictureRecorder();
   final canvas = Canvas(rec);
+  // Gökyolu'nun sazı göğün önünde kapkara durmasın.
+  final reed = Cartoon.on && lv.def.theme == LevelTheme.sky
+      ? const Color(0xFF1C120C)
+      : kInk;
   final blade = Paint()
-    ..color = kInk
+    ..color = reed
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
   for (var r = r0; r <= r1; r++) {
@@ -1636,27 +1642,47 @@ Picture _buildForeground(Level lv, int c0, int c1, int r0, int r1) {
       if (lv.cell(c, r) != '~') continue;
       final rnd = _rng(c, r, 3);
       final ground = (r + 1) * kTile;
-      for (var i = 0; i < 22; i++) {
+      // Saz: ucu sivrilen, kıvrık yapraklar; dibi kutu değil tümsek.
+      canvas.drawOval(
+        Rect.fromLTRB(
+          c * kTile - 9,
+          ground - 13,
+          c * kTile + kTile + 9,
+          ground + 9,
+        ).intersect(Rect.fromLTRB(-1e9, 0, 1e9, ground.toDouble())),
+        Paint()..color = reed,
+      );
+      for (var i = 0; i < 24; i++) {
         final bx = c * kTile - 6 + rnd.nextDouble() * (kTile + 12);
         final h = 28 + rnd.nextDouble() * 30;
-        final lean = (rnd.nextDouble() - 0.5) * 22;
-        blade.strokeWidth = 1.5 + rnd.nextDouble() * 2.5;
+        final lean = (rnd.nextDouble() - 0.5) * 30;
+        final w = 1.6 + rnd.nextDouble() * 1.8;
+        blade
+          ..style = PaintingStyle.fill
+          ..color = Color.lerp(
+            reed,
+            const Color(0xFF5A4630),
+            rnd.nextDouble() * 0.35,
+          )!;
         canvas.drawPath(
           Path()
-            ..moveTo(bx, ground + 2)
+            ..moveTo(bx - w, ground + 1)
             ..quadraticBezierTo(
-              bx + lean * 0.15,
+              bx - w * 0.6 + lean * 0.12,
               ground - h * 0.55,
               bx + lean,
               ground - h,
-            ),
+            )
+            ..quadraticBezierTo(
+              bx + w * 1.1 + lean * 0.2,
+              ground - h * 0.5,
+              bx + w,
+              ground + 1,
+            )
+            ..close(),
           blade,
         );
       }
-      canvas.drawRect(
-        Rect.fromLTWH(c * kTile - 4, ground - 14, kTile + 8, 16),
-        Paint()..color = kInk,
-      );
     }
   }
   return rec.endRecording();

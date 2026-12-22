@@ -110,7 +110,7 @@ void main() {
     },
   );
   testWithGame<GolgeGame>(
-    'anlatım gecikmez ve kopmaz: art arda gelen satırlar alt yazı gibi akar, çok bayatlayan panele düşer',
+    'tek seferde tek söz: satırlar sırayla gelir, bayatlayan panele düşer',
     GolgeGame.new,
     (game) async {
       game.debugLoadLevel(0);
@@ -124,20 +124,16 @@ void main() {
       }
       run(game, 0.1);
       expect(game.narration.debugWhisper, lines[0]);
-      // Bir saniye sonra ikinci satır beklemeden alta gelir, ilki üstte sürer.
+      // İkinci satır birincinin üstüne binmez.
       run(game, 1.1);
-      expect(game.narration.debugWhispers, [lines[0], lines[1]]);
+      expect(game.narration.debugWhispers, [lines[0]]);
       final shown = <String>{};
       for (var t = 0.0; t < 80; t += 0.1) {
         run(game, 0.1);
         shown.addAll(game.narration.debugWhispers);
       }
       expect(game.narration.debugWhisper, isNull, reason: 'kuyruk boşaldı');
-      expect(
-        shown,
-        containsAll(lines.take(5)),
-        reason: 'art arda beş hikâye satırı kaybolmaz',
-      );
+      expect(shown, contains(lines[1]));
       expect(
         shown.contains(lines.last),
         isFalse,
@@ -150,7 +146,7 @@ void main() {
     },
   );
   testWithGame<GolgeGame>(
-    'efsane kartı karşılaşma anında gelir; hikâye satırını kesmez, bekletmez',
+    'efsane kartı karşılaşma anında gelir; hikâye satırını kesmez',
     GolgeGame.new,
     (game) async {
       game.debugLoadLevel(0);
@@ -167,11 +163,9 @@ void main() {
       game.narration.whisper(b);
       run(game, 0.2);
       expect(game.narration.debugMyth, isNotNull, reason: 'kart hemen açılır');
-      expect(
-        game.narration.debugWhispers,
-        [a, b],
-        reason: 'hikâye satırı sürer, yenisi beklemeden altına gelir',
-      );
+      expect(game.narration.debugWhispers, [a], reason: 'satır sürer');
+      run(game, 6);
+      expect(game.narration.debugWhispers, [b], reason: 'yenisi ardından');
     },
   );
 }

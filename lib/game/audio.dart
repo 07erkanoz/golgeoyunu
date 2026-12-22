@@ -464,6 +464,10 @@ class GameAudio {
   /// Anlatım konuşuyor ya da sırada satır var mı.
   bool get voiceBusy => _voice != null || _voiceBusy || _voiceQueue.isNotEmpty;
 
+  /// Konuşma şu an duyuluyor ya da birazdan duyulacak. Ses motoru hazır
+  /// değilken (açılamadıysa hiç) yazılar onu beklemez.
+  bool get talking => _ready && _indexReady && voiceBusy;
+
   /// Çalan (ya da yüklenen) satırın yazısı.
   String? _voiceText;
 

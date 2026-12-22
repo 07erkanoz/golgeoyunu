@@ -1,12 +1,9 @@
-// Renk ve doku: Kule (II). Oyunun kendi dilinde, gölge oyunu siluetiyle:
-// kulenin duvarı karanlık bir mürekkep silüeti, ışık yalnız oyulmuş
-// yerlerden sızar (pencere, kafes, Karagöz tasvirlerindeki gibi oyma
-// delikler). Kule kat kat değişir: dipte zindan (parmaklıklı küçük
-// pencereler, ardında mahzenlerin közü), ortada kemerli pencereler, göz
-// pencereler, örülmüş kemerler ve duvara oyulmuş merdivenler, tepede geniş
-// açık kemerler, çan ve kargalar. Zemin ve kirişler mürekkep siluet; ince
-// sıcak kenar ışığı ve oyma süsle. Bölümün karanlığına dokunulmaz: fenerler,
-// kavanoz ve ışık delikleri seçik kalır.
+// Kule (II), gerçek Galata Kulesi'nin içine bakılarak: kaba moloz taştan
+// kalın duvar, duvarın içine derin oyulmuş kemerli ve yuvarlak pencereler,
+// kemerlerin çevresinde tuğla, katları ayıran ahşap kirişler. Işık
+// pencerelerden girer, taşın üstüne düşer; aralarda duvar kandilleri yanar.
+// Kule kat kat değişir: dipte parmaklıklı zindan, ortada pencereli gövde,
+// tepede şehre açılan geniş kemerler, çan ve kargalar.
 //
 // Duvar parçaları (kat × çeşit) birer kez resme çevrilir; her karede yalnız
 // kopyalanır. Arazi zaten dilim dilim önbellekte.
@@ -15,15 +12,11 @@ import 'dart:ui';
 
 import 'level.dart';
 
-/// Duvarın mürekkebi: arazinin mürekkebinden bir ton açık (önündeki taşlar
-/// ve kirişler ondan ayrılsın).
-const _wallInk = Color(0xFF160C08);
+/// Koyu demir ve ahşap.
+const _wallInk = Color(0xFF160E0A);
 
-/// Oyma çizgiler (taş derzleri, merdiven): mürekkebe oyulmuş, ışık almayan.
-const _carve = Color(0xFF3A2216);
-
-/// Oyulmuş kenarın ince ılık ışığı.
-const _rim = Color(0x80E09A60);
+/// Pencere kenarının ılık ışığı.
+const _rim = Color(0xB0FFC890);
 
 Color _lerp(int a, int b, double t) =>
     Color.lerp(Color(a), Color(b), t.clamp(0.0, 1.0))!;
@@ -90,193 +83,325 @@ class _WallTile {
     _picture?.dispose();
   }
 
+  /// Duvar kandilinin alevi (parçanın içinde); yoksa null.
+  Offset? lamp;
+
   Picture _record() {
     final rec = PictureRecorder();
     final c = Canvas(rec);
     final bounds = Rect.fromLTWH(0, 0, w, h);
-    final cut = Path(); // ışığın geçtiği her yer
-    final bars = <Rect>[]; // parmaklıklı açıklıklar
     final r = math.Random(floor.index * 97 + variant * 13 + 5);
+    final round = floor == _Floor.body && variant >= 2;
     switch (floor) {
       case _Floor.dungeon:
-        // Yüksekte küçük, parmaklıklı mazgal pencereler; biri bazen örülü.
+        // Yüksekte küçük, parmaklıklı mazgallar; biri bazen örülü.
         for (var i = 0; i < 2; i++) {
-          final x = w * (0.18 + 0.5 * i) + r.nextDouble() * w * 0.08;
-          final win = Rect.fromLTWH(x, h * 0.2, w * 0.12, h * 0.2);
           if (variant == 2 && i == 1) continue;
-          holes.add(win);
-          bars.add(win);
-          cut.addPath(_arch(win), Offset.zero);
+          holes.add(
+            Rect.fromLTWH(w * (0.2 + 0.5 * i), h * 0.24, w * 0.11, h * 0.2),
+          );
         }
+        lamp = Offset(w * 0.505, h * 0.42);
       case _Floor.body:
         switch (variant) {
           case 0:
-            // Tek uzun kemer.
-            final win = Rect.fromLTWH(w * 0.38, h * 0.16, w * 0.22, h * 0.5);
-            holes.add(win);
-            cut.addPath(_arch(win), Offset.zero);
+            holes.add(Rect.fromLTWH(w * 0.39, h * 0.22, w * 0.2, h * 0.42));
+            lamp = Offset(w * 0.86, h * 0.44);
           case 1:
-            // Ortası sütunlu çift kemer.
             for (var i = 0; i < 2; i++) {
-              final win = Rect.fromLTWH(
-                w * (0.3 + 0.2 * i),
-                h * 0.2,
-                w * 0.16,
-                h * 0.42,
+              holes.add(
+                Rect.fromLTWH(
+                  w * (0.24 + 0.36 * i),
+                  h * 0.26,
+                  w * 0.15,
+                  h * 0.34,
+                ),
               );
-              holes.add(win);
-              cut.addPath(_arch(win), Offset.zero);
             }
+            lamp = Offset(w * 0.495, h * 0.46);
           default:
-            // Göz pencere (yuvarlak, oyma kafesli).
-            final o = Rect.fromCircle(
-              center: Offset(w * 0.5, h * 0.36),
-              radius: h * 0.15,
+            holes.add(
+              Rect.fromCircle(
+                center: Offset(w * 0.5, h * 0.4),
+                radius: h * 0.13,
+              ),
             );
-            holes.add(o);
-            cut.addOval(o);
+            lamp = Offset(w * 0.12, h * 0.46);
         }
       case _Floor.belfry:
-        // Geniş açık kemerler.
         for (var i = 0; i < 2; i++) {
-          final win = Rect.fromLTWH(
-            w * (0.08 + 0.5 * i),
-            h * 0.1,
-            w * 0.36,
-            h * 0.66,
+          holes.add(
+            Rect.fromLTWH(w * (0.1 + 0.5 * i), h * 0.14, w * 0.3, h * 0.62),
           );
-          holes.add(win);
-          cut.addPath(_arch(win), Offset.zero);
         }
     }
-    // Pencerelerin çevresinde Karagöz tasvirlerindeki gibi oyma delik
-    // dizisi: ışık noktalar hâlinde sızar.
+    final cut = Path();
     for (final win in holes) {
-      if (floor == _Floor.dungeon) continue;
-      final round = floor == _Floor.body && variant >= 2;
-      final n = round ? 16 : 11;
-      for (var k = 0; k < n; k++) {
-        final Offset p;
-        if (round) {
-          final a = k / n * 2 * math.pi;
-          p =
-              win.center +
-              Offset(math.cos(a), math.sin(a)) * (win.width / 2 + 9);
-        } else {
-          // Kemerin üstünde yay boyunca.
-          final a = math.pi + k / (n - 1) * math.pi;
-          final rad = win.width / 2 + 9;
-          p =
-              Offset(win.center.dx, win.top + win.width / 2) +
-              Offset(math.cos(a), math.sin(a)) * rad;
-        }
-        cut.addOval(Rect.fromCircle(center: p, radius: k.isEven ? 2.4 : 1.6));
+      if (round) {
+        cut.addOval(win);
+      } else {
+        cut.addPath(_arch(win), Offset.zero);
       }
     }
     c.save();
     c.clipPath(
       Path.combine(PathOperation.difference, Path()..addRect(bounds), cut),
     );
-    c.drawRect(bounds, Paint()..color = _wallInk);
-    // Taş derzleri: iri bloklar, oyulmuş çizgi.
-    final joint = Paint()
-      ..color = _carve
-      ..strokeWidth = 1.2;
-    final bh = h / 8;
-    for (var row = 0; row < 8; row++) {
-      final y = row * bh;
-      c.drawLine(Offset(0, y), Offset(w, y), joint);
-      final shift = row.isOdd ? w / 6 : 0.0;
-      for (var x = shift; x < w; x += w / 3) {
-        c.drawLine(Offset(x, y), Offset(x, y + bh), joint);
+    // Moloz taş örgü: sıraları eğri büğrü, her taşı başka tonda.
+    final (koyu, acik) = switch (floor) {
+      _Floor.dungeon => (const Color(0xFF2E2A28), const Color(0xFF544A42)),
+      _Floor.body => (const Color(0xFF46372C), const Color(0xFF7A6450)),
+      _Floor.belfry => (const Color(0xFF5E4838), const Color(0xFF98785C)),
+    };
+    c.drawRect(bounds, Paint()..color = Color.lerp(koyu, _wallInk, 0.45)!);
+    const rows = 15;
+    final rh = h / rows;
+    for (var row = 0; row < rows; row++) {
+      var x = -r.nextDouble() * rh * 2;
+      while (x < w) {
+        final sw = rh * (0.9 + r.nextDouble() * 1.7);
+        final k = r.nextDouble();
+        final tone = Color.lerp(koyu, acik, k)!;
+        // Parçalar yan yana gelince derz kesilmesin: uçtaki taş kırpılır.
+        final q = Rect.fromLTRB(
+          x + 1.2,
+          row * rh + 1.2 + r.nextDouble() * 1.4,
+          math.min(x + sw, w) - 1.2,
+          (row + 1) * rh - 1.2 - r.nextDouble() * 1.4,
+        );
+        if (q.width > 3) {
+          final rr = RRect.fromRectAndCorners(
+            q,
+            topLeft: Radius.circular(2 + r.nextDouble() * 5),
+            topRight: Radius.circular(2 + r.nextDouble() * 5),
+            bottomLeft: Radius.circular(2 + r.nextDouble() * 5),
+            bottomRight: Radius.circular(2 + r.nextDouble() * 5),
+          );
+          c.drawRRect(
+            rr,
+            Paint()
+              ..shader = Gradient.linear(q.topLeft, q.bottomLeft, [
+                Color.lerp(tone, const Color(0xFFE8C8A0), 0.12)!,
+                Color.lerp(tone, _wallInk, 0.28)!,
+              ]),
+          );
+          if (k > 0.7) {
+            // Yüzdeki çentik.
+            c.drawOval(
+              Rect.fromCenter(
+                center: q.center.translate(q.width * 0.12, 1),
+                width: q.width * 0.34,
+                height: q.height * 0.24,
+              ),
+              Paint()..color = _wallInk.withValues(alpha: 0.16),
+            );
+          }
+        }
+        x += sw;
       }
     }
-    // Ortadaki katlarda duvara oyulmuş merdiven: basamakların üst kenarı
-    // ılık ışık alır (kulede yukarı çıkan yol).
-    if (floor == _Floor.body && variant != 1) {
-      final rim = Paint()
-        ..color = _rim
-        ..strokeWidth = 1.3;
-      final up = variant == 0 ? -1.0 : 1.0;
-      final stepW = w * 0.06, stepH = h * 0.05;
-      var x = up < 0 ? w * 0.94 : w * 0.02;
-      var y = h * 0.96;
-      for (var k = 0; k < 10; k++) {
-        final p = Path()
-          ..moveTo(x, y)
-          ..lineTo(x, y - stepH)
-          ..lineTo(x - up * stepW, y - stepH);
-        c.drawPath(
-          p,
-          Paint()
-            ..color = _carve
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2,
-        );
-        c.drawLine(
-          Offset(x, y - stepH),
-          Offset(x - up * stepW, y - stepH),
-          rim,
-        );
-        x -= up * stepW;
-        y -= stepH;
-      }
-    }
-    c.restore();
-    // Parmaklıklar (mürekkep), açıklıkların kenar ışığı, eşikler.
-    final ink = Paint()
-      ..color = _wallInk
-      ..strokeWidth = 2.6;
-    for (final b in bars) {
-      for (var k = 1; k < 4; k++) {
-        final x = b.left + b.width * k / 4;
-        c.drawLine(Offset(x, b.top), Offset(x, b.bottom), ink);
-      }
-      c.drawLine(
-        Offset(b.left, b.top + b.height * 0.55),
-        Offset(b.right, b.top + b.height * 0.55),
-        ink,
+    // Pencereden giren ışık çevresindeki taşa vurur.
+    for (final win in holes) {
+      final m = win.center.translate(0, win.height * 0.2);
+      final rad = win.longestSide * (floor == _Floor.dungeon ? 1.1 : 1.25);
+      c.drawCircle(
+        m,
+        rad,
+        Paint()
+          ..shader = Gradient.radial(
+            m,
+            rad,
+            [
+              const Color(0xFFFFB470).withValues(alpha: 0.26),
+              const Color(0xFFE88850).withValues(alpha: 0.09),
+              const Color(0x00C06030),
+            ],
+            const [0.2, 0.55, 1],
+          ),
       );
     }
-    final rimPaint = Paint()
-      ..color = _rim
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+    c.restore();
     for (final win in holes) {
-      if (floor == _Floor.body && variant >= 2) {
-        c.drawOval(win.inflate(1), rimPaint);
-        // Göz pencerenin oyma kafesi: altı kollu yıldız.
-        final star = Paint()
-          ..color = _wallInk
-          ..strokeWidth = 2.4;
-        for (var k = 0; k < 3; k++) {
-          final a = k * math.pi / 3;
-          final d = Offset(math.cos(a), math.sin(a)) * win.width / 2;
-          c.drawLine(win.center - d, win.center + d, star);
-        }
-        c.drawCircle(win.center, win.width * 0.12, Paint()..color = _wallInk);
-      } else {
-        c.drawPath(_arch(win.inflate(1)), rimPaint);
-        c.drawRect(
-          Rect.fromLTWH(win.left - 4, win.bottom, win.width + 8, 4),
-          Paint()..color = _carve,
+      _window(c, win, cut, round: round, bars: floor == _Floor.dungeon);
+    }
+    // Katı ayıran ahşap kiriş ve duvardan çıkan destekleri.
+    if (floor != _Floor.dungeon) {
+      final bh = h * 0.036;
+      for (var k = 0; k < 4; k++) {
+        final x = w * (0.125 + 0.25 * k);
+        c.drawPath(
+          Path()
+            ..moveTo(x - w * 0.014, bh)
+            ..lineTo(x + w * 0.014, bh)
+            ..lineTo(x + w * 0.014, bh * 1.9)
+            ..quadraticBezierTo(x, bh * 2.6, x - w * 0.014, bh * 2.8)
+            ..close(),
+          Paint()..color = const Color(0xFF2E1C12),
         );
       }
-    }
-    // Ortası sütunlu çift kemerde ince sütun.
-    if (floor == _Floor.body && variant == 1) {
-      final mid = (holes[0].right + holes[1].left) / 2;
+      final beam = Rect.fromLTWH(0, 0, w, bh);
       c.drawRect(
-        Rect.fromLTWH(
-          mid - 3,
-          holes[0].top + holes[0].width / 2,
-          6,
-          holes[0].height,
-        ),
+        beam,
+        Paint()
+          ..shader = Gradient.linear(
+            beam.topLeft,
+            beam.bottomLeft,
+            const [Color(0xFF7A5234), Color(0xFF4A2E1C), Color(0xFF24150D)],
+            const [0, 0.35, 1],
+          ),
+      );
+      final grain = Paint()
+        ..color = const Color(0x661A0E08)
+        ..strokeWidth = 1;
+      for (var k = 1; k < 4; k++) {
+        c.drawLine(
+          Offset(0, bh * k / 4),
+          Offset(w, bh * k / 4 + (k.isEven ? 1 : -1)),
+          grain,
+        );
+      }
+      // Kirişin duvara düşen gölgesi.
+      c.drawRect(
+        Rect.fromLTWH(0, bh, w, h * 0.05),
+        Paint()
+          ..shader = Gradient.linear(Offset(0, bh), Offset(0, bh + h * 0.05), [
+            const Color(0x8C0A0604),
+            const Color(0x000A0604),
+          ]),
+      );
+    }
+    // Kandil tası: demir kol ve çanak.
+    final l = lamp;
+    if (l != null) {
+      final iron = Paint()
+        ..color = _wallInk
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.6;
+      c.drawPath(
+        Path()
+          ..moveTo(l.dx, l.dy + 26)
+          ..quadraticBezierTo(l.dx - 9, l.dy + 18, l.dx, l.dy + 9),
+        iron,
+      );
+      c.drawPath(
+        Path()
+          ..moveTo(l.dx - 9, l.dy + 3)
+          ..quadraticBezierTo(l.dx, l.dy + 15, l.dx + 9, l.dy + 3)
+          ..close(),
         Paint()..color = _wallInk,
+      );
+      c.drawLine(
+        Offset(l.dx - 9, l.dy + 3),
+        Offset(l.dx + 9, l.dy + 3),
+        Paint()
+          ..color = const Color(0xFFE0A060)
+          ..strokeWidth = 1.4,
       );
     }
     return rec.endRecording();
+  }
+
+  /// Kalın duvara oyulmuş pencere: yanakları ışık alan derin niş, çevresinde
+  /// tuğla kemer, dibinde taş eşik.
+  void _window(
+    Canvas c,
+    Rect win,
+    Path cut, {
+    required bool round,
+    required bool bars,
+  }) {
+    final d = win.width * (bars ? 0.2 : 0.24);
+    final outer = win.inflate(d);
+    final outerPath = round
+        ? (Path()..addOval(outer))
+        : _arch(Rect.fromLTRB(outer.left, outer.top, outer.right, win.bottom));
+    c.save();
+    c.clipPath(Path.combine(PathOperation.difference, outerPath, cut));
+    c.drawRect(
+      outer,
+      Paint()
+        ..shader = Gradient.linear(
+          outer.centerLeft,
+          outer.centerRight,
+          const [
+            Color(0xFF5A3A26),
+            Color(0xFFB88050),
+            Color(0xFF96623E),
+            Color(0xFF3A2418),
+          ],
+          const [0, 0.22, 0.78, 1],
+        ),
+    );
+    // Yanağın taş derzleri.
+    final joint = Paint()
+      ..color = const Color(0x59301A0E)
+      ..strokeWidth = 1.2;
+    for (var y = win.top + win.width * 0.5; y < win.bottom; y += 14) {
+      c.drawLine(Offset(outer.left, y - 3), Offset(win.left, y), joint);
+      c.drawLine(Offset(win.right, y), Offset(outer.right, y - 3), joint);
+    }
+    c.restore();
+    // Tuğla kemer.
+    final m = round
+        ? win.center
+        : Offset(win.center.dx, outer.top + outer.width / 2);
+    final r0 = outer.width / 2, r1 = r0 + math.max(7.0, win.width * 0.13);
+    final n = round ? 34 : 17;
+    final span = round ? math.pi * 2 : math.pi;
+    for (var k = 0; k < n; k++) {
+      final a0 = math.pi + span * (k + 0.07) / n;
+      final a1 = math.pi + span * (k + 0.93) / n;
+      Offset at(double a, double q) => m + Offset(math.cos(a), math.sin(a)) * q;
+      c.drawPath(
+        Path()
+          ..addPolygon([at(a0, r0), at(a1, r0), at(a1, r1), at(a0, r1)], true),
+        Paint()
+          ..color = Color.lerp(
+            const Color(0xFF6A3622),
+            const Color(0xFF944E32),
+            _hash(k + variant * 40, 3),
+          )!,
+      );
+    }
+    final edge = Paint()
+      ..color = _rim
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    if (round) {
+      c.drawOval(win, edge);
+    } else {
+      c.drawPath(_arch(win), edge);
+      // Taş eşik.
+      final sill = Rect.fromLTRB(
+        outer.left - 5,
+        win.bottom,
+        outer.right + 5,
+        win.bottom + 8,
+      );
+      c.drawRect(
+        sill,
+        Paint()
+          ..shader = Gradient.linear(sill.topLeft, sill.bottomLeft, const [
+            Color(0xFFB07A50),
+            Color(0xFF4A3020),
+          ]),
+      );
+    }
+    final ink = Paint()
+      ..color = _wallInk
+      ..strokeWidth = bars ? 3 : 2.2;
+    if (bars) {
+      for (var k = 1; k < 4; k++) {
+        final x = win.left + win.width * k / 4;
+        c.drawLine(Offset(x, win.top), Offset(x, win.bottom), ink);
+      }
+      c.drawLine(
+        Offset(win.left, win.top + win.height * 0.55),
+        Offset(win.right, win.top + win.height * 0.55),
+        ink,
+      );
+    }
   }
 }
 
@@ -358,20 +483,20 @@ void paintKuleBackdrop(
   double levelH,
 ) {
   final rect = Rect.fromLTWH(0, 0, w, h);
-  // Perdenin ışığı (bölümün eski gökleri): tırmandıkça açılan pas rengi
-  // alacakaranlık. Yalnız oyuklardan görünür.
+  // Pencerelerin ardındaki akşam göğü: dipte mor, tepede altın.
   canvas.drawRect(
     rect,
     Paint()
       ..shader = Gradient.linear(rect.topCenter, rect.bottomCenter, [
-        _lerp(0xFF4A2418, 0xFFD07A45, height),
-        _lerp(0xFF2A140E, 0xFF8A3E22, height),
+        _lerp(0xFF4A2A24, 0xFFD07A45, height),
+        _lerp(0xFF7A3E28, 0xFFB05A34, height),
       ]),
   );
   const par = 0.3;
   final tw = (h * 0.72).roundToDouble(), th = (h * 0.6).roundToDouble();
   final ox = cam.dx * par, oy = cam.dy * par;
   final c0 = (ox / tw).floor(), r0 = (oy / th).floor();
+  final lights = <(_WallTile, Offset, int)>[];
   for (var row = r0; row * th - oy < h; row++) {
     final top = row * th - oy;
     // Bu sıranın kulede nerede olduğu: 0 tepe, 1 dip.
@@ -398,7 +523,7 @@ void paintKuleBackdrop(
       final sh = th * (floor == _Floor.belfry ? 0.3 : 0.24);
       final base = top + th * (floor == _Floor.belfry ? 0.76 : 0.62);
       final path = _skylines[row % 4] ??= _skyline(900, sh, row % 4);
-      final sky = Paint()..color = const Color(0xE6120A08);
+      final sky = Paint()..color = _lerp(0xFF3A2434, 0xFF5A2E24, height);
       final sx = -(cam.dx * 0.1 + row * 260) % 900;
       for (var x = sx - 900; x < w; x += 900) {
         canvas.save();
@@ -428,7 +553,10 @@ void paintKuleBackdrop(
     }
     for (var col = c0; col * tw - ox < w; col++) {
       final v = (_hash(row * 31 + col, 7) * 3).floor();
-      _tile(floor, v, tw, th).draw(canvas, Offset(col * tw - ox, top));
+      final tile = _tile(floor, v, tw, th);
+      final at = Offset(col * tw - ox, top);
+      tile.draw(canvas, at);
+      lights.add((tile, at, row * 7 + col));
     }
     // Çan katında, bir kemerde asılı çan.
     if (floor == _Floor.belfry && row.isEven) {
@@ -462,6 +590,28 @@ void paintKuleBackdrop(
       );
       canvas.restore();
     }
+  }
+  // Loşluk: duvar gölgede kalır, ışığı kandiller ve pencereler verir.
+  // Yuvarlak kulenin içi: duvar iki yana doğru uzaklaşıp loşlaşır.
+  canvas.drawRect(
+    rect,
+    Paint()
+      ..shader = Gradient.linear(
+        rect.centerLeft,
+        rect.centerRight,
+        const [
+          Color(0xC80C0605),
+          Color(0x600C0605),
+          Color(0x2C0C0605),
+          Color(0x2C0C0605),
+          Color(0x600C0605),
+          Color(0xC80C0605),
+        ],
+        const [0.06, 0.24, 0.42, 0.58, 0.76, 0.94],
+      ),
+  );
+  for (final (tile, at, id) in lights) {
+    _shine(canvas, tile, at, t, id);
   }
   // Tavandan iplerle asılı, Hezarfen'in yarım kalmış kanat denemeleri
   // (çıta iskelet, yırtık bez; kimi tek kanat, kimi boyunduruklu çift) ve
@@ -509,6 +659,61 @@ void paintKuleBackdrop(
     }
     canvas.restore();
   }
+}
+
+/// Duvar kandilinin titreyen ışığı ve pencereden odaya inen gün ışığı.
+void _shine(Canvas canvas, _WallTile tile, Offset at, double t, int id) {
+  if (tile.floor != _Floor.dungeon) {
+    for (final win in tile.holes) {
+      final q = win.shift(at);
+      final reach = tile.h * 0.62;
+      canvas.drawPath(
+        Path()
+          ..moveTo(q.left, q.top + q.width * 0.3)
+          ..lineTo(q.right, q.top + q.width * 0.3)
+          ..lineTo(q.right + reach * 0.62, q.bottom + reach * 0.5)
+          ..lineTo(q.left + reach * 0.4, q.bottom + reach * 0.5)
+          ..close(),
+        Paint()
+          ..shader = Gradient.linear(
+            q.center,
+            q.center + Offset(reach * 0.45, reach * 0.8),
+            const [Color(0x24FFC890), Color(0x00FFC890)],
+          ),
+      );
+    }
+  }
+  final l = tile.lamp;
+  if (l == null) return;
+  final p = l + at;
+  final f =
+      0.88 +
+      0.09 * math.sin(t * 8.1 + id * 1.7) +
+      0.05 * math.sin(t * 13.3 + id);
+  final r = tile.h * 0.34;
+  canvas.drawCircle(
+    p,
+    r,
+    Paint()
+      ..shader = Gradient.radial(
+        p,
+        r,
+        [
+          Color.fromRGBO(255, 190, 104, 0.58 * f),
+          Color.fromRGBO(236, 134, 62, 0.22 * f),
+          const Color(0x00D07030),
+        ],
+        const [0, 0.36, 1],
+      ),
+  );
+  canvas.drawPath(
+    Path()
+      ..moveTo(p.dx - 3.4, p.dy + 2)
+      ..quadraticBezierTo(p.dx - 4.6, p.dy - 6, p.dx, p.dy - 15 * f)
+      ..quadraticBezierTo(p.dx + 4.6, p.dy - 6, p.dx + 3.4, p.dy + 2)
+      ..close(),
+    Paint()..color = const Color(0xFFFFE6A8),
+  );
 }
 
 /// Hezarfen'in kanat denemesi: kavisli ön çıta, ondan aşağı yelpazelenen
@@ -690,8 +895,8 @@ bool paintKuleTile(
   return false;
 }
 
-/// Taş: mürekkep siluet, iri blok derzleri oyulmuş; üstü açıksa ince ılık
-/// kenar ışığı, arada oyma bir süs (dört nokta) ışığı sızdırır.
+/// Taş: kaba kesme bloklar. Yüzeye yakın olanlar ışık alır, içe doğru
+/// kararır; basılan üst kenarı ılık ve parlaktır.
 void _stone(
   Canvas canvas,
   Level lv,
@@ -702,50 +907,74 @@ void _stone(
   math.Random rnd,
 ) {
   const t = kTile;
+  // En yakın boşluğa uzaklık (kare): içeri girdikçe kararır.
+  var deep = 4;
+  for (var d = 1; d < 4 && deep == 4; d++) {
+    for (final (dc, dr) in [(d, 0), (-d, 0), (0, d), (0, -d)]) {
+      final cc = c + dc, rr = r + dr;
+      if (cc < 0 || cc >= lv.width || rr < 0 || rr >= lv.height) continue;
+      if (!lv.solid(cc, rr)) deep = d;
+    }
+  }
+  final k = 1 - (deep - 1) / 3.4;
   canvas.drawRect(
     Rect.fromLTWH(x - 0.5, y - 0.5, t + 1, t + 1),
-    Paint()..color = const Color(0xFF0A0706),
+    Paint()..color = const Color(0xFF0E0907),
   );
-  final joint = Paint()
-    ..color = const Color(0xFF1E120C)
-    ..strokeWidth = 1.1;
-  // İri bloklar: her satır bir hücre boyu, iki satırda bir yarım kaydırma.
-  if (r.isEven) canvas.drawLine(Offset(x, y), Offset(x + t, y), joint);
-  if ((c + (r ~/ 2)).isEven) {
-    canvas.drawLine(Offset(x, y), Offset(x, y + t), joint);
+  // İki sıra taş; komşu karelerle aynı derzde buluşur.
+  for (var row = 0; row < 2; row++) {
+    final yy = y + row * t / 2;
+    final shift = ((r * 2 + row).isOdd) ? t / 2 : 0.0;
+    for (var s = -1; s < 2; s++) {
+      final id = (c * 2 + s) * 131 + (r * 2 + row) * 977;
+      final q = Rect.fromLTWH(x + s * t + shift, yy, t, t / 2).deflate(0.9);
+      final vis = q.intersect(Rect.fromLTWH(x, y, t, t));
+      if (vis.width <= 0 || vis.height <= 0) continue;
+      final n = shift == 0 ? (c + s) * 977 + (r * 2 + row) * 131 : id ~/ 1;
+      final tone = _hash(shift == 0 ? n : (c + s) * 977 + r * 262 + 77, 5);
+      final col = Color.lerp(
+        const Color(0xFF16100D),
+        Color.lerp(const Color(0xFF35271E), const Color(0xFF4C3A2D), tone)!,
+        k.clamp(0.0, 1.0),
+      )!;
+      canvas.drawRect(vis, Paint()..color = col);
+      canvas.drawLine(
+        vis.topLeft,
+        vis.topRight,
+        Paint()
+          ..color = const Color(0xFFE8B888).withValues(alpha: 0.16 * k)
+          ..strokeWidth = 1,
+      );
+    }
   }
   final top = r > 0 && !lv.solid(c, r - 1);
   if (top) {
-    canvas.drawLine(
-      Offset(x, y + 0.8),
-      Offset(x + t, y + 0.8),
+    canvas.drawRect(
+      Rect.fromLTWH(x - 0.5, y - 0.5, t + 1, 5),
       Paint()
-        ..color = const Color(0x8CE09A60)
-        ..strokeWidth = 1.4,
+        ..shader = Gradient.linear(Offset(0, y), Offset(0, y + 5), const [
+          Color(0xFFE0A874),
+          Color(0xFF7A5438),
+        ]),
+    );
+    canvas.drawLine(
+      Offset(x - 0.5, y + 0.4),
+      Offset(x + t + 0.5, y + 0.4),
+      Paint()
+        ..color = const Color(0xFFFFD8A8)
+        ..strokeWidth = 1.5,
     );
   }
   for (final side in [-1, 1]) {
     if (lv.solid(c + side, r)) continue;
-    final ex = side < 0 ? x + 0.6 : x + t - 0.6;
+    final ex = side < 0 ? x + 0.8 : x + t - 0.8;
     canvas.drawLine(
       Offset(ex, y),
       Offset(ex, y + t),
       Paint()
-        ..color = const Color(0x40E09A60)
-        ..strokeWidth = 1,
+        ..color = const Color(0x80E8A870)
+        ..strokeWidth = 1.5,
     );
-  }
-  if (rnd.nextDouble() < 0.12 && !top) {
-    final p = Offset(x + t / 2, y + t / 2);
-    final hole = Paint()..color = const Color(0x66E08850);
-    for (final d in const [
-      Offset(0, -4),
-      Offset(4, 0),
-      Offset(0, 4),
-      Offset(-4, 0),
-    ]) {
-      canvas.drawCircle(p + d, 1.1, hole);
-    }
   }
 }
 
@@ -763,14 +992,21 @@ void _beam(
   const t = kTile;
   final left = lv.cell(c - 1, r) != '=';
   final right = lv.cell(c + 1, r) != '=';
-  final ink = Paint()..color = const Color(0xFF0A0706);
+  final ink = Paint()..color = const Color(0xFF3A2416);
   final board = Rect.fromLTRB(
     x - (left ? 2 : 0.5),
     y,
     x + t + (right ? 2 : 0.5),
     y + 7,
   );
-  canvas.drawRect(board, ink);
+  canvas.drawRect(
+    board,
+    Paint()
+      ..shader = Gradient.linear(board.topLeft, board.bottomLeft, const [
+        Color(0xFF9A6A42),
+        Color(0xFF4A2E1C),
+      ]),
+  );
   canvas.drawLine(
     Offset(board.left + 1, y + 0.8),
     Offset(board.right - 1, y + 0.8),
@@ -778,18 +1014,12 @@ void _beam(
       ..color = const Color(0x8CE09A60)
       ..strokeWidth = 1.3,
   );
-  final hole = Paint()..color = const Color(0x59E08850);
-  for (var k = 0; k < 3; k++) {
-    final cx = x + 6 + k * 10.0;
-    canvas.drawPath(
-      Path()
-        ..moveTo(cx - 2, y + 5)
-        ..lineTo(cx + 2, y + 5)
-        ..lineTo(cx, y + 2.6)
-        ..close(),
-      hole,
-    );
-  }
+  // Tahtanın damarı ve ek yeri.
+  final grain = Paint()
+    ..color = const Color(0x59200F08)
+    ..strokeWidth = 0.9;
+  canvas.drawLine(Offset(x, y + 4), Offset(x + t, y + 4.4), grain);
+  if (c.isEven) canvas.drawLine(Offset(x, y + 1), Offset(x, y + 7), grain);
   for (final (open, ex, dir) in [
     (left, board.left, 1.0),
     (right, board.right, -1.0),
@@ -812,11 +1042,11 @@ void _beam(
 void _chain(Canvas canvas, double x, double y, int r) {
   final cx = x + kTile / 2;
   final iron = Paint()
-    ..color = const Color(0xFF2A2628)
+    ..color = const Color(0xFF4A4446)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.2;
   final lit = Paint()
-    ..color = const Color(0x887E787C)
+    ..color = const Color(0xCCB0A49C)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.9;
   for (var k = 0; k < 4; k++) {

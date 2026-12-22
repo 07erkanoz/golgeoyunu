@@ -325,6 +325,7 @@ void paintSarnicPerdesi(
         const [0, 0.35, 1],
       ),
   );
+  _los(c, rect, w, h, ufuk, camX, t, sade: sade);
   if (sade) return;
   final kirik = _cizgi(const Color(0x33FFCB90), 1.1);
   for (var i = 0; i < 18; i++) {
@@ -332,6 +333,121 @@ void paintSarnicPerdesi(
         (i * 173.0 - camX * 0.3 + 6 * math.sin(t * 0.5 + i)) % (w + 120) - 60;
     final y = ufuk + 8 + (i * 41 % 70) / 70 * (h - ufuk);
     c.drawLine(Offset(x, y), Offset(x + 14 + i % 5 * 8, y), kirik);
+  }
+}
+
+/// Sarnıcın loşluğu: tonozlar karanlıkta kaybolur, ışık yalnız arada bir
+/// yanan kandillerin çevresinde birikir, suyun üstünde soğuk bir pus gezer.
+void _los(
+  Canvas c,
+  Rect rect,
+  double w,
+  double h,
+  double ufuk,
+  double camX,
+  double t, {
+  required bool sade,
+}) {
+  // Kandiller arası: ışık öbeklerinin ortası [kx], araları karanlık.
+  const ara = 560.0;
+  final off = camX * 0.17;
+  final x0 = -(off % ara);
+  c.drawRect(
+    rect,
+    Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(x0, 0),
+        Offset(x0 + ara, 0),
+        const [
+          Color(0xA6070A0C),
+          Color(0x78080A0B),
+          Color(0x0A0A0807),
+          Color(0x0A0A0807),
+          Color(0x78080A0B),
+          Color(0xA6070A0C),
+        ],
+        const [0, 0.22, 0.43, 0.57, 0.78, 1],
+        TileMode.repeated,
+      ),
+  );
+  // Yukarısı: kemerlerin üstü görünmez olur.
+  c.drawRect(
+    rect,
+    Paint()
+      ..shader = ui.Gradient.linear(
+        Offset(0, h * 0.02),
+        Offset(0, h),
+        const [
+          Color(0xDC050607),
+          Color(0x8C070809),
+          Color(0x20080808),
+          Color(0x18060A0A),
+          Color(0x80040A0A),
+        ],
+        const [0, 0.26, 0.52, 0.70, 1],
+      ),
+  );
+  // Kandiller: suyun kıyısında küçük alev, suda uzayan aksi.
+  for (var i = -1; x0 + i * ara < w + ara; i++) {
+    final x = x0 + (i + 0.5) * ara;
+    final no = ((off / ara).floor() + i).toDouble();
+    final f =
+        0.86 +
+        0.10 * math.sin(t * 7.3 + no * 2.1) +
+        0.06 * math.sin(t * 12.7 + no);
+    final m = Offset(x, ufuk - h * 0.10);
+    final r = h * 0.24;
+    c.drawCircle(
+      m,
+      r,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          m,
+          r,
+          [
+            const Color(0xFFFFB45C).withValues(alpha: 0.62 * f),
+            const Color(0xFFE07A34).withValues(alpha: 0.24 * f),
+            const Color(0x00C05A20),
+          ],
+          const [0, 0.38, 1],
+        ),
+    );
+    c.drawOval(
+      Rect.fromCenter(center: m, width: 4.6, height: 11 * f),
+      Paint()..color = const Color(0xFFFFE9B8),
+    );
+    final su = Rect.fromLTRB(x - 9, ufuk + 3, x + 9, ufuk + h * 0.15);
+    c.drawOval(
+      su,
+      Paint()
+        ..shader = ui.Gradient.linear(su.topCenter, su.bottomCenter, [
+          const Color(0xFFFFC070).withValues(alpha: 0.34 * f),
+          const Color(0x00FFC070),
+        ]),
+    );
+  }
+  if (sade) return;
+  // Pus: suyun üstünde ağır ağır sürünen soğuk şeritler.
+  for (var i = 0; i < 5; i++) {
+    final gen = w * (0.42 + 0.10 * (i % 3));
+    final x =
+        (i * 397.0 + t * (5 + i % 3 * 3) - camX * (0.12 + 0.05 * (i % 3))) %
+            (w + gen * 2) -
+        gen;
+    final y = ufuk - h * (0.015 + 0.035 * (i % 3)) + 5 * math.sin(t * 0.3 + i);
+    c.save();
+    c.translate(x, y);
+    c.scale(1, 0.13);
+    c.drawCircle(
+      Offset.zero,
+      gen,
+      Paint()
+        ..shader = ui.Gradient.radial(Offset.zero, gen, [
+          const Color(0xFF7FA89C).withValues(alpha: 0.22),
+          const Color(0x007FA89C),
+        ]),
+    );
+    c.restore();
   }
 }
 
@@ -588,7 +704,7 @@ void paintSarnicSutun(
   bool aglayan = false,
 }) {
   final g = arka ? 11.0 : 15.0;
-  final guc = arka ? 0.56 : 0.66;
+  final guc = arka ? 0.44 : 0.58;
   final b = arka ? 26.0 : 36.0, kb = arka ? 12.0 : 15.0;
   _govde(
     c,
@@ -682,7 +798,7 @@ void paintSarnicKemer(Canvas c, double x, double ara, double tavan) {
       ..shader = ui.Gradient.linear(
         Offset(0, tavan),
         Offset(0, tavan + 64),
-        const [Color(0xFF2A120A), Color(0xFF74331A)],
+        const [Color(0xFF120806), Color(0xFF43200F)],
       ),
   );
   Offset nokta(double t, double d) {
@@ -703,12 +819,12 @@ void paintSarnicKemer(Canvas c, double x, double ara, double tavan) {
   }
   c.save();
   c.clipRect(Rect.fromLTRB(x, tavan - 1, x + ara, tavan + 70));
-  c.drawPath(bant, _cizgi(const Color(0xFFB45A2E), 12));
+  c.drawPath(bant, _cizgi(const Color(0xFF6E3A20), 12));
   final derz = _cizgi(_kara.withValues(alpha: 0.55), 1.1);
   for (var i = 0; i <= 26; i++) {
     c.drawLine(nokta(i / 26, 0), nokta(i / 26, 12), derz);
   }
-  c.drawPath(alt, _cizgi(const Color(0xFFF0A060).withValues(alpha: 0.8), 1.8));
+  c.drawPath(alt, _cizgi(const Color(0xFFE09A5C).withValues(alpha: 0.5), 1.6));
   c.restore();
 }
 

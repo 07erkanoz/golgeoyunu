@@ -511,7 +511,7 @@ void main() {
       p.velocity.setZero();
       final text = levels[_sea].whisperTexts[1];
       var heard = false;
-      for (var i = 0; i < 60 * 5 && !heard; i++) {
+      for (var i = 0; i < 60 * 16 && !heard; i++) {
         game.update(1 / 60);
         // Sessiz test ortamında yazı parça parça akar.
         heard = game.narration.debugWhispers.any(

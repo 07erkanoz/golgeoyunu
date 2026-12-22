@@ -899,33 +899,6 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
     });
   }
 
-  /// Tavandan sarkan kökler: dalgalı, ince uçlu.
-  static _Shape _roots(Color ink, int seed) {
-    final r = math.Random(seed);
-    return _bake(const Rect.fromLTRB(-240, -40, 240, 380), (c) {
-      for (var k = 0; k < 6; k++) {
-        final x0 = -190 + r.nextDouble() * 380;
-        final len = 110 + r.nextDouble() * 220;
-        final p = Path()..moveTo(x0, -20);
-        var y = -20.0;
-        var x = x0;
-        while (y < len) {
-          final ny = y + 40 + r.nextDouble() * 30;
-          final nx = x + (r.nextDouble() - 0.5) * 36;
-          p.quadraticBezierTo(
-            x + (r.nextDouble() - 0.5) * 40,
-            (y + ny) / 2,
-            nx,
-            ny,
-          );
-          x = nx;
-          y = ny;
-        }
-        c.drawPath(p, _lineOf(ink, 3 + r.nextDouble() * 6));
-      }
-    });
-  }
-
   /// Zemine oturan iri kaya; üst kenarı hafif ışık alır, istenirse içinde
   /// kızgın çatlaklar.
   static _Shape _rock(Color ink, Color rim, int seed, {Color? crack}) {
@@ -1059,7 +1032,6 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
     const ink = Color(0xFF0C0705);
     const rim = Color(0x55C07848);
     return [
-      _Row([_roots(ink, 1), _roots(ink, 2)], 18, 6),
       _Row(
         [for (var i = 0; i < 3; i++) _rock(ink, rim, 10 + i)],
         16,
@@ -1141,12 +1113,12 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
 
   static List<_Row> _sky() => [
     _Row(
-      [_cloud(const Color(0xB8A0583C), 1), _cloud(const Color(0xA8B4684A), 2)],
+      [_cloud(const Color(0x9E5E281A), 1), _cloud(const Color(0x8E7C3826), 2)],
       22,
       4,
       at: _Anchor.bottom,
     ),
-    _Row([_cloud(const Color(0x80C07A58), 3, hang: true)], 27, 15),
+    _Row([_cloud(const Color(0x5A7C3826), 3, hang: true)], 27, 15),
   ];
 
   // ------------------------------------------------------------ Kaf

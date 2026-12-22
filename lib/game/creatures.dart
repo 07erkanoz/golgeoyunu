@@ -445,7 +445,7 @@ class Watcher extends PositionComponent with HasGameReference<GolgeGame> {
       suspicion = math.max(0, suspicion - dt);
       return;
     }
-    final sees = lure == null && _inBeam(p.center) && !p.hidden;
+    final sees = lure == null && _inBeam(p.center) && !p.hidden && !p.sheltered;
     if (sees && suspicion == 0) {
       GameAudio.instance.play('suspect', volume: 0.7, minGapMs: 1500);
     }

@@ -68,13 +68,33 @@ abstract class Deck extends PositionComponent with HasGameReference<GolgeGame> {
       ..lineTo(w * 0.35, h + 3)
       ..lineTo(5, h)
       ..close();
+    // Kule'de kesme taş, Gökyolu'nda ada kayası, sarnıçta ıslak taş:
+    // çevresinin tonunda, kapkara değil.
+    final stone = !Cartoon.on
+        ? null
+        : switch (theme) {
+            LevelTheme.cliffs => (0xFF3E2E24, 0xFF15100D),
+            LevelTheme.sky => (0xFF4A281C, 0xFF180C08),
+            LevelTheme.cistern => (0xFF4E3626, 0xFF1A100C),
+            _ => null,
+          };
+    if (stone != null) {
+      ink.shader = ui.Gradient.linear(Offset.zero, Offset(0, h + 4), [
+        Color(stone.$1).withValues(alpha: alpha),
+        Color(stone.$2).withValues(alpha: alpha),
+      ]);
+    }
     canvas.drawPath(rock, ink);
     canvas.drawLine(
       const Offset(1, 1.5),
       Offset(w - 1, 2.5),
       Paint()
-        ..color = const Color(0xFFD08A5A).withValues(alpha: 0.35 * alpha)
-        ..strokeWidth = 1.2,
+        ..color =
+            (stone == null
+                    ? const Color(0xFFD08A5A).withValues(alpha: 0.35)
+                    : const Color(0xFFFFD8A0))
+                .withValues(alpha: (stone == null ? 0.35 : 0.85) * alpha)
+        ..strokeWidth = stone == null ? 1.2 : 1.8,
     );
     if (theme.airy || theme == LevelTheme.cliffs) {
       final root = Paint()
