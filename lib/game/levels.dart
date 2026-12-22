@@ -180,6 +180,7 @@ class LevelDef {
     this.openDoors = const {},
     this.breathLids = const [],
     this.breathShaft,
+    this.stones = const [],
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -331,6 +332,9 @@ class LevelDef {
 
   /// Hava kapakları: (sütun, satır, açtığı kapının sütunu, yalnız gölge mi).
   final List<(int, int, int, bool)> breathLids;
+
+  /// Ötüken'in taşları: (tür, sütun, satır, boy); bkz. OtukenTaslari.
+  final List<(int, int, int, double)> stones;
 
   /// Rüzgârı ancak bütün hava kapakları açılınca esen kuyu (ilk, son sütun).
   final (int, int)? breathShaft;
@@ -2935,6 +2939,28 @@ const levels = <LevelDef>[
       'Memory · "A tree\'s shadow falls longer than the tree, Saye. So do its roots: unseen, yet they carry the branches."',
     ],
     map: kMapOtuken,
+    // Orhun Vadisi'nin taşları, ormanın açıklıklarında.
+    stones: [
+      (0, 24, 32, 176),
+      (0, 29, 32, 138),
+      (2, 44, 32, 74),
+      (2, 47, 32, 66),
+      (2, 50, 32, 78),
+      (2, 53, 32, 62),
+      (0, 74, 32, 190),
+      (1, 95, 32, 200),
+      (0, 100, 32, 150),
+      (0, 145, 32, 168),
+      (3, 205, 32, 1.0),
+      (2, 469, 32, 72),
+      (2, 472, 32, 80),
+      (2, 475, 32, 68),
+      (0, 482, 32, 184),
+      (1, 546, 32, 190),
+      (3, 617, 32, 0.95),
+      (2, 626, 32, 74),
+      (2, 634, 32, 70),
+    ],
     vistas: [(234, 32, 'valley')],
   ),
   LevelDef(

@@ -8,6 +8,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import 'baski.dart';
 import 'golge_game.dart';
 import 'level.dart';
 
@@ -624,7 +625,18 @@ final _yerler = <(void Function(Canvas), int, double, double)>[
 class PeriYerleri extends Component with HasGameReference<GolgeGame> {
   PeriYerleri() : super(priority: -1);
 
-  final _resim = <void Function(Canvas), Picture>{};
+  final _resim = <void Function(Canvas), Baski>{};
+
+  /// Çizimlerin kapladığı alan.
+  static Rect _alan(void Function(Canvas) ciz) => ciz == _uchisar
+      ? const Rect.fromLTRB(-470, -800, 480, 200)
+      : ciz == _zelve
+      ? const Rect.fromLTRB(-510, -575, 515, 200)
+      : ciz == _guvercinYamaci
+      ? const Rect.fromLTRB(-550, -465, 555, 200)
+      : ciz == _kayaKilise
+      ? const Rect.fromLTRB(-290, -445, 295, 200)
+      : const Rect.fromLTRB(-165, -450, 170, 10);
 
   @override
   void onRemove() {
@@ -644,13 +656,7 @@ class PeriYerleri extends Component with HasGameReference<GolgeGame> {
       canvas.save();
       canvas.translate(x, 26 * kTile + 6);
       canvas.scale(k);
-      canvas.drawPicture(
-        _resim[ciz] ??= () {
-          final rec = PictureRecorder();
-          ciz(Canvas(rec));
-          return rec.endRecording();
-        }(),
-      );
+      (_resim[ciz] ??= Baski(_alan(ciz), ciz, olcek: 1.5)).draw(canvas);
       canvas.restore();
     }
   }
@@ -662,7 +668,7 @@ class PeriYerleri extends Component with HasGameReference<GolgeGame> {
 class PeriKayalari extends Component with HasGameReference<GolgeGame> {
   PeriKayalari() : super(priority: 1);
 
-  final _parca = <(Rect, Picture)>[];
+  final _parca = <Baski>[];
   static const _taban = 26;
 
   @override
@@ -699,31 +705,33 @@ class PeriKayalari extends Component with HasGameReference<GolgeGame> {
       (660, 16, 17),
       (660, 3, 5),
     ]) {
-      final rec = PictureRecorder();
       final kutu = Rect.fromLTRB(
         c0 * kTile.toDouble() - 1,
         r0 * kTile.toDouble(),
         (c0 + 1) * kTile.toDouble() + 1,
         (r1 + 1) * kTile.toDouble(),
       );
-      Canvas(rec).drawRect(kutu, Paint()..color = const Color(0xFF1A0F0B));
-      _oda.add((kutu, rec.endRecording()));
+      _oda.add(
+        Baski(
+          kutu,
+          (c) => c.drawRect(kutu, Paint()..color = const Color(0xFF1A0F0B)),
+          olcek: 1,
+        ),
+      );
     }
     // Uçhisar'ın içindeki üç kat oda.
     for (final (r0, r1) in const [(18, 21), (12, 15), (6, 9)]) {
-      final rec = PictureRecorder();
       final kutu = Rect.fromLTRB(
         641.5 * kTile,
         r0 * kTile.toDouble(),
         662 * kTile.toDouble(),
         (r1 + 1) * kTile.toDouble(),
       );
-      _kaleOdasi(Canvas(rec), kutu, r0);
-      _oda.add((kutu, rec.endRecording()));
+      _oda.add(Baski(kutu, (c) => _kaleOdasi(c, kutu, r0)));
     }
   }
 
-  final _oda = <(Rect, Picture)>[];
+  final _oda = <Baski>[];
 
   /// Kalenin içi: oyulmuş arka duvar, vadiye bakan pencereler, nişler.
   void _kaleOdasi(Canvas c, Rect b, int tohum) {
@@ -848,25 +856,26 @@ class PeriKayalari extends Component with HasGameReference<GolgeGame> {
       (s1 + 1) * kTile + 24,
       _taban * kTile + 8,
     );
-    final rec = PictureRecorder();
-    final cv = Canvas(rec);
     final x0 = c0 * kTile.toDouble(), x1 = (c1 + 1) * kTile.toDouble();
     final y0 = t * kTile.toDouble(), y1 = _taban * kTile.toDouble();
-    if (teras) {
-      _teras(cv, x0, x1, y0, y1, c0);
-    } else {
-      _baca(
-        cv,
-        x0,
-        x1,
-        y0,
-        y1,
-        s0 * kTile.toDouble(),
-        (s1 + 1) * kTile.toDouble(),
-        c0,
-      );
+    void ciz(Canvas cv) {
+      if (teras) {
+        _teras(cv, x0, x1, y0, y1, c0);
+      } else {
+        _baca(
+          cv,
+          x0,
+          x1,
+          y0,
+          y1,
+          s0 * kTile.toDouble(),
+          (s1 + 1) * kTile.toDouble(),
+          c0,
+        );
+      }
     }
-    _parca.add((kutu, rec.endRecording()));
+
+    _parca.add(Baski(kutu, ciz));
   }
 
   void _baca(
@@ -1047,11 +1056,11 @@ class PeriKayalari extends Component with HasGameReference<GolgeGame> {
 
   @override
   void onRemove() {
-    for (final (_, r) in _parca) {
+    for (final r in _parca) {
       r.dispose();
     }
     _parca.clear();
-    for (final (_, r) in _oda) {
+    for (final r in _oda) {
       r.dispose();
     }
     _oda.clear();
@@ -1061,8 +1070,8 @@ class PeriKayalari extends Component with HasGameReference<GolgeGame> {
   @override
   void render(Canvas canvas) {
     final view = game.camera.visibleWorldRect;
-    for (final (kutu, resim) in _parca) {
-      if (kutu.overlaps(view)) canvas.drawPicture(resim);
+    for (final b in _parca) {
+      if (b.kutu.overlaps(view)) b.draw(canvas);
     }
   }
 }
@@ -1076,8 +1085,8 @@ class PeriOdalari extends Component with HasGameReference<GolgeGame> {
   @override
   void render(Canvas canvas) {
     final view = game.camera.visibleWorldRect;
-    for (final (kutu, resim) in kayalar._oda) {
-      if (kutu.overlaps(view)) canvas.drawPicture(resim);
+    for (final b in kayalar._oda) {
+      if (b.kutu.overlaps(view)) b.draw(canvas);
     }
   }
 }
