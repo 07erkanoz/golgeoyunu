@@ -45,15 +45,6 @@ void _fillRim(Canvas c, Path p, Color col, double a) {
   c.drawPath(p, _rim(a));
 }
 
-/// Kahraman sahnesinde manzara geri çekilir: perdenin bezi önüne ışık iner.
-void _veil(Canvas canvas, double a) {
-  if (a <= 0) return;
-  canvas.drawRect(
-    const Rect.fromLTWH(0, 0, PerdePainter._vw, PerdePainter._vh),
-    Paint()..color = const Color(0xFFE6A15A).withValues(alpha: 0.62 * a),
-  );
-}
-
 /// Tasvir giriş/çıkışı: satırda yandan kayarak girer, satır biterken çıkar.
 double _enter(double u, double k) => _span(u, k + 0.02, k + 0.3);
 double _leave(double u, double k) => _span(u, k + 0.82, k + 1.0);
@@ -324,11 +315,6 @@ void _ejder(
   c.restore();
 }
 
-/// Kavuklu, uzun cüppeli bir insan tasviri (derviş, Mevlânâ): siluetin
-/// üstüne uzun sikke.
-void _dervish(Canvas c, Offset feet, double h, double a, {bool flip = false}) =>
-    _person(c, feet, h, a, _dervishLook, flip: flip);
-
 // ---------------------------------------------------------- kahramanlar
 
 /// Bölüm perdelerinin kahraman satırları ve ana iplik.
@@ -368,13 +354,14 @@ void _heroOverlay(Canvas canvas, PerdeScene scene, double time, double u) {
       // (perde_east.dart: _fairiesScene).
       break;
     case PerdeScene.sema:
-      _semaLines(canvas, time, u);
-    case PerdeScene.ulgen:
-      _ulgenLines(canvas, time, u);
+      // Kendi sahnesinde (perde_dugun.dart).
+      break;
+    case PerdeScene.ulgen || PerdeScene.gok:
+      // Kendi sahnelerinde (perde_gokler.dart).
+      break;
     case PerdeScene.yesilKubbe:
-      _kubbeLines(canvas, time, u);
-    case PerdeScene.gok:
-      _gokLines(canvas, time, u);
+      // Kendi sahnesinde (perde_dugun.dart).
+      break;
     case PerdeScene.prologue ||
         PerdeScene.ergenekon ||
         PerdeScene.otuken ||
@@ -404,291 +391,9 @@ void _heroExtra(Canvas canvas, PerdeScene scene, double time, double u) {
       // Satır satır resimleri sahnenin içinde (perde_east.dart).
       break;
     case PerdeScene.epilogue:
-      _epilogueStage(canvas, time, u);
+      // Kendi sahnesinde (perde_dugun.dart).
+      break;
     default:
       break;
   }
-}
-
-/// Son perde: her satır kendi sahnesiyle. Yakın tasvirler (1-7, 10, 12, 14)
-/// kubbenin tepesinde geçer; ardındaki geniş manzara örtülür.
-void _epilogueStage(Canvas c, double time, double u) {
-  const g = PerdePainter._ground;
-  void stage(
-    double k,
-    void Function(double a) draw, {
-    double veil = 0.8,
-    int cover = 1,
-  }) {
-    final a = _heroA(u, k);
-    if (a <= 0) return;
-    for (var i = 0; i < cover; i++) {
-      _veil(c, a * veil);
-    }
-    _P._c = c;
-    draw(a);
-  }
-
-  // Kandilcilerin halkası: fenerlerini ustanın kandiline tutarlar.
-  void ring(double a) {
-    _kandilciFig(c, const Offset(122, g + 12), 0.95, time, a, lift: -14);
-    _kandilciFig(
-      c,
-      const Offset(232, g + 12),
-      1.0,
-      time,
-      a,
-      lift: -24,
-      seed: 0.5,
-    );
-    _kandilciFig(
-      c,
-      const Offset(548, g + 12),
-      1.0,
-      time,
-      a,
-      flip: true,
-      lift: -24,
-      seed: 1,
-    );
-    _kandilciFig(
-      c,
-      const Offset(658, g + 12),
-      0.95,
-      time,
-      a,
-      flip: true,
-      lift: -14,
-      seed: 1.5,
-    );
-  }
-
-  double flick() => 0.12 * math.sin(time * 9) * math.sin(time * 5.3);
-  const mFeet = Offset(390, g + 12);
-  const ms = 0.72;
-
-  // 0: Yeşil Kubbe'nin tepesinde, karın altında küçük bir kandil; Sâye son
-  // basamağı çıkar.
-  stage(0, (a) {
-    _snowfall(c, time, a);
-    _greenDome(c, 390, a, scale: 1.05);
-    _lampGlow(c, const Offset(380, 66), 3.5, a, flick: 2 * flick());
-    final t = _span(u, 0.08, 0.75);
-    final p = Offset.lerp(const Offset(436, 178), const Offset(404, 96), t)!;
-    c.save();
-    c.translate(p.dx, p.dy);
-    c.rotate(-0.32 * (1 - _span(u, 0.7, 0.8)));
-    c.scale(-1, 1);
-    _tasvirSaye(c, Offset.zero, 0.42, time, a);
-    c.restore();
-  }, veil: 1);
-  // 1: Usta yaşlanmış, küçülmüş, omzunda kar; Kandilciler halka olmuş.
-  stage(
-    1,
-    (a) {
-      _endTop(c, time, a);
-      ring(a);
-      _masterFig(c, mFeet, ms, time, a, lamp: true, snow: 0.85);
-      _lampGlow(c, _masterHand(mFeet, ms), 4.5, a, flick: flick());
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 2: Usta başını kaldırır: "Geldin."
-  stage(
-    2,
-    (a) {
-      _endTop(c, time, a);
-      ring(a);
-      _masterFig(c, mFeet, ms, time, a, flip: true, lamp: true, snow: 0.85);
-      _lampGlow(c, _masterHand(mFeet, ms, flip: true), 4.5, a, flick: flick());
-      _tasvirSaye(c, const Offset(62, g + 12), 1.25, time, a);
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 3: Sâye halkayı yarar, ustasının dizlerinin dibine çöker; Kandilcilerin
-  // karda gölgesi yok.
-  stage(
-    3,
-    (a) {
-      _endTop(c, time, a);
-      ring(a);
-      _masterFig(c, mFeet, ms, time, a, flip: true, lamp: true, snow: 0.85);
-      _lampGlow(c, _masterHand(mFeet, ms, flip: true), 4.5, a, flick: flick());
-      final run = _span(u, 3.05, 3.55);
-      final x = 62 + run * (338 - 62);
-      _sayeKneel(c, Offset(x, g + 12), 1.2, time, a, kneel: _span(u, 3.5, 3.7));
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // Usta ile Sâye yakından (4-7): halka geride soluk.
-  const near = Offset(460, g + 12);
-  const ns = 0.85;
-  const sFeet = Offset(350, g + 12);
-  const ss = 1.5;
-  void closeSet(double a) {
-    _snowfall(c, time, a);
-    // Alem ustanın ardında kalır (aralarında direk durmasın).
-    _domeTip(c, const Offset(460, g + 12), a, w: 300, finial: 232);
-    _kandilciFig(c, const Offset(100, g + 12), 0.9, time, 0.4 * a);
-    _kandilciFig(c, const Offset(700, g + 12), 0.9, time, 0.4 * a, flip: true);
-  }
-
-  // 4: "Güneşi yalnız kendilerine istediler; güneş kırıldı."
-  stage(
-    4,
-    (a) {
-      closeSet(a);
-      c.drawCircle(const Offset(640, 72), 28, _hole(0.6 * a));
-      for (final (p, q) in [
-        (const Offset(624, 46), const Offset(644, 74)),
-        (const Offset(644, 74), const Offset(632, 100)),
-        (const Offset(644, 74), const Offset(670, 82)),
-      ]) {
-        c.drawLine(p, q, _stroke(_ink(0.8 * a), 2.5));
-      }
-      _masterFig(c, near, ns, time, a, flip: true, lamp: true, snow: 0.85);
-      _lampGlow(c, _masterHand(near, ns, flip: true), 5, a, flick: flick());
-      _sayeKneel(c, sFeet, ss, time, a);
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 5: "Bu gece ışık ölmez. Yalnızca kavuşur." Sâye doğrulur.
-  stage(
-    5,
-    (a) {
-      closeSet(a);
-      _masterFig(c, near, ns, time, a, flip: true, lamp: true, snow: 0.85);
-      _lampGlow(
-        c,
-        _masterHand(near, ns, flip: true),
-        5 + 2 * _span(u, 5.1, 5.6),
-        a,
-        flick: flick(),
-      );
-      _sayeKneel(c, sFeet, ss, time, a, kneel: 1 - _span(u, 5.25, 5.7));
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 6: Ney sesi; usta eğilir, kandili Sâye'nin avuçlarına bırakır.
-  stage(
-    6,
-    (a) {
-      closeSet(a);
-      for (var i = 0; i < 3; i++) {
-        final k = (time * 0.3 + i / 3) % 1;
-        final y = 380 - k * 220;
-        c.drawPath(
-          Path()
-            ..moveTo(30 + i * 30.0, y)
-            ..quadraticBezierTo(60 + i * 30.0, y - 20, 50 + i * 30.0, y - 44),
-          _stroke(_hole(0.45 * a * (1 - k)), 2),
-        );
-      }
-      final bend = 0.22 * _span(u, 6.05, 6.45);
-      _masterFig(
-        c,
-        near,
-        ns,
-        time,
-        a,
-        flip: true,
-        bend: bend,
-        lamp: true,
-        snow: 0.85,
-      );
-      final from = _masterHand(near, ns, flip: true, bend: bend);
-      final to = _sayeHand(sFeet, ss);
-      final k = _span(u, 6.35, 6.8);
-      _tasvirSaye(c, sFeet, ss, time, a);
-      _lampGlow(c, Offset.lerp(from, to, k)!, 6, a, flick: flick());
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 7: Usta alnını Sâye'nin alnına dayar: "Sen benim duamdın."
-  stage(
-    7,
-    (a) {
-      closeSet(a);
-      final k = _span(u, 7.05, 7.45);
-      final feet = Offset.lerp(near, const Offset(443, g + 28), k)!;
-      final bend = 0.22 + 0.23 * k;
-      c.save();
-      c.clipRect(const Rect.fromLTWH(0, 0, 780, g + 14));
-      _masterFig(c, feet, ns, time, a, flip: true, bend: bend, snow: 0.85);
-      c.restore();
-      _tasvirSaye(c, sFeet, ss, time, a);
-      _lampGlow(c, _sayeHand(sFeet, ss), 6, a, flick: flick());
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 10: Sâye'nin avuçlarında, kendi içinden bir ışık doğar.
-  stage(
-    10,
-    (a) {
-      _endTop(c, time, a);
-      const feet = Offset(300, g + 12);
-      _tasvirSaye(c, feet, 2.2, time, a);
-      final grow = _span(u, 10.1, 10.9);
-      final at = _sayeHand(feet, 2.2);
-      _lampGlow(c, at, 5 + 18 * grow, a);
-      for (var i = 0; i < 12; i++) {
-        final ang = i / 12 * math.pi * 2 + time * 0.3;
-        c.drawLine(
-          at + Offset(math.cos(ang), math.sin(ang)) * (30 + 40 * grow),
-          at + Offset(math.cos(ang), math.sin(ang)) * (44 + 70 * grow),
-          _stroke(_hole(0.5 * a * grow), 2),
-        );
-      }
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 11: Işık göğe yükselir; Kandilciler gölgelerine bakıp ağlar.
-  stage(11, (a) {
-    final rise = _span(u, 11.05, 11.9);
-    c.drawCircle(Offset(390, g - 120 - rise * 200), 40, _hole(0.8 * a));
-    for (var i = 0; i < 4; i++) {
-      _person(c, Offset(150 + i * 160.0, g + 12), 150, a, _kandilci, rot: 0.35);
-      c.drawRect(Rect.fromLTWH(150 + i * 160.0, g + 10, 80, 6), _ink(a * 0.5));
-    }
-  });
-  // 12: Hüdhüd sözünü tutar, Sâye'nin omzuna konar.
-  stage(
-    12,
-    (a) {
-      _endTop(c, time, a);
-      const feet = Offset(330, g + 12);
-      _tasvirSaye(c, feet, 2.0, time, a);
-      final k = _span(u, 12.05, 12.45);
-      // Omzuna konar: başının ardında, atkısının üstünde.
-      final perch = feet + const Offset(-30, -112);
-      final p =
-          Offset.lerp(const Offset(730, 70), perch, k)! -
-          Offset(0, math.sin(k * math.pi) * 40);
-      _tasvirHudhud(c, p, 0.6, time, a);
-    },
-    veil: 1,
-    cover: 3,
-  );
-  // 13: Önünde bir yol uzanır.
-  stage(13, (a) {
-    _endRoad(c, a);
-    _tasvirSaye(c, const Offset(300, g + 12), 2.2, time, a);
-  }, veil: 0.5);
-  // 14: "Yürü, Sâye." Omzunda Hüdhüd, yolu yürür.
-  stage(14, (a) {
-    _endRoad(c, a);
-    final t = 0.25 + 0.6 * _span(u, 14.05, 14.95);
-    final p = _endRoadAt(t);
-    final s = 2.2 * (1 - 0.62 * t);
-    _tasvirSaye(c, p, s, time, a);
-    _tasvirHudhud(c, p + Offset(-15 * s, -56 * s), 0.3 * s, time, a);
-  }, veil: 0.4);
 }

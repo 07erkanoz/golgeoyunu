@@ -29,6 +29,8 @@ part 'perde_kar.dart';
 part 'perde_peri.dart';
 part 'perde_kok.dart';
 part 'perde_demir.dart';
+part 'perde_gokler.dart';
+part 'perde_dugun.dart';
 part 'perde_oyun.dart';
 part 'perde_motif.dart';
 part 'perde_kisi.dart';
@@ -461,15 +463,15 @@ class PerdePainter {
         case PerdeScene.ergenekon:
           _ergenekonPerdesi(canvas, time, progress);
         case PerdeScene.gok:
-          _gokScene(canvas, time, progress);
+          _gokPerdesi(canvas, time, progress);
         case PerdeScene.ulgen:
-          _ulgenScene(canvas, time, progress);
+          _ulgenPerdesi(canvas, time, progress);
         case PerdeScene.sema:
-          _semaScene(canvas, time, progress);
+          _semaPerdesi(canvas, time, progress);
         case PerdeScene.yesilKubbe:
-          _kubbeScene(canvas, time, progress);
+          _kubbePerdesi(canvas, time, progress);
         case PerdeScene.epilogue:
-          _endingScene(canvas, time, progress);
+          _sonPerde(canvas, time, progress);
       }
       // Bölümün efsane kahramanları kendi satırlarında perdeyi doldurur;
       // Kandilcilerden, ustadan söz eden satırda ana iplik (kovalama).

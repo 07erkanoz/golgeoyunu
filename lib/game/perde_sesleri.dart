@@ -207,7 +207,7 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(6.05, 'fizzle', volume: 0.45),
     PerdeCue(6.15, 'grind', volume: 0.5),
   ],
-  // perde_son.dart _gokLines: kam davulu (_kamFig, time·1,1; satır 4'te
+  // perde_gokler.dart Gök: kam davulu (_xVurus, time·1,1; satır 4'te
   // time·1,5); Sâye yükselir 2,1; Yel Ana 3,05; bulutların üstüne 4,15.
   PerdeScene.gok: [
     PerdeCue(0.05, 'drum', volume: 0.4, every: 0.9091, until: 0.95),
@@ -217,8 +217,8 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(4.05, 'drum', volume: 0.6, every: 0.6667, until: 4.95),
     PerdeCue(4.15, 'jump', volume: 0.5),
   ],
-  // perde_son.dart _ulgenLines: Yel Ana 0,1; satır 2 şimşekleri (_flash
-  // seed 0, rate 0,8); satır 4 Süge Toyon (seed 0,2, rate 1,1); kötü
+  // perde_gokler.dart Ülgen: Yel Ana 0,1; satır 2 şimşekleri (_xCak,
+  // 1,25 s'de bir); satır 4 Süge Toyon (0,9091 s'de bir, evre 0,7273); kötü
   // ruhlar kaçar 4,1.
   PerdeScene.ulgen: [
     PerdeCue(0.1, 'gust', volume: 0.45),
@@ -234,16 +234,16 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     ),
     PerdeCue(4.1, 'bats', volume: 0.4),
   ],
-  // perde_son.dart _semaLines: Tulpar iner 0,05; ustanın kandili söner
+  // perde_dugun.dart Sema: Tulpar iner 0,05; ustanın kandili söner
   // 4,2; kurt uluması 5,15.
   PerdeScene.sema: [
     PerdeCue(0.05, 'glide', volume: 0.45),
     PerdeCue(4.2, 'fizzle', volume: 0.5),
     PerdeCue(5.15, 'howl', volume: 0.8),
   ],
-  // perde_son.dart _kubbeLines: ustanın kandili titrer (satır 3).
+  // perde_dugun.dart Yeşil Kubbe: ustanın kandili titrer (satır 3).
   PerdeScene.yesilKubbe: [PerdeCue(3.05, 'fire_warn', volume: 0.4)],
-  // perde_east.dart _endingScene / perde_tasvir.dart: kandil avuçlarda
+  // perde_dugun.dart son: kandil avuçlarda
   // 6,35; söner 8,0; ışık doğar 10,1; güneş parçası yerine 11,0; Hüdhüd
   // 12,05.
   PerdeScene.epilogue: [
