@@ -333,11 +333,12 @@ abstract final class _Acilis {
     if (cityA <= 0) return;
 
     // Kandilciler: dumanın içinden soldan çıkar, ev ev yürür.
-    const s = 4.3;
-    final k1 = -120 + 700 * PerdePainter._span(u, 1.3, 1.98);
-    final k2 = k1 - 190;
+    // İnsan boyunda: evlerin kapısından biraz uzun, caminin yanında ufak.
+    const s = 1.75, yol = 344.0;
+    final k1 = -40 + 720 * PerdePainter._span(u, 1.24, 1.98);
+    final k2 = k1 - 92, k3 = k1 - 176;
     final walkers = [
-      for (final (i, x) in [k1, k2].indexed)
+      for (final (i, x) in [k1, k2, k3].indexed)
         (
           x,
           (x / s / illustratedGuardStride(0)) % 1.0,
@@ -346,17 +347,18 @@ abstract final class _Acilis {
     ];
     Offset lampOf(double x, double phase, double swing) {
       final art = guardLampArt(phase, 1, 0, 0, swing, illustrated: true);
-      return Offset(x, 330) + (art - guardArtFeet) * (guardArtScale * s);
+      return Offset(x, yol) + (art - guardArtFeet) * (guardArtScale * s);
     }
 
     // Evlerin damlarından alevler: perdede renkli, ışık geçiren tasvir gibi.
-    _burning(
+    _aYangin(
       canvas,
       time,
       cityA * (1 - PerdePainter._span(u, 1.85, 2.0) * 0.5),
     );
     // Şehir: kubbeler, minareler, cumbalı ahşap evler.
-    _istanbul(canvas, cityA);
+    _aIstanbul(canvas, time, cityA);
+    _aKor(canvas, time, cityA);
     final lamps = [
       for (final (x, phase, swing) in walkers) lampOf(x, phase, swing),
     ];
@@ -367,7 +369,7 @@ abstract final class _Acilis {
       var take = 0.0;
       Offset? to;
       for (final l in lamps) {
-        final k = ((l.dx - w.dx + 80) / 110).clamp(0.0, 1.0);
+        final k = ((l.dx - w.dx + 60) / 90).clamp(0.0, 1.0);
         if (k > take) {
           take = k;
           to = l;
@@ -415,15 +417,15 @@ abstract final class _Acilis {
       final glow = 0.35 + 0.45 * (gathered / _windows.length);
       canvas.drawCircle(
         l,
-        80,
+        46,
         Paint()
-          ..shader = ui.Gradient.radial(l, 80, [
+          ..shader = ui.Gradient.radial(l, 46, [
             cold.withValues(alpha: glow * cityA),
             cold.withValues(alpha: 0),
           ]),
       );
       canvas.save();
-      canvas.translate(x, 330);
+      canvas.translate(x, yol);
       canvas.scale(s);
       if (ShadowArt.ready) {
         drawShadowGuard(
@@ -432,6 +434,7 @@ abstract final class _Acilis {
           phase: phase,
           flameTime: time,
           silhouette: true,
+          deri: true,
           weight: 1,
           run: 0,
           lean: 0,
@@ -467,172 +470,6 @@ abstract final class _Acilis {
         );
       }
     }
-  }
-
-  /// Yangın: damlardan yükselen alevler (dıştan kızıl, içten sarı; ışık
-  /// geçen renkli deri gibi) ve üstlerinde kara duman sütunları.
-  static void _burning(Canvas canvas, double time, double a) {
-    if (a <= 0) return;
-    const roofs = [
-      (56.0, 232.0, 1.2),
-      (134.0, 244.0, 1.0),
-      (-10.0, 226.0, 0.9),
-      (467.0, 240.0, 1.25),
-      (531.0, 258.0, 0.8),
-      (625.0, 200.0, 0.9),
-      (762.0, 244.0, 1.1),
-    ];
-    final smoke = Paint()
-      ..color = const Color(0xFF1E0A04).withValues(alpha: 0.38 * a)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
-    for (var i = 0; i < roofs.length; i++) {
-      final (x, y, sz) = roofs[i];
-      for (var j = 0; j < 4; j++) {
-        final rise = (time * 14 + j * 38 + i * 17) % 150;
-        smoke.color = const Color(0xFF1E0A04).withValues(
-          alpha:
-              0.46 *
-              a *
-              math.min(1, rise / 30) *
-              math.min(1, (150 - rise) / 60),
-        );
-        canvas.drawCircle(
-          Offset(
-            x + math.sin(time * 0.7 + j + i) * 14 + rise * 0.25,
-            y - 60 * sz - rise,
-          ),
-          (18 + rise * 0.22) * sz,
-          smoke,
-        );
-      }
-    }
-    for (var i = 0; i < roofs.length; i++) {
-      final (x, y, sz) = roofs[i];
-      for (final (k, inner) in [(1.0, false), (0.55, true)]) {
-        final h = (62 + 14 * math.sin(time * 7.3 + i * 2.1)) * sz * k;
-        final w = 26 * sz * k;
-        final f = math.sin(time * 9 + i * 1.3) * 7 * sz * k;
-        final path = Path()
-          ..moveTo(x - w, y + 6)
-          ..quadraticBezierTo(
-            x - w * 1.1,
-            y - h * 0.45,
-            x - w * 0.35 + f * 0.5,
-            y - h * 0.6,
-          )
-          ..quadraticBezierTo(x - w * 0.2, y - h * 0.78, x + f, y - h)
-          ..quadraticBezierTo(
-            x + w * 0.35,
-            y - h * 0.62,
-            x + w * 0.45 + f * 0.3,
-            y - h * 0.7,
-          )
-          ..quadraticBezierTo(x + w * 1.15, y - h * 0.4, x + w, y + 6)
-          ..close();
-        canvas.drawPath(
-          path,
-          Paint()
-            ..shader = ui.Gradient.linear(
-              Offset(x, y),
-              Offset(x, y - h),
-              inner
-                  ? [
-                      const Color(0xFFFFF0B0).withValues(alpha: 0.95 * a),
-                      const Color(0xFFFFC24A).withValues(alpha: 0.85 * a),
-                    ]
-                  : [
-                      const Color(0xFFFF9A2E).withValues(alpha: 0.9 * a),
-                      const Color(0xFFC8321A).withValues(alpha: 0.8 * a),
-                    ],
-            ),
-        );
-      }
-    }
-  }
-
-  /// Yanan İstanbul: büyük kubbeli cami ve minareleri, solda ve sağda
-  /// cumbalı ahşap evler, uzakta ikinci bir cami.
-  static void _istanbul(Canvas canvas, double a) {
-    final ink = PerdePainter._inkPaint(a);
-    const base = 330.0;
-    // Uzaktaki cami (soluk).
-    final far = PerdePainter._inkPaint(a * 0.55);
-    canvas.drawRect(const Rect.fromLTRB(560, 262, 690, base), far);
-    canvas.drawPath(
-      Path()
-        ..moveTo(572, 264)
-        ..quadraticBezierTo(625, 196, 678, 264)
-        ..close(),
-      far,
-    );
-    canvas.drawRect(const Rect.fromLTRB(622, 196, 628, 206), far);
-    for (final x in [548.0, 702.0]) {
-      canvas.drawRect(Rect.fromLTRB(x - 4, 150, x + 4, base), far);
-      canvas.drawPath(
-        Path()
-          ..moveTo(x - 5, 150)
-          ..lineTo(x, 124)
-          ..lineTo(x + 5, 150)
-          ..close(),
-        far,
-      );
-      canvas.drawRect(Rect.fromLTRB(x - 7, 196, x + 7, 201), far);
-    }
-    // Büyük cami: kasnaklı kubbe, yarım kubbeler, iki ince minare.
-    canvas.drawRect(const Rect.fromLTRB(220, 250, 380, base), ink);
-    canvas.drawPath(
-      Path()
-        ..moveTo(206, 262)
-        ..quadraticBezierTo(234, 222, 262, 250)
-        ..lineTo(338, 250)
-        ..quadraticBezierTo(366, 222, 394, 262)
-        ..close(),
-      ink,
-    );
-    canvas.drawRect(const Rect.fromLTRB(246, 206, 354, 230), ink);
-    canvas.drawPath(
-      Path()
-        ..moveTo(240, 210)
-        ..quadraticBezierTo(300, 120, 360, 210)
-        ..close(),
-      ink,
-    );
-    canvas.drawRect(const Rect.fromLTRB(297, 132, 303, 148), ink);
-    canvas.drawCircle(const Offset(300, 128), 4, ink);
-    for (final x in [190.0, 410.0]) {
-      canvas.drawRect(Rect.fromLTRB(x - 5, 96, x + 5, base), ink);
-      canvas.drawPath(
-        Path()
-          ..moveTo(x - 6, 96)
-          ..lineTo(x, 62)
-          ..lineTo(x + 6, 96)
-          ..close(),
-        ink,
-      );
-      for (final y in [150.0, 210.0]) {
-        canvas.drawRect(Rect.fromLTRB(x - 9, y, x + 9, y + 6), ink);
-      }
-    }
-    // Cumbalı ahşap evler: üst kat taşar, çatısı kiremit.
-    void house(double l, double r, double top) {
-      canvas.drawRect(Rect.fromLTRB(l + 6, top + 30, r - 6, base), ink);
-      canvas.drawRect(Rect.fromLTRB(l, top, r, top + 36), ink);
-      canvas.drawPath(
-        Path()
-          ..moveTo(l - 8, top + 2)
-          ..lineTo((l + r) / 2, top - 22)
-          ..lineTo(r + 8, top + 2)
-          ..close(),
-        ink,
-      );
-    }
-
-    house(22, 90, 250);
-    house(104, 164, 262);
-    house(432, 502, 258);
-    house(-30, 10, 244);
-    house(514, 548, 272);
-    house(724, 800, 262);
   }
 
   /// 3 · Ustanın kapısı: perdede yine Karagöz ile Hacivat. Kandilcilerin
@@ -686,24 +523,34 @@ abstract final class _Acilis {
     final mx = math.min(388.0, k2 + 230);
     final my = 560 - 130 * rise;
     if (rise > 0) {
-      PerdePainter._c = canvas;
+      final face = -math.cos(math.pi * span(2.54, 2.66));
+      final pull = span(2.6, 2.68);
       canvas.save();
       canvas.translate(mx, my);
-      canvas.rotate(0.14 * span(2.6, 2.68));
-      canvas.translate(-mx, -my);
-      // Oymasız: deliklerin ışığı düğme gibi görünmesin.
-      canvas.translate(mx, my + math.sin(time * 1.7 + 2.9) * 1.2);
-      final face = -math.cos(math.pi * span(2.54, 2.66));
-      canvas.scale(
-        1.35 * (face.abs() < 0.12 ? (dragged ? 0.12 : -0.12) : face),
-        1.35,
+      canvas.rotate(0.14 * pull);
+      canvas.scale(face.abs() < 0.12 ? (dragged ? 0.12 : -0.12) : face, 1);
+      // Elleri arkasında bağlı; götürülürken başı perdesine döner.
+      _Deri.ciz(
+        canvas,
+        Offset.zero,
+        306,
+        _dUsta,
+        _DeriPose(
+          egim: 0.12 - 0.10 * pull,
+          bas: 0.10 + 0.05 * math.sin(time * 1.6) - 0.22 * pull,
+          omuzOn: -0.42 - 0.2 * pull,
+          dirsekOn: -0.1,
+          omuzArka: -0.5 - 0.2 * pull,
+          dirsekArka: -0.1,
+          etek: 0.05 * math.sin(time * 1.3) + 0.12 * pull,
+        ),
+        a: rise,
       );
-      PerdePainter.drawMaster(canvas, PerdePainter._inkPaint(rise));
       canvas.restore();
       // Zincir: ustanın arkada bağlı ellerinden Kandilcinin eline.
       final chain = span(2.56, 2.62);
       if (chain > 0) {
-        final from = Offset(mx - 40, my - 80);
+        final from = Offset(mx - 56, my - 154);
         final to = Offset(k2 + 34, 440 - 150);
         final mid = Offset.lerp(from, to, 0.5)! + const Offset(0, 16);
         final links = PerdePainter._inkPaint(chain)
@@ -1241,67 +1088,44 @@ abstract final class _Acilis {
       const Rect.fromLTRB(_wideL, _wideT, _wideR, _wideB),
       a,
     );
-    for (var row = staged ? 1 : 0; row < 2; row++) {
-      final back = row == 0;
-      // Uzaktaki Kandilci iki sıranın arasından geçer.
-      if (!back) {
-        // Arka sıranın dibinde uzak bir taş yol: Kandilci oradan geçer.
+    if (!staged) {
+      for (var x = 20.0 - 74 * 6; x < _wideR; x += 74) {
         canvas.drawRect(
-          const Rect.fromLTRB(_wideL, _water - 30, _wideR, _water - 26),
+          Rect.fromLTRB(x - 7, -40, x + 7, _water),
           PerdePainter._inkPaint(a * 0.4),
         );
-        _farGuard(canvas, time, u, glow: false);
-      }
-      final spacing = back ? 74.0 : 150.0;
-      final colW = back ? 14.0 : 26.0;
-      // Uzak planda kemerler perdenin üst kenarının biraz altında kalır.
-      final top = back ? -40.0 : -100.0;
-      final ink = PerdePainter._inkPaint(a * (back ? 0.4 : 0.95));
-      for (
-        var x = back ? 20.0 - 74 * 6 : 30.0 - 150 * 3;
-        x < _wideR;
-        x += spacing
-      ) {
-        // Ön sırada Sâye'nin düştüğü yer ve set açık kalır.
-        if (!back && x > 300 && x < 520) continue;
-        canvas.drawRect(
-          Rect.fromLTWH(x - colW / 2, top, colW, _water - top),
-          ink,
-        );
-        canvas.drawRect(
-          Rect.fromLTWH(x - colW * 0.9, top, colW * 1.8, back ? 6 : 12),
-          ink,
-        );
-        canvas.drawPath(
-          Path()
-            ..moveTo(x + colW * 0.9, top)
-            ..quadraticBezierTo(
-              x + spacing / 2,
-              top + (back ? 26 : 46),
-              x + spacing - colW * 0.9,
-              top,
-            )
-            ..lineTo(x + spacing - colW * 0.9, top - 12)
-            ..lineTo(x + colW * 0.9, top - 12)
-            ..close(),
-          ink,
-        );
-        if (!back) {
-          // Sudaki yansıma kırık kırık titrer.
-          for (var k = 0; k < 6; k++) {
-            final off = math.sin(time * 2 + k + x * 0.05) * 3;
-            canvas.drawRect(
-              Rect.fromLTWH(x - colW / 2 + off, _water + 6 + k * 8.0, colW, 4),
-              PerdePainter._inkPaint(a * 0.35 * (1 - k / 6)),
-            );
-          }
-        }
       }
     }
+    // Arka sıranın dibinde uzak bir taş yol: Kandilci oradan geçer.
     canvas.drawRect(
-      const Rect.fromLTRB(_wideL, _wideT, _wideR, -100),
-      PerdePainter._inkPaint(a),
+      const Rect.fromLTRB(_wideL, _water - 30, _wideR, _water - 26),
+      PerdePainter._inkPaint(a * 0.4),
     );
+    _farGuard(canvas, time, u, glow: false);
+    // Ön sıra: Sâye'nin düştüğü yer ve set açık kalır; üstünden geniş bir
+    // kemer geçer.
+    const top = -62.0, w = 27.0;
+    const front = [-420.0, -270.0, -120.0, 30.0, 180.0, 630.0, 780.0];
+    for (var i = 0; i < front.length; i++) {
+      final x = front[i];
+      final next = i + 1 < front.length ? front[i + 1] : 930.0;
+      _aKemer(canvas, x + w * 0.5, next - w * 0.5, top + 2, a);
+    }
+    _aKemer(canvas, 930 + w * 0.5, 1200, top + 2, a);
+    for (final x in [...front, 930.0, 1080.0]) {
+      // Sudaki yansıma kırık kırık titrer.
+      for (var k = 0; k < 9; k++) {
+        final off = math.sin(time * 2 + k + x * 0.05) * (1.5 + k * 0.5);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTWH(x - w / 2 + off, _water + 5 + k * 7.0, w, 4),
+            const Radius.circular(2),
+          ),
+          PerdePainter._inkPaint(a * 0.42 * (1 - k / 9)),
+        );
+      }
+      _aSutun(canvas, x, w, top, _water, a);
+    }
     // Ağlayan Sütun: gövdesinde gözyaşı oymaları; bir damla hep süzülür.
     const weep = 630.0;
     final tear = PerdePainter._holePaint(0.32 * a);
@@ -1325,10 +1149,7 @@ abstract final class _Acilis {
       PerdePainter._holePaint(0.55 * a),
     );
     // Taş set.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(_ledge, const Radius.circular(4)),
-      PerdePainter._inkPaint(a),
-    );
+    _aSet(canvas, _ledge, a);
     // Su yüzü: ince ışık çizgileri.
     final glint = PerdePainter._holePaint(0.3 * a)..strokeWidth = 1.4;
     for (var i = 0; i < 30; i++) {
@@ -1409,6 +1230,7 @@ abstract final class _Acilis {
         phase: phase,
         flameTime: time,
         silhouette: true,
+        deri: true,
         weight: 1,
         run: 0,
         lean: 0,
@@ -2021,6 +1843,7 @@ abstract final class _Acilis {
         phase: phase,
         flameTime: time,
         silhouette: true,
+        deri: true,
         weight: 1,
         run: 0,
         lean: 0,
@@ -2078,7 +1901,7 @@ abstract final class _Acilis {
   }
 
   /// Seyirci çocuklar: baş ve omuz, kimi takkeli, kimi fesli, bir kız
-  /// başörtülü. Perdenin önünde oldukları için kenarları biraz bulanık.
+  /// örgülü, biri yazmalı. Perdenin ışığı arkadan kenarlarına vurur.
   /// [flee] 0'dan 1'e: birer birer eğilip en yakın kenara kaçarlar.
   static void _children(
     Canvas canvas,
@@ -2088,13 +1911,10 @@ abstract final class _Acilis {
     double a,
   ) {
     if (flee >= 1.6 || a <= 0) return;
-    final ink = Paint()
-      ..color = const Color(0xFF0B0503).withValues(alpha: a)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.6);
     const kids = [
-      // x, baş yarıçapı, başlık (0 yok, 1 takke, 2 fes, 3 başörtü)
+      // x, baş yarıçapı, tür (0 saçlı, 1 takke, 2 fes, 3 yazma, 4 örgülü)
       (70.0, 21.0, 1),
-      (150.0, 18.0, 3),
+      (150.0, 18.0, 4),
       (228.0, 23.0, 0),
       (560.0, 20.0, 2),
       (636.0, 17.0, 3),
@@ -2117,84 +1937,10 @@ abstract final class _Acilis {
           math.sin(time * 4.5 + i) * 0.08 * laugh -
           0.04 * laugh +
           side * 0.25 * math.min(1, run * 5);
-      final head = Offset(x, 400 - r * 2.4 + bob);
       canvas.save();
-      canvas.translate(head.dx, head.dy + r);
+      canvas.translate(x, 400 - r * 1.4 + bob);
       canvas.rotate(tilt);
-      canvas.translate(-head.dx, -head.dy - r);
-      // Omuzlar perdenin altından taşar.
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, head.dy + r * 2.3),
-          width: r * 3.6,
-          height: r * 2.6,
-        ),
-        ink,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(x - r * 0.45, head.dy + r * 0.6, r * 0.9, r),
-        ink,
-      );
-      switch (hat) {
-        case 3:
-          // Başörtü: başı ve omuzları saran yumuşak bir kubbe.
-          canvas.drawPath(
-            Path()
-              ..moveTo(x - r * 1.25, head.dy + r * 1.9)
-              ..quadraticBezierTo(
-                x - r * 1.35,
-                head.dy - r * 1.3,
-                x,
-                head.dy - r * 1.15,
-              )
-              ..quadraticBezierTo(
-                x + r * 1.35,
-                head.dy - r * 1.3,
-                x + r * 1.25,
-                head.dy + r * 1.9,
-              )
-              ..close(),
-            ink,
-          );
-        default:
-          canvas.drawCircle(head, r, ink);
-          // Kulaklar.
-          canvas.drawCircle(head + Offset(-r * 0.98, r * 0.1), r * 0.24, ink);
-          canvas.drawCircle(head + Offset(r * 0.98, r * 0.1), r * 0.24, ink);
-      }
-      if (hat == 1) {
-        canvas.drawPath(
-          Path()..addArc(
-            Rect.fromCenter(
-              center: head + Offset(0, -r * 0.55),
-              width: r * 1.7,
-              height: r * 1.1,
-            ),
-            math.pi,
-            math.pi,
-          ),
-          ink,
-        );
-      } else if (hat == 2) {
-        // Fes: kesik koni ve sallanan püskül.
-        canvas.drawPath(
-          Path()
-            ..moveTo(x - r * 0.78, head.dy - r * 0.6)
-            ..lineTo(x - r * 0.6, head.dy - r * 1.55)
-            ..lineTo(x + r * 0.6, head.dy - r * 1.55)
-            ..lineTo(x + r * 0.78, head.dy - r * 0.6)
-            ..close(),
-          ink,
-        );
-        final swing = math.sin(time * 6 + i) * 0.5 * (0.3 + laugh);
-        canvas.drawLine(
-          Offset(x, head.dy - r * 1.55),
-          Offset(x + r * 0.9 + swing * 3, head.dy - r * 1.1),
-          Paint()
-            ..color = ink.color
-            ..strokeWidth = 2,
-        );
-      }
+      _aCocuk(canvas, r, hat, time, math.sin(time * 6 + i) * (0.3 + laugh), a);
       canvas.restore();
     }
   }

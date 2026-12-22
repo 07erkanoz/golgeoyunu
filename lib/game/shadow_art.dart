@@ -248,6 +248,15 @@ const Offset guardArtFeet = Offset(275, 777);
 const Offset guardLampPivot = Offset(542, 184);
 const Offset guardLampCenter = Offset(550, 303);
 
+/// Perdedeki boyalı deri Kandilci ([drawShadowGuard] `deri`): çizimin
+/// kıvrımları kalır, renkleri tek bir soğuk koyu tona iner.
+const _guardLeather = ColorFilter.matrix([
+  0.20, 0.29, 0.07, 0, 15, //
+  0.15, 0.30, 0.08, 0, 10, //
+  0.15, 0.29, 0.17, 0, 16, //
+  0, 0, 0, 1, 0, //
+]);
+
 /// Bekçinin karanlık silueti. Çizim bekçinin yerel alanında, ayakları
 /// [feet]'te; [phase] adım döngüsü (0-1), [weight] yürüyüş miktarı, [run]
 /// koşu, [lean] öne eğilme, [lampAngle] fenerin kancadaki salınımı, [doubt]
@@ -265,6 +274,7 @@ void drawShadowGuard(
   double staffAngle = 0,
   double? flameTime,
   bool silhouette = false,
+  bool deri = false,
   required Color ink,
   required Color rim,
   required Color eye,
@@ -284,7 +294,12 @@ void drawShadowGuard(
         Paint()
           ..color = ink
           ..colorFilter = silhouette
-              ? ColorFilter.mode(ink.withValues(alpha: 1), BlendMode.srcIn)
+              ? (deri
+                    ? _guardLeather
+                    : ColorFilter.mode(
+                        ink.withValues(alpha: 1),
+                        BlendMode.srcIn,
+                      ))
               : null,
       );
     }

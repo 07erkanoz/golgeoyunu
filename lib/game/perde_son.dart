@@ -518,7 +518,7 @@ Offset _masterHand(
       );
 }
 
-/// Sâye dizlerinin üstünde: bacakları karın ardında kalır.
+/// Sâye bir dizinin üstünde.
 void _sayeKneel(
   Canvas c,
   Offset feet,
@@ -530,7 +530,7 @@ void _sayeKneel(
 }) {
   c.save();
   c.clipRect(Rect.fromLTWH(0, 0, 780, floor + 2));
-  _tasvirSaye(c, feet + Offset(0, 24 * s * kneel), s, time, a);
+  _tasvirSaye(c, feet, s, time, a, kneel: kneel);
   c.restore();
 }
 

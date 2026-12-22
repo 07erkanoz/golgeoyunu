@@ -21,17 +21,8 @@ void _sayeJ(
   c.save();
   c.translate(feet.dx, feet.dy);
   c.rotate(rot);
-  _P._puppet(
-    c,
-    Offset.zero,
-    time,
-    0.3,
-    a,
-    (ink, hole) => _P._saye(ink, hole, time, jar: jar),
-    scale: s,
-    flip: flip,
-    rod: false,
-  );
+  c.scale(flip ? -s : s, s);
+  _P._saye(_ink(a), _hole(a), time, jar: jar);
   c.restore();
 }
 

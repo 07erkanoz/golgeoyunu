@@ -309,21 +309,22 @@ void _tasvirBozkurt(
 // ------------------------------------------------------- Ana iplik
 
 /// Büyük Sâye: o bir gölgedir, kara kalır; elindeki kavanoz ışır.
-void _tasvirSaye(Canvas canvas, Offset feet, double s, double time, double a) {
-  if (a <= 0) return;
+void _tasvirSaye(
+  Canvas canvas,
+  Offset feet,
+  double s,
+  double time,
+  double a, {
+  double kneel = 0,
+}) {
+  if (a <= 0.01) return;
   _P._c = canvas;
-  _P._puppet(
-    canvas,
-    feet,
-    time,
-    0.3,
-    a,
-    (ink, hole) {
-      _P._saye(ink, hole, time);
-    },
-    scale: s,
-    rod: false,
-  );
+  canvas.save();
+  // Öteki tasvirler gibi çubukla sekip yatmaz: ayakları yere basar.
+  canvas.translate(feet.dx, feet.dy);
+  canvas.scale(s);
+  _P._saye(_ink(a), _hole(a), time, kneel: kneel);
+  canvas.restore();
 }
 
 /// Renkli Hüdhüd: safran tepelik, pembe-kızıl gövde, alaca kanat.
@@ -583,7 +584,7 @@ void _heroOverlay(Canvas canvas, PerdeScene scene, double time, double u) {
     case PerdeScene.erlik || PerdeScene.akAna:
       break;
     case PerdeScene.galata || PerdeScene.skyroad || PerdeScene.kaf:
-      // Satır tasvirleri sahnenin kendisinde (PerdePainter._galata, _kaf).
+      // Satır tasvirleri sahnenin kendisinde (_galataPerdesi, PerdePainter._kaf).
       break;
     case PerdeScene.mirror:
       // Satır satır resimleri sahnenin içinde (perde_east.dart).
@@ -682,33 +683,6 @@ void _dove(
 /// Kavuklu sultan: siluetin üstüne iri, yuvarlak kavuk.
 void _sultan(Canvas c, Offset feet, double h, double a, {bool flip = false}) =>
     _person(c, feet, h, a, _sultanLook, flip: flip);
-
-/// Yelkenli: sürgün gemisi.
-void _ship(Canvas c, Offset at, double s, double a) {
-  final ink = _ink(a);
-  c.save();
-  c.translate(at.dx, at.dy);
-  c.scale(s);
-  c.drawPath(
-    Path()
-      ..moveTo(-50, 0)
-      ..lineTo(50, 0)
-      ..lineTo(36, 16)
-      ..lineTo(-38, 16)
-      ..close(),
-    ink,
-  );
-  c.drawLine(const Offset(0, 0), const Offset(0, -70), ink..strokeWidth = 3);
-  c.drawPath(
-    Path()
-      ..moveTo(4, -66)
-      ..quadraticBezierTo(40, -40, 4, -8)
-      ..close(),
-    ink,
-  );
-  _punchRow(c, const Offset(-40, 8), const Offset(30, 8), 6, 2, a);
-  c.restore();
-}
 
 /// Boş kalan satırlar: her satır kendi tasviriyle; son perde baştan sona.
 void _heroExtra(Canvas canvas, PerdeScene scene, double time, double u) {

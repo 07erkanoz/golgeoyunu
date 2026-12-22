@@ -13,8 +13,11 @@ import 'tasvir_images.dart';
 import 'yerebatan_perde_art.dart';
 
 part 'perde_acilis.dart';
+part 'perde_acilis_cizim.dart';
 part 'perde_east.dart';
 part 'perde_tasvir.dart';
+part 'perde_deri.dart';
+part 'perde_galata.dart';
 part 'perde_kisi.dart';
 part 'perde_kopru.dart';
 part 'perde_son.dart';
@@ -403,6 +406,7 @@ class PerdePainter {
     canvas.translate(r.left, r.top);
     final k = r.width / _vw;
     canvas.scale(k, r.height / _vh);
+    PerdeSaye.stage = canvas.getTransform();
     _lastScene = bridge == null ? scene : null;
     if (bridge != null) {
       // Köprü: Sâye'nin bölümde yürüdüğü yol (Hikâye tiyatrosu).
@@ -412,7 +416,7 @@ class PerdePainter {
         case PerdeScene.prologue:
           _Acilis.paint(canvas, time, progress);
         case PerdeScene.galata:
-          _galata(canvas, time, progress);
+          _galataPerdesi(canvas, time, progress);
         case PerdeScene.skyroad:
           _skyroad(canvas, time, progress);
         case PerdeScene.kaf:
@@ -457,6 +461,7 @@ class PerdePainter {
       _heroOverlay(canvas, scene, time, progress);
       _heroExtra(canvas, scene, time, progress);
     }
+    PerdeSaye.stage = null;
     canvas.restore();
 
     // Kandil kısıldıkça perde kararır; kenarlar hep biraz gölgede.
@@ -1103,6 +1108,7 @@ class PerdePainter {
     double jar = 1,
     bool inGame = false,
     double reach = 0,
+    double kneel = 0,
   }) {
     if (PerdeSaye.ready) {
       // Yeni Sâye (A1) kuklası. Perdede bir tasvir, boyu ~62
@@ -1116,7 +1122,10 @@ class PerdePainter {
         time,
         jar: jar,
         reach: reach,
-        rot: math.sin(time * 0.9 + 0.4) * 0.02,
+        // Perdede çubukla sallanmaz: kendi soluğu ve ağırlığı var.
+        rot: inGame ? math.sin(time * 0.9 + 0.4) * 0.02 : 0,
+        naturalMotion: !inGame,
+        kneel: kneel,
         a: own ? ink.color.a : 1,
         tint: own ? null : ink.color,
         // Perdede yönetilen yürüyüş; oyundaki gölge perdesi eskisi gibi.
@@ -1353,500 +1362,6 @@ class PerdePainter {
   }
 
   // ------------------------------------------------------------- sahneler
-
-  /// Galata perdesi: her satırın kendi tasviri (bkz. satırlar). Hezarfen'in
-  /// gölgesi kulenin duvarından Sâye'yle konuşur; arada kendi hikâyesi.
-  static void _galata(Canvas canvas, double time, double u) {
-    _c = canvas;
-    const g = _ground;
-    final c = canvas;
-
-    // 0: Sâye merdivenden çıkar; İstanbul hâlâ tüter, dumanın içinden
-    // Galata yükselir, pencerelerinde Kandilcilerin fenerleri dolaşır.
-    final a0 = _heroA(u, 0);
-    if (a0 > 0) {
-      _smokePlumes(c, time, a0);
-      _city(c, a0);
-      _galataTower(c, const Offset(560, g), 310, time, a0, lanterns: true);
-      // Yerdeki ağız: sarnıçtan çıkan merdiven.
-      c.drawPath(
-        Path()
-          ..moveTo(224, g)
-          ..lineTo(232, g - 10)
-          ..lineTo(292, g - 10)
-          ..lineTo(300, g)
-          ..close(),
-        _inkPaint(a0),
-      );
-      final up = _span(u, 0.08, 0.6);
-      c.save();
-      c.clipRect(const Rect.fromLTWH(0, 0, 780, g - 8));
-      _tasvirSaye(c, Offset(262, g - 8 + 100 * (1 - up)), 1.3, time, a0);
-      c.restore();
-    }
-
-    // 1: kulenin içi; duvarda bir gölge kıpırdar: sırtında kartal kanatları
-    // olan bir adam. "Hoş geldin, kardeş gölge."
-    final a1 = _heroA(u, 1);
-    if (a1 > 0) {
-      _towerWall(c, time, a1, 0);
-      _hezarfenShadow(
-        c,
-        const Offset(500, g),
-        290,
-        time,
-        a1 * _span(u, 1.05, 1.4),
-        spread: 0.15 + 0.3 * _span(u, 1.3, 1.8),
-      );
-      _tasvirSaye(
-        c,
-        Offset(170 + 40 * _span(u, 1.05, 1.4), g + 10),
-        1.8,
-        time,
-        a1,
-      );
-    }
-
-    // 2: bayırda: düşer, kalkar; dokuzuncu kez rüzgâr onu tutar.
-    final a2 = _heroA(u, 2);
-    if (a2 > 0) _hezarfenSlope(c, time, u, a2);
-
-    // 3: kulenin tepesinden Boğaz'ın üstünden Üsküdar'a süzülür; bütün
-    // İstanbul seyreder.
-    final a3 = _heroA(u, 3);
-    if (a3 > 0) _hezarfenFlight(c, time, u, a3);
-
-    // 4: padişah bir kese altın verir; sonra korkar, sürgün gemisi.
-    final a4 = _heroA(u, 4);
-    if (a4 > 0) {
-      final ink = _inkPaint(a4);
-      c.drawRect(const Rect.fromLTWH(0, g, 470, 60), ink);
-      c.drawRect(
-        const Rect.fromLTWH(470, g - 18, 310, 80),
-        _inkPaint(a4 * 0.6),
-      );
-      for (var i = 0; i < 8; i++) {
-        final x = 480 + ((i * 47.0 + time * 10) % 300);
-        c.drawLine(
-          Offset(x, g - 10 + (i % 3) * 8),
-          Offset(x + 18, g - 10 + (i % 3) * 8),
-          _holePaint(0.3 * a4)..strokeWidth = 1.4,
-        );
-      }
-      final scared = _span(u, 4.4, 4.55);
-      // Padişah önce keseyi uzatır, sonra korkup sırtını döner.
-      _sultan(c, const Offset(200, g + 10), 240, a4, flip: scared > 0.5);
-      final stay = 1 - _span(u, 4.45, 4.6);
-      _person(
-        c,
-        const Offset(350, g + 10),
-        180,
-        a4 * stay,
-        _hezarfenFly,
-        flip: true,
-        rot: 0.15,
-        arm: -1.1,
-      );
-      // Sürgün: gemide küçücük Hezarfen, gemi uzaklaşır.
-      final sail = _span(u, 4.5, 4.97);
-      final ship = Offset(560 + 110 * sail, g - 22);
-      final sa = a4 * _span(u, 4.45, 4.6);
-      if (sa > 0) {
-        _person(
-          c,
-          ship + const Offset(-24, 0),
-          70,
-          sa,
-          _hezarfenFly,
-          flip: true,
-        );
-        _ship(c, ship, 1.5, sa);
-      }
-    }
-
-    // 5: duvardaki gölge Sâye'ye eğilir: "Uçanlar sürgün edilir, Sâye. Yine
-    // de uç." Kanatlar kulenin tepesinde saklı: merdivenin ucunda bir ışık.
-    final a5 = _heroA(u, 5);
-    if (a5 > 0) {
-      _towerWall(c, time, a5, 1);
-      _hezarfenShadow(
-        c,
-        const Offset(500, g),
-        290,
-        time,
-        a5,
-        spread: 0.35,
-        lean: -0.32 * _span(u, 5.3, 5.75),
-      );
-      _tasvirSaye(c, const Offset(230, g + 10), 1.8, time, a5);
-    }
-  }
-
-  /// Galata Kulesi: silindir gövde, taş konsollu seyir yeri, külah. Ayağı
-  /// [base]'de, boyu [h]. [lanterns]: pencerelerde dolaşan fener ışıkları.
-  static void _galataTower(
-    Canvas c,
-    Offset base,
-    double h,
-    double time,
-    double a, {
-    bool lanterns = false,
-  }) {
-    final ink = _inkPaint(a);
-    final w = h * 0.13;
-    final bodyTop = base.dy - h * 0.7;
-    c.drawPath(
-      Path()
-        ..moveTo(base.dx - w, base.dy)
-        ..lineTo(base.dx - w * 0.9, bodyTop)
-        ..lineTo(base.dx + w * 0.9, bodyTop)
-        ..lineTo(base.dx + w, base.dy)
-        ..close(),
-      ink,
-    );
-    // Seyir yeri: taşan konsollar, kemerli açıklıklar.
-    final gal = Rect.fromLTRB(
-      base.dx - w * 1.12,
-      bodyTop - h * 0.08,
-      base.dx + w * 1.12,
-      bodyTop,
-    );
-    c.drawRect(gal, ink);
-    for (var i = 0; i < 7; i++) {
-      c.drawRect(
-        Rect.fromLTWH(gal.left + i * gal.width / 6.5, gal.bottom, 4, 7),
-        ink,
-      );
-    }
-    for (var i = 0; i < 5; i++) {
-      final x = gal.left + 6 + i * (gal.width - 12) / 4.5;
-      c.drawRRect(
-        RRect.fromRectAndCorners(
-          Rect.fromLTWH(x, gal.top + h * 0.022, 5, h * 0.04),
-          topLeft: const Radius.circular(3),
-          topRight: const Radius.circular(3),
-        ),
-        _holePaint(0.7 * a),
-      );
-    }
-    // Külah.
-    c.drawPath(
-      Path()
-        ..moveTo(gal.left + 2, gal.top)
-        ..lineTo(base.dx, base.dy - h)
-        ..lineTo(gal.right - 2, gal.top)
-        ..close(),
-      ink,
-    );
-    // Pencereler: yalnız fenerin dolaştığı pencere ışır.
-    for (var row = 0; row < 4; row++) {
-      final y = base.dy - h * (0.16 + row * 0.15);
-      final at = lanterns ? ((time * 0.35 + row * 0.41) % 1) * 4 - 0.5 : -9.0;
-      for (var col = 0; col < 3; col++) {
-        final glow = math.max(0.0, 1 - (at - col).abs() * 1.6);
-        final r = Rect.fromCenter(
-          center: Offset(base.dx + (col - 1) * w * 0.55, y),
-          width: 6,
-          height: 14,
-        );
-        if (glow > 0.05) {
-          c.drawCircle(
-            r.center,
-            16,
-            Paint()
-              ..shader = ui.Gradient.radial(r.center, 16, [
-                const Color(0xFFFFE0A0).withValues(alpha: 0.6 * glow * a),
-                const Color(0x00FFE0A0),
-              ]),
-          );
-        }
-        c.drawRRect(
-          RRect.fromRectAndRadius(r, const Radius.circular(3)),
-          _holePaint(a * (0.12 + 0.88 * glow)),
-        );
-      }
-    }
-  }
-
-  /// Şehirden yükselen duman sütunları.
-  static void _smokePlumes(Canvas c, double time, double a) {
-    for (var i = 0; i < 14; i++) {
-      final x0 = 40 + (i * 131.0) % 700;
-      final k = ((time * 0.06 + i * 0.37) % 1);
-      final p = Offset(x0 + k * 40 + math.sin(time + i) * 8, 340 - k * 300);
-      c.drawCircle(p, 14 + k * 30, _inkPaint(0.18 * a * (1 - k)));
-    }
-  }
-
-  /// Kulenin içi: ışıklı taş duvar, kemerli tavan, köşede yukarı çıkan
-  /// merdiven. [top] > 0: merdivenin ucunda saklı kanatların ışığı.
-  static void _towerWall(Canvas c, double time, double a, double top) {
-    final ink = _inkPaint(a);
-    final joint = _inkPaint(0.12 * a)..strokeWidth = 1.2;
-    for (var row = 0; row < 9; row++) {
-      final y = 40.0 + row * 34;
-      c.drawLine(Offset(0, y), Offset(780, y), joint);
-      for (var x = (row.isEven ? 0.0 : 40.0); x < 780; x += 80) {
-        c.drawLine(Offset(x, y), Offset(x, y + 34), joint);
-      }
-    }
-    c.drawPath(
-      Path()
-        ..moveTo(0, 0)
-        ..lineTo(780, 0)
-        ..lineTo(780, 60)
-        ..quadraticBezierTo(390, -10, 0, 60)
-        ..close(),
-      ink,
-    );
-    c.drawRect(const Rect.fromLTWH(0, _ground, 780, 60), ink);
-    // Dar mazgal: dışarıda dumanlı gök.
-    c.drawRRect(
-      RRect.fromRectAndCorners(
-        const Rect.fromLTWH(92, 110, 22, 70),
-        topLeft: const Radius.circular(11),
-        topRight: const Radius.circular(11),
-      ),
-      _holePaint(0.7 * a),
-    );
-    // Döne döne yukarı çıkan merdiven.
-    final steps = Path()..moveTo(640, _ground);
-    for (var i = 0; i < 10; i++) {
-      steps
-        ..lineTo(640 + i * 13.0, _ground - i * 27.0 - 27)
-        ..lineTo(653 + i * 13.0, _ground - i * 27.0 - 27);
-    }
-    steps
-      ..lineTo(780, _ground - 270)
-      ..lineTo(780, _ground)
-      ..close();
-    c.drawPath(steps, ink);
-    if (top > 0) {
-      final p = const Offset(738, 78);
-      c.drawCircle(
-        p,
-        40,
-        Paint()
-          ..shader = ui.Gradient.radial(p, 40, [
-            const Color(0xFFFFE6B0).withValues(alpha: 0.6 * a * top),
-            const Color(0x00FFE6B0),
-          ]),
-      );
-      // Kapağın aralığından görünen bir kanat ucu.
-      c.save();
-      c.translate(p.dx, p.dy + 6);
-      c.scale(0.5, 0.5);
-      c.rotate(-0.3 + math.sin(time * 1.5) * 0.05);
-      c.drawPath(MythFigures.wingSilhouette, _inkPaint(a * top));
-      c.restore();
-    }
-  }
-
-  /// Hezarfen'in duvardaki gölgesi: düz, deliksiz, yarı saydam; sırtında
-  /// kartal kanatları. [lean]: ayaklarından öne (sola) eğilir.
-  static void _hezarfenShadow(
-    Canvas c,
-    Offset feet,
-    double h,
-    double time,
-    double a, {
-    double spread = 0.3,
-    double lean = 0,
-  }) {
-    if (a <= 0) return;
-    final s = h / 112;
-    c.saveLayer(
-      const Rect.fromLTWH(0, 0, 780, 400),
-      Paint()..color = Color.fromRGBO(0, 0, 0, 0.55 * a),
-    );
-    c.save();
-    c.translate(feet.dx, feet.dy);
-    c.rotate(lean);
-    c.translate(-feet.dx, -feet.dy);
-    final sh = feet + Offset(0, -h * 0.72);
-    _wings(c, sh, h * 0.5, spread + math.sin(time * 1.2) * 0.04, 1);
-    c.save();
-    c.translate(feet.dx, feet.dy);
-    c.scale(-s, s);
-    c.drawPath(MythFigures.manSilhouette, _inkPaint(1));
-    c.restore();
-    c.restore();
-    c.restore();
-  }
-
-  /// Bayırda deneme: koşar, sıçrar, yüzüstü düşer, kalkar (sekiz kez);
-  /// dokuzuncuda rüzgâr onu tutar. Sağ altta dokuz çentik sayılır.
-  static void _hezarfenSlope(Canvas c, double time, double u, double a) {
-    double slopeY(double x) => 190 + x * 0.19 + (x / 780) * (x / 780) * 20;
-    c.drawPath(
-      Path()
-        ..moveTo(0, slopeY(0))
-        ..lineTo(260, slopeY(260))
-        ..lineTo(520, slopeY(520))
-        ..lineTo(780, slopeY(780))
-        ..lineTo(780, 400)
-        ..lineTo(0, 400)
-        ..close(),
-      _inkPaint(a),
-    );
-    // Dört düşüşü görürüz; çentikler sekize dek dolar.
-    final p = ((u - 2.085) / (2.72 - 2.085)).clamp(0.0, 1.0) * 4;
-    final fly = _span(u, 2.72, 2.98);
-    final i = math.min(p.floor(), 3);
-    final f = p >= 4 ? 1.0 : p - p.floor();
-    const h = 140.0;
-    double x;
-    double y;
-    var rot = 0.0;
-    var flap = 0.15;
-    if (fly > 0) {
-      x = 520 + fly * 150;
-      y = slopeY(520) - fly * 150;
-      rot = -0.25 * fly;
-      flap = 0.15 + (0.30 + math.sin(time * 5) * 0.15) * _ease(fly * 6);
-      // Rüzgâr çizgileri: onu kaldıran esinti.
-      for (var k = 0; k < 5; k++) {
-        final wx = (k * 97.0 + time * 160) % 700 + 20;
-        final wy = 90.0 + k * 36;
-        c.drawLine(
-          Offset(wx, wy),
-          Offset(wx + 50, wy - 8),
-          _holePaint(0.5 * a * fly)
-            ..strokeWidth = 2
-            ..strokeCap = StrokeCap.round,
-        );
-      }
-    } else {
-      final x0 = 80.0 + i * 110;
-      // Koşar, sıçrar, yüzüstü düşer, doğrulur; sonraki deneme kalktığı
-      // yerden başlar (her denemede geri zıplamasın).
-      final hop = ((f - 0.22) / 0.33).clamp(0.0, 1.0);
-      x = x0 + _ease(f / 0.4) * 60 + hop * 50;
-      y = slopeY(x) - math.sin(hop * math.pi) * 28;
-      rot = 1.6 * _ease((f - 0.36) / 0.2) * (1 - _ease((f - 0.68) / 0.32));
-      flap =
-          0.15 +
-          0.2 * math.sin(time * 9) * math.sin(math.min(1, f * 1.6) * math.pi);
-    }
-    c.save();
-    c.translate(x, y);
-    c.rotate(rot);
-    _wings(c, const Offset(2, -h * 0.8), 80, flap, a);
-    _person(c, Offset.zero, h, a, _hezarfenFly, arm: -2.5);
-    c.restore();
-    // Dokuz deneme: dokuz çentik.
-    final tries = fly > 0 ? 9 : math.min(8, (p * 2).floor() + 1);
-    for (var k = 0; k < 9; k++) {
-      c.drawCircle(
-        Offset(560 + k * 22.0, 372),
-        k < tries ? 5 : 3,
-        _holePaint(a * (k < tries ? 0.9 : 0.3)),
-      );
-    }
-  }
-
-  /// Kulenin tepesinden Boğaz'ın üstünden Üsküdar'a süzülüş; Galata
-  /// yakasında halk başını kaldırıp onu gösterir.
-  static void _hezarfenFlight(Canvas c, double time, double u, double a) {
-    const g = _ground;
-    final ink = _inkPaint(a);
-    // Galata yakası, Boğaz, Üsküdar.
-    c.drawPath(
-      Path()
-        ..moveTo(0, g - 20)
-        ..quadraticBezierTo(200, g - 26, 330, g - 6)
-        ..lineTo(330, 400)
-        ..lineTo(0, 400)
-        ..close(),
-      ink,
-    );
-    c.drawRect(Rect.fromLTWH(330, g - 4, 290, 60), _inkPaint(a * 0.55));
-    for (var i = 0; i < 9; i++) {
-      final x = 340 + ((i * 53.0 + time * 14) % 270);
-      c.drawLine(
-        Offset(x, g + 4 + (i % 3) * 9),
-        Offset(x + 20, g + 4 + (i % 3) * 9),
-        _holePaint(0.4 * a)..strokeWidth = 1.4,
-      );
-    }
-    c.drawPath(
-      Path()
-        ..moveTo(620, g)
-        ..quadraticBezierTo(680, g - 30, 780, g - 26)
-        ..lineTo(780, 400)
-        ..lineTo(620, 400)
-        ..close(),
-      ink,
-    );
-    // Üsküdar'da bir cami: kubbe ve iki minare.
-    c.drawCircle(const Offset(715, g - 30), 22, ink);
-    for (final mx in [680.0, 752.0]) {
-      c.drawPath(
-        Path()
-          ..moveTo(mx - 4, g - 26)
-          ..lineTo(mx - 4, g - 82)
-          ..lineTo(mx, g - 100)
-          ..lineTo(mx + 4, g - 82)
-          ..lineTo(mx + 4, g - 26)
-          ..close(),
-        ink,
-      );
-    }
-    _galataTower(c, const Offset(100, g - 22), 270, time, a);
-    // Hezarfen: tepeden atlar, süzülür, karşıya iner.
-    final k = _span(u, 3.05, 3.92);
-    final hp = Offset(
-      140 + k * 500,
-      90 + k * 170 + math.sin(k * math.pi) * -30,
-    );
-    _wings(
-      c,
-      hp + const Offset(0, -10),
-      100,
-      0.55 + math.sin(time * 1.5) * 0.06,
-      a,
-    );
-    _person(
-      c,
-      hp + const Offset(-50, 14),
-      100,
-      a,
-      _hezarfenFly,
-      rot: 1.45,
-      arm: -1.5,
-    );
-    // Halk: başlar kalkar, kollar onu gösterir.
-    const people = [
-      (160.0, 56.0, 0),
-      (186.0, 48.0, 1),
-      (208.0, 34.0, 2),
-      (232.0, 58.0, 0),
-      (258.0, 50.0, 1),
-      (282.0, 54.0, 0),
-      (306.0, 36.0, 2),
-    ];
-    for (var i = 0; i < people.length; i++) {
-      final (x, hgt, kind) = people[i];
-      final gy = g - 20 + (x / 330) * (x / 330) * 14;
-      final look = _Look(
-        hat: kind == 1 ? _Hat.veil : (kind == 2 ? _Hat.hair : _Hat.sarik),
-        garb: kind == 1 ? _Garb.dress : _Garb.kaftan,
-      );
-      _person(c, Offset(x, gy), hgt, a, look, flip: hp.dx < x);
-      if (i.isEven) {
-        final shoulder = Offset(x + (hp.dx < x ? -2 : 2), gy - hgt * 0.76);
-        final to = hp - shoulder;
-        c.drawLine(
-          shoulder,
-          shoulder + to / to.distance * hgt * 0.4,
-          _inkPaint(a)
-            ..strokeWidth = 3
-            ..strokeCap = StrokeCap.round,
-        );
-      }
-    }
-  }
-
   static void _cloud(Canvas canvas, double x, double y, double s, double a) {
     final p = _inkPaint(a);
     canvas.drawPath(

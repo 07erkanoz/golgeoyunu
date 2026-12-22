@@ -1746,8 +1746,8 @@ void _agSaye(
   final ink = _ink(a);
   final hole = _hole(a);
   c.save();
-  c.translate(feet.dx, feet.dy + math.sin(time * 1.7 + seed) * 1.2);
-  c.rotate(rot + math.sin(time * 1.1 + seed * 2) * 0.02);
+  c.translate(feet.dx, feet.dy);
+  c.rotate(rot);
   c.scale(flip ? -s : s, s);
   // Yeni kuklada el kaldırma kuklanın kendi koluyla: öne uzanır (ayrı
   // çizilmiş çubuk kol ve yuvarlak el gövdeye yapışık, çirkin duruyordu).
@@ -1779,6 +1779,11 @@ void _agSaye(
   }
   _P._saye(ink, hole, time, jar: jar, reach: ownArm ? raise : 0);
   if (smile > 0) {
+    // Baş kımıldadıkça gülüşü de onunla gider.
+    if (ownArm) {
+      final d = PerdeSaye.headShift;
+      c.translate(d.dx * 62 / 36, d.dy * 62 / 36);
+    }
     final cut = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.2
@@ -2956,26 +2961,23 @@ void _krSaye(
   if (a <= 0) return;
   _P._c = c;
   c.save();
+  c.translate(feet.dx, feet.dy);
+  final still = c.getTransform();
   c.translate(
-    feet.dx + shake * math.sin(time * 53) * 1.4,
-    feet.dy + shake * math.sin(time * 41) * 0.8,
+    shake * math.sin(time * 53) * 1.4,
+    shake * math.sin(time * 41) * 0.8,
   );
+  final m = c.getTransform();
   c.rotate(rot);
-  _P._puppet(
-    c,
-    Offset.zero,
-    time,
-    0.3,
-    a,
-    (ink, hole) => _P._saye(
-      ink,
-      hole,
+  c.scale(flip ? -s : s, s);
+  PerdeSaye.shaken(
+    Offset(m[12] - still[12], m[13] - still[13]),
+    () => _P._saye(
+      _ink(a),
+      _hole(a),
       time,
       jar: jar * (shake > 0 ? 0.7 + 0.3 * math.sin(time * 31) : 1),
     ),
-    scale: s,
-    flip: flip,
-    rod: false,
   );
   c.restore();
 }

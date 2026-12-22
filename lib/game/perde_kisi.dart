@@ -81,11 +81,6 @@ const _hezarfen = _Look(
   beard: _Beard.short,
   prop: _Prop.wingFrame,
 );
-const _hezarfenFly = _Look(
-  hat: _Hat.sarik,
-  garb: _Garb.kaftan,
-  beard: _Beard.short,
-);
 const _kandilci = _Look(hat: _Hat.hood, garb: _Garb.robe, prop: _Prop.lamp);
 const _sultanLook = _Look(
   hat: _Hat.kavuk,

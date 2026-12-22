@@ -44,21 +44,18 @@ const perdeCues = <PerdeScene, List<PerdeCue>>{
     PerdeCue(3.10, 'firefly', volume: 0.4),
     PerdeCue(4.02, 'firefly', volume: 0.4),
   ],
-  // perde.dart _galata: kanatlar 1,3; bayırda sekiz düşüş 2,085–2,72;
-  // rüzgâr tutar 2,72; kuleden atlar 3,05; sürgün gemisi 4,5.
+  // perde_galata.dart: kanatlar 1,3; bayırda dört deneme 2,085–2,72, her
+  // birinin ortasında yere kapaklanır; rüzgâr tutar 2,72; kuleden atlar 3,05;
+  // sürgün gemisi 4,6.
   PerdeScene.galata: [
     PerdeCue(1.3, 'glide', volume: 0.4),
-    PerdeCue(2.118, 'land', volume: 0.3),
-    PerdeCue(2.198, 'land', volume: 0.3),
-    PerdeCue(2.277, 'land', volume: 0.3),
-    PerdeCue(2.357, 'land', volume: 0.3),
-    PerdeCue(2.436, 'land', volume: 0.3),
-    PerdeCue(2.515, 'land', volume: 0.3),
-    PerdeCue(2.595, 'land', volume: 0.3),
-    PerdeCue(2.674, 'land', volume: 0.3),
+    PerdeCue(2.164, 'land', volume: 0.3),
+    PerdeCue(2.323, 'land', volume: 0.3),
+    PerdeCue(2.482, 'land', volume: 0.3),
+    PerdeCue(2.641, 'land', volume: 0.3),
     PerdeCue(2.72, 'gust', volume: 0.7),
     PerdeCue(3.05, 'glide', volume: 0.6),
-    PerdeCue(4.5, 'creak', volume: 0.4),
+    PerdeCue(4.6, 'creak', volume: 0.4),
   ],
   // perde.dart _skyroad: fişek 1,05; söner 2,02, denize düşer 2,18;
   // Hüdhüd 4,04; Tulpar 5,02.
