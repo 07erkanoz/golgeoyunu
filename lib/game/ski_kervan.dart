@@ -352,6 +352,29 @@ class KervanYarisi extends Component with HasGameReference<GolgeGame> {
     }
   }
 
+  /// Zincirli usta: soğuk fenerlerin arasında tek sıcak ışık onun kandili;
+  /// Sâye geçerken bir an parlar.
+  void _usta(Canvas c, double sal) {
+    final parla = gecti ? math.exp(-math.pow(_gectiT - 1, 2) * 2) : 0.0;
+    final o = Offset(15 + sal, -17);
+    final r = 15 + 22 * parla;
+    c
+      ..drawCircle(
+        o,
+        r,
+        Paint()
+          ..shader = Gradient.radial(o, r, [
+            kWarmLight.withValues(alpha: (0.6 + 0.3 * parla) * _gorun),
+            kWarmLight.withValues(alpha: 0),
+          ]),
+      )
+      ..drawCircle(
+        o,
+        2 + 1.4 * parla,
+        Paint()..color = const Color(0xFFFFF0C8).withValues(alpha: _gorun),
+      );
+  }
+
   void _kizak(Canvas c, int i) {
     final kara = Paint()
       ..color = const Color(0xFF120D12).withValues(alpha: 0.92 * _gorun);
@@ -384,6 +407,7 @@ class KervanYarisi extends Component with HasGameReference<GolgeGame> {
         ..close(),
       kara,
     );
+    if (i == 1) return _usta(c, sal);
     // Sırıkta fener.
     final f = Offset(20 + sal, -30 + sal);
     c.drawLine(
