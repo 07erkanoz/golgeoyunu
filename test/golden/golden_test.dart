@@ -75,6 +75,9 @@ void main() {
         _levelShot('$n-yer$p', n, place: p);
       }
     }
+    // Yer adı karelerinin görmediği özel mekânlar.
+    _levelShot('13-karatay', 13, cell: (203, 26));
+    _levelShot('19-kubbe', 19, cell: (238, 21));
   });
 
   // Görüntü ayarları: aynı bölüm başka modda (karikatürsüz, düşük grafik,
@@ -114,6 +117,7 @@ void _levelShot(
   String name,
   int level, {
   int? place,
+  (int, int)? cell,
   bool cartoon = true,
   bool realism = true,
   bool lowGraphics = false,
@@ -150,6 +154,15 @@ void _levelShot(
         }
         game.player!.position.setFrom(
           Level.standOn(cells[place], Player.w, Player.h),
+        );
+      }
+      if (cell case (final c, final r)) {
+        game.player!.position.setFrom(
+          Level.standOn(
+            Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
+            Player.w,
+            Player.h,
+          ),
         );
       }
       game.debugSnapCamera();

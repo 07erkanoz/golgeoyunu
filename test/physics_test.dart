@@ -14,6 +14,7 @@ import 'package:golge/game/gokboru.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/hints.dart';
 import 'package:golge/game/konya.dart';
+import 'package:golge/game/lesson.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/mechanics.dart';
 import 'package:golge/game/nemrut.dart';
@@ -2537,10 +2538,14 @@ void main() {
         expect(game.hintShown('guard'), isTrue);
         keys(game).down = false;
         await place(game, 0, 245, 9);
-        for (var i = 0; i < _hz * 30 && !game.hintShown('shadePlank'); i++) {
+        // Gölge tahtasını burada öğretmenin kartı anlatır; ampul susar.
+        String? kart() =>
+            game.world.children.whereType<LessonSigns>().single.activeKey;
+        for (var i = 0; i < _hz * 30 && kart() != 'golgeKopru'; i++) {
           game.update(_dt);
         }
-        expect(game.hintShown('shadePlank'), isTrue);
+        expect(kart(), 'golgeKopru');
+        expect(game.hintShown('shadePlank'), isFalse);
         expect(Hints.text('shadePlank'), contains('Çömel'));
       },
     );

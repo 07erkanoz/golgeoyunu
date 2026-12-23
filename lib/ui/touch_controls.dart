@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../game/golge_game.dart';
@@ -68,6 +70,9 @@ class _TouchControlsState extends State<TouchControls> {
                 onChanged: (v) => _press(b, v),
               ),
             ),
+          Positioned.fill(
+            child: OgretenEl(controls: widget.controls, layout: layout),
+          ),
         ],
       );
     },
@@ -346,6 +351,9 @@ class _GestureControlsState extends State<_GestureControls> {
                   },
                 ),
               ),
+            Positioned.fill(
+              child: OgretenEl(controls: widget.controls, layout: layout),
+            ),
           ],
         );
       },
@@ -450,4 +458,268 @@ class _CornerButton extends StatelessWidget {
       ),
     );
   }
+}
+
+// =========================================================== öğreten el
+
+/// Öğretmenin gösterdiği hareket ([Controls.ogret], lesson.dart): hareket
+/// modunda ekranın doğru yarısında parmak hareketi canlanır (sürükle, dokun),
+/// düğme modunda ve köşe simgelerinde o düğmenin çevresinde halka yayılır.
+/// Oyuncu hareketi yaparken söner; dokunuşları hiç engellemez.
+class OgretenEl extends StatefulWidget {
+  const OgretenEl({super.key, required this.controls, required this.layout});
+
+  final Controls controls;
+  final TouchLayout layout;
+
+  @override
+  State<OgretenEl> createState() => _OgretenElState();
+}
+
+class _OgretenElState extends State<OgretenEl>
+    with SingleTickerProviderStateMixin {
+  late final _dongu = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controls.ogret.addListener(_degisti);
+    _degisti();
+  }
+
+  @override
+  void dispose() {
+    widget.controls.ogret.removeListener(_degisti);
+    _dongu.dispose();
+    super.dispose();
+  }
+
+  void _degisti() {
+    if (widget.controls.ogret.value == null) {
+      _dongu.stop();
+    } else if (!_dongu.isAnimating) {
+      _dongu.repeat();
+    }
+    if (mounted) setState(() {});
+  }
+
+  /// Oyuncu gösterilen hareketi şu an yapıyor mu.
+  bool _yapiyor(String el) {
+    final t = widget.controls.touch;
+    return switch (el) {
+      'sag' => t.right,
+      'yukari' => t.up,
+      'comel' => t.down,
+      'comelSag' => t.down && t.right,
+      'zipla' => t.jump,
+      'usulca' => t.sneak,
+      _ => false,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final el = widget.controls.ogret.value;
+    if (el == null) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _dongu,
+        builder: (context, _) => _yapiyor(el)
+            ? const SizedBox.shrink()
+            : CustomPaint(
+                size: Size.infinite,
+                painter: _ElPainter(el, _dongu.value, widget.layout),
+              ),
+      ),
+    );
+  }
+}
+
+class _ElPainter extends CustomPainter {
+  _ElPainter(this.el, this.t, this.layout);
+
+  final String el;
+  final double t;
+  final TouchLayout layout;
+
+  static const _ilik = Color(0xFFFFC98A);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final dugme = switch (el) {
+      'bocek' => TouchButton.lure,
+      'usulca' => TouchButton.sneak,
+      'golge' => TouchButton.shadow,
+      _ when Settings.touchGestures => null,
+      'sag' => TouchButton.right,
+      'yukari' => TouchButton.up,
+      'comel' || 'comelSag' => TouchButton.down,
+      'zipla' => TouchButton.jump,
+      _ => null,
+    };
+    if (dugme != null) {
+      _halka(canvas, layout.center(dugme), layout.diameter(dugme) / 2);
+      if (el == 'comelSag') {
+        _halka(
+          canvas,
+          layout.center(TouchButton.right),
+          layout.diameter(TouchButton.right) / 2,
+        );
+      }
+      return;
+    }
+    _hareket(canvas, size);
+  }
+
+  /// Düğmenin çevresinde yayılan iki halka ve sabit ılık bir çember.
+  void _halka(Canvas canvas, Offset o, double r) {
+    final nabiz = 0.5 + 0.5 * math.sin(t * math.pi * 4);
+    canvas.drawCircle(
+      o,
+      r,
+      Paint()..color = _ilik.withValues(alpha: 0.12 + 0.12 * nabiz),
+    );
+    canvas.drawCircle(
+      o,
+      r + 1,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..color = _ilik.withValues(alpha: 0.9),
+    );
+    for (final kay in const [0.0, 0.5]) {
+      final k = (t * 2 + kay) % 1;
+      canvas.drawCircle(
+        o,
+        r + 22 * k,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = _ilik.withValues(alpha: 0.7 * (1 - k)),
+      );
+    }
+  }
+
+  void _hareket(Canvas canvas, Size size) {
+    // Sol elle oynamada yarılar yer değiştirir.
+    final sagda = (el == 'zipla') != Settings.leftHanded;
+    final x0 = sagda ? size.width / 2 : 0.0;
+    final yari = Rect.fromLTWH(x0, 0, size.width / 2, size.height);
+    // Dokunulacak yarı hafifçe aydınlanır.
+    canvas.drawRect(
+      yari,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, 0.5),
+          radius: 0.75,
+          colors: [_ilik.withValues(alpha: 0.13), _ilik.withValues(alpha: 0)],
+        ).createShader(yari),
+    );
+    final orta = Offset(yari.center.dx, size.height * 0.74);
+    if (el == 'zipla') {
+      // Dokun: parmak iner, halka yayılır.
+      final bas = t < 0.35 ? t / 0.35 : (t < 0.5 ? 1.0 : 1 - (t - 0.5) / 0.5);
+      if (t > 0.3) {
+        final k = ((t - 0.3) / 0.6).clamp(0.0, 1.0);
+        canvas.drawCircle(
+          orta,
+          14 + 42 * k,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.5
+            ..color = _ilik.withValues(alpha: 0.8 * (1 - k)),
+        );
+      }
+      _parmak(canvas, orta + Offset(0, 16 * (1 - bas)), 0.55 + 0.45 * bas);
+      return;
+    }
+    // Sürükle: parmak basar, yöne kayar, orada bekler, söner.
+    final yon = switch (el) {
+      'yukari' => const Offset(0, -1),
+      'comel' => const Offset(0, 1),
+      'comelSag' => const Offset(0.8, 0.6),
+      _ => const Offset(1, 0),
+    };
+    final boy = math.min(92.0, size.height * 0.16);
+    final bas = orta - yon * (boy / 2);
+    final yol = Curves.easeInOut.transform(((t - 0.12) / 0.4).clamp(0.0, 1.0));
+    final a = t < 0.12
+        ? t / 0.12
+        : t > 0.85
+        ? (1 - t) / 0.15
+        : 1.0;
+    final uc = bas + yon * (boy * yol);
+    canvas.drawCircle(
+      bas,
+      24,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = Colors.white.withValues(alpha: 0.35 * a),
+    );
+    // Gidilecek yön: soluk bir ok.
+    final son = bas + yon * (boy + 30);
+    final dik = Offset(-yon.dy, yon.dx);
+    final ok = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = _ilik.withValues(alpha: 0.75 * a);
+    canvas.drawPath(
+      Path()
+        ..moveTo((son - yon * 11 + dik * 10).dx, (son - yon * 11 + dik * 10).dy)
+        ..lineTo(son.dx, son.dy)
+        ..lineTo(
+          (son - yon * 11 - dik * 10).dx,
+          (son - yon * 11 - dik * 10).dy,
+        ),
+      ok,
+    );
+    canvas.drawLine(
+      bas,
+      uc,
+      Paint()
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..color = _ilik.withValues(alpha: 0.35 * a),
+    );
+    _parmak(canvas, uc, a);
+  }
+
+  /// Parmak ucu ve el (Material'ın dokunan eli).
+  void _parmak(Canvas canvas, Offset uc, double a) {
+    canvas.drawCircle(
+      uc,
+      13,
+      Paint()..color = _ilik.withValues(alpha: 0.5 * a),
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: String.fromCharCode(Icons.touch_app.codePoint),
+        style: TextStyle(
+          fontFamily: Icons.touch_app.fontFamily,
+          fontSize: 46,
+          color: const Color(0xFFFFF1DA).withValues(alpha: 0.95 * a),
+          shadows: [
+            Shadow(
+              color: Colors.black.withValues(alpha: 0.7 * a),
+              blurRadius: 6,
+            ),
+          ],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    // Simgede parmak ucu üstte, ortanın biraz solunda.
+    tp.paint(canvas, uc - const Offset(19, 14));
+    tp.dispose();
+  }
+
+  @override
+  bool shouldRepaint(_ElPainter old) =>
+      old.t != t || old.el != el || old.layout.size != layout.size;
 }

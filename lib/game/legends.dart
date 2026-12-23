@@ -176,7 +176,6 @@ class MedusaHead extends PositionComponent
         );
         g.removeFromParent();
         GameAudio.instance.play('grind', volume: 0.6);
-        game.once('guardStone', S.of('guardStone'));
       }
     }
   }
@@ -511,8 +510,16 @@ class StoneGuard extends Deck with Persistent {
     'stone': [position.x, position.y, facing],
   };
 
+  /// Söz, Sâye taşı görünce söylenir (Kandilci uzakta taş kesilince değil).
   @override
-  void step(double dt) {}
+  void step(double dt) {
+    final p = game.player;
+    if (p == null || p.isDead) return;
+    if ((p.center.x - position.x).abs() < 7 * kTile &&
+        (p.center.y - position.y).abs() < 6 * kTile) {
+      game.once('guardStone', S.of('guardStone'));
+    }
+  }
 
   /// Kandilci'nin taşa döndüğü andaki duruşu: başlık, yırtık palto, asa ve
   /// sönmüş fener; hepsi aynı gri taş. Üstü basılacak yer olarak ışık alır.
