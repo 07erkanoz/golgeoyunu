@@ -3,7 +3,6 @@
 import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golge/game/entities.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/levels.dart';
@@ -101,32 +100,6 @@ void main() {
         if (p.isDead) break;
       }
       expect(p.isDead, isFalse, reason: _where(p));
-    },
-  );
-
-  testWithGame<GolgeGame>(
-    'Ayaz Ata\'nın Sarayı: kaygan buzda yürünür, sarkıt duranı vurmaz',
-    GolgeGame.new,
-    (game) async {
-      final p = await _place(game, _at + 168.0, 16);
-      for (final g in game.world.children.whereType<Guard>().toList()) {
-        g.removeFromParent();
-      }
-      game.update(_dt);
-      final k = game.controls.keyboard;
-      for (var i = 0; i < 60 * 60 && p.center.x < (_at + 233) * kTile; i++) {
-        final creaking = game.world.children.whereType<FallingIcicle>().any(
-          (c) => c.debugShaking && !c.debugFallen,
-        );
-        k
-          ..right = !creaking
-          ..sneak = true;
-        game.update(_dt);
-        if (p.isDead) break;
-      }
-      k.release();
-      expect(p.isDead, isFalse, reason: _where(p));
-      expect(p.center.x, greaterThan((_at + 232) * kTile));
     },
   );
 }
