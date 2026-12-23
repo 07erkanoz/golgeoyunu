@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/game_rng.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/level.dart';
-import 'package:golge/game/player.dart';
 import 'package:golge/game/ski.dart';
 import 'package:golge/game/ski_kervan.dart';
 
@@ -69,7 +68,7 @@ void main() {
     }
     // ignore: avoid_print
     print('atılan fener ${atilan.length}');
-    if (comel) expect(atilan.length, greaterThan(3));
+    if (comel) expect(atilan.length, greaterThan(2));
     return (olum, gecti, t / 60, yer);
   }
 

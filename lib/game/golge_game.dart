@@ -1416,7 +1416,11 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           for (final (a, b) in run.breaths)
             DagSolugu(a * kTile.toDouble(), b * kTile.toDouble()),
           if (run.caravan case (final a, final b))
-            KervanYarisi(a * kTile.toDouble(), b * kTile.toDouble()),
+            KervanYarisi(
+              a * kTile.toDouble(),
+              b * kTile.toDouble(),
+              run.lanterns,
+            ),
         ],
         if (skiSurface != null) SkiTerrain(skiSurface!),
         if (skiSurface != null) SkiDecor(skiSurface!, level.def.skiDecor),

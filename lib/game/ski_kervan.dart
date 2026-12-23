@@ -17,10 +17,19 @@ import 'strings.dart';
 
 /// Bölümün kayak engelleri (levels.dart skiRun).
 class SkiRun {
-  const SkiRun({this.ropes = const [], this.breaths = const [], this.caravan});
+  const SkiRun({
+    this.ropes = const [],
+    this.lanterns = const [],
+    this.breaths = const [],
+    this.caravan,
+  });
 
   /// Fenerli iplerin sütunları.
   final List<int> ropes;
+
+  /// Kervandan fener atılan sütunlar: önünde ve ardında uçurum, kaya, ip,
+  /// keskin tümsek olmayan yerler (havalanan oyuncu inişini seçemez).
+  final List<int> lanterns;
 
   /// Dağın soluduğu yerler: (ilk, son sütun).
   final List<(int, int)> breaths;
@@ -205,15 +214,17 @@ class DagSolugu extends Component with HasGameReference<GolgeGame> {
 /// yaklaşır, yavaşladıkça uzaklaşır; yaklaşınca Kandilciler önüne fener atar.
 /// Yetişen kervanı geçer: önünü kesip ışıklarından pay alır.
 class KervanYarisi extends Component with HasGameReference<GolgeGame> {
-  KervanYarisi(this.x0, this.x1) : super(priority: 0);
+  KervanYarisi(this.x0, this.x1, this.fenerler) : super(priority: 0);
 
   final double x0, x1;
+  final List<int> fenerler;
   double _t = 0;
 
   /// Aradaki yol: 1 uzak, 0 yan yana.
   double ara = 1;
   double _gorun = 0;
-  double _at = 6;
+  int _sira = 0;
+  int _numara = 0;
   bool gecti = false;
   double _gectiT = 0;
 
@@ -233,7 +244,12 @@ class KervanYarisi extends Component with HasGameReference<GolgeGame> {
     game.introduceOnce('kervan');
     // 400 piksel/sn'den hızlı olan yaklaşır.
     final v = p.skiSpeed;
-    ara = (ara - (v - 385) / 385 * dt * 0.05).clamp(0.0, 1.0);
+    ara -= (v - 385) / 385 * dt * 0.012;
+    // Her numara (ipin altından süzülmek, takla) bir adım yaklaştırır.
+    final n = game.skiFx?.toplam ?? 0;
+    if (n > _numara) ara -= 0.022 * (n - _numara);
+    _numara = n;
+    ara = ara.clamp(0.0, 1.0);
     if (ara <= 0) {
       gecti = true;
       GameAudio.instance.play('memory', volume: 0.6);
@@ -244,48 +260,30 @@ class KervanYarisi extends Component with HasGameReference<GolgeGame> {
       game.skiFx?.trick(S.of('trickCaravan'), weight: 2);
       return;
     }
-    _at -= dt;
-    if (_at <= 0 && ara < 0.85) {
-      if (_firlat(p)) {
-        _at = 4.5 + 4 * ara;
-      } else {
-        _at = 0.6;
+    // Sıradaki fener, Sâye oraya bir buçuk saniye kala atılır.
+    while (_sira < fenerler.length) {
+      final hx = (fenerler[_sira] + 0.5) * kTile;
+      if (hx < x + 200) {
+        _sira++; // geçilmiş (bölüm ortasında yeniden doğuldu)
+        continue;
       }
+      if (hx > x + math.max(280, v) * 1.7) break;
+      _sira++;
+      _firlat(hx);
     }
   }
 
-  /// Önüne fener atar; iniş yeri uçurumdan, kayadan, ipten uzaksa.
-  bool _firlat(Player p) {
-    final s = game.skiSurface;
-    if (s == null) return false;
-    final hx = p.center.x + math.max(300, p.skiSpeed) * 1.75;
-    for (var d = -7; d <= 8; d++) {
-      if (s.at(hx + d * kTile) == null) return false;
-    }
-    if (hx > x1) return false;
-    // Tümseğin ardına atılmaz: havalanan oyuncu inişini seçemez, ateşin
-    // üstüne düşerdi. Yolun son on beş karesi düz ya da çukur olmalı.
-    for (var d = 0; d < 15; d++) {
-      final once = s.slope(hx - (d + 3) * kTile);
-      final sonra = s.slope(hx - d * kTile);
-      if (sonra - once > 0.045) return false;
-    }
-    for (final c in game.world.children) {
-      if (c is! PositionComponent) continue;
-      if (c is Player || c is AtilanFener) continue;
-      if (c is FenerIpi || c.runtimeType.toString().startsWith('Ski')) {
-        if ((c.position.x - hx).abs() < 9 * kTile) return false;
-      }
-    }
+  void _firlat(double hx) {
+    final y = game.skiSurface?.at(hx);
+    if (y == null) return;
     final view = game.camera.visibleWorldRect;
     game.world.add(
       AtilanFener(
         Vector2(view.left + view.width * 0.78, view.top + view.height * 0.44),
-        Vector2(hx, s.at(hx)!),
+        Vector2(hx, y),
       ),
     );
     game.introduceOnce('atilanFener');
-    return true;
   }
 
   @override

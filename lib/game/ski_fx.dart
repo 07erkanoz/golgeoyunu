@@ -25,6 +25,9 @@ class SkiFx extends Component with HasGameReference<GolgeGame> {
 
   /// Kombo: art arda yapılan numaralar (iniş arası 2,5 sn'den kısa).
   int combo = 0;
+
+  /// Bölümde yapılan numaralar (kervan yarışı buna bakar).
+  int toplam = 0;
   double _comboT = 0;
 
   /// Takladan sonraki hız (sn).
@@ -36,6 +39,7 @@ class SkiFx extends Component with HasGameReference<GolgeGame> {
     if (p == null) return;
     combo = _comboT > 0 ? combo + weight : weight;
     _comboT = 2.5;
+    toplam++;
     final label = combo > 1 ? '$name  ×$combo' : name;
     _popups.add(_Popup(label, p.center.x, p.position.y - 18));
     // Yalnız takla kut hızı verir (takla uçurumları bununla aşılır).
