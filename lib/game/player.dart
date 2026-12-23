@@ -11,6 +11,7 @@ import 'feedback.dart';
 import 'audio.dart';
 import 'deniz.dart' show seaColor;
 import 'golge_game.dart';
+import 'kizak.dart';
 import 'level.dart';
 import 'levels.dart';
 import 'mechanics.dart';
@@ -344,7 +345,18 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       case PlayerState.normal when steer:
         _updateNormal(dt, 0, false, false, false);
       case PlayerState.normal:
-        _updateNormal(dt, dir, up, down, jump);
+        final b = binek;
+        if (b == null) {
+          _updateNormal(dt, dir, up, down, jump);
+        } else {
+          // Binişte kendiliğinden gider: sağ hızlandırır, sol yavaşlatır.
+          _binHiz = dir > 0
+              ? Kizak.hizli
+              : dir < 0
+              ? Kizak.yavas
+              : Kizak.yol;
+          _updateNormal(dt, 1, false, false, jump);
+        }
       case PlayerState.hang:
         _updateHang(dir, up, down, jumpPressed, upPressed);
       case PlayerState.climbUp:
@@ -441,13 +453,19 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
 
   // ---------------------------------------------------------------- hareket
 
+  /// Üstünde gidilen kızak, fıçı (kizak.dart); yoksa null.
+  Kizak? binek;
+  double _binHiz = 0;
+
   void _updateNormal(double dt, int dir, bool up, bool down, bool jump) {
     final wasOnGround = onGround;
     final impact = velocity.y;
     // Çalkuyruk'un sırtında çömelinmez; at daha hızlı koşar.
     crouching = onGround && down && !game.onHorse;
     if (crouching) sneaking = false;
-    final maxSpeed = game.onHorse
+    final maxSpeed = binek != null
+        ? _binHiz
+        : game.onHorse
         ? runSpeed * 1.4
         : crouching
         ? crouchSpeed
@@ -540,13 +558,19 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     final wasGliding = gliding;
     final inWind = level.windAt(center.x, center.y);
     // Rüzgâr akımında açık kanat kapanmaz: akım onu yukarı taşır.
-    gliding = hasWings && !onGround && jump && (velocity.y > -40 || inWind);
+    gliding =
+        hasWings &&
+        binek == null &&
+        !onGround &&
+        jump &&
+        (velocity.y > -40 || inWind);
     if (gliding && !wasGliding) GameAudio.instance.play('glide', volume: 0.7);
     if (gliding) {
       velocity.y = math.min(velocity.y + gravity * 0.3 * dt, 75);
       velocity.x = _approach(
         velocity.x,
-        dir * 205.0 - level.def.headwind * (1 + 0.8 * game.blizzard),
+        dir * 205.0 -
+            level.def.headwind * (1 + 0.8 * game.blizzard) * game.ruzgarPayi,
         500 * dt,
       );
     } else {

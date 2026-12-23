@@ -8,6 +8,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'doku_kar.dart' show paintSnowBlanket;
+import 'baski.dart';
+import 'doku_konya_yerler.dart' show paintUfukYapisi;
 import 'level.dart';
 import 'palette.dart';
 
@@ -37,6 +39,8 @@ void _repeat(
   }
 }
 
+final _ufuk = <int, Baski>{};
+
 /// [base]: ufuk çizgisi (ekranda); [camX]: kameranın dünya x'i.
 void paintKonyaCity(Canvas c, double w, double h, double base, double camX) {
   if (_kon) {
@@ -64,9 +68,22 @@ void paintKonyaCity(Canvas c, double w, double h, double base, double camX) {
     final ww = 50 + r.nextDouble() * 46;
     _house(c, x, base + 14, ww, hh, const Color(0xFF111728), r);
   });
-  // Önde camiler.
-  _repeat(w, camX * 0.1, 360, 2, (x, r) {
-    _mosque(c, x, base + 10, 40 + r.nextDouble() * 30, r);
+  // Önde kümbetler, medrese kubbeleri, tek minareli mescitler.
+  _repeat(w, camX * 0.1, 210, 2, (x, r) {
+    final tur = r.nextInt(5);
+    final k = 0.9 + r.nextDouble() * 0.45;
+    if (tur == 4) return;
+    final b = _ufuk[tur == 3 ? 1 : tur] ??= Baski(
+      const Rect.fromLTRB(-64, -128, 72, 8),
+      (c) => paintUfukYapisi(c, 0, 0, 1, tur == 3 ? 1 : tur),
+      olcek: 2.6,
+    );
+    c
+      ..save()
+      ..translate(x, base + 12)
+      ..scale(k);
+    b.draw(c);
+    c.restore();
   });
 }
 
@@ -173,200 +190,6 @@ void _house(
     c.drawRect(
       Rect.fromLTWH(cx - 1, rect.top - 11, 7, 2.5),
       Paint()..color = _snow,
-    );
-  }
-}
-
-/// Kasnaklı kubbe, yan yarım kubbeler, revak, iki şerefeli minare.
-void _mosque(Canvas c, double x, double base, double rr, math.Random r) {
-  const body = Color(0xFF0C1020);
-  final fill = Paint()..color = body;
-  final rim = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.4
-    ..color = _moonRim.withValues(alpha: 0.5);
-  final drumH = rr * 0.35;
-  final hallTop = base - rr * 0.85;
-  final shape = Path()
-    // Harim (gövde) ve revak.
-    ..addRect(Rect.fromLTRB(x - rr * 1.25, hallTop, x + rr * 1.25, base + 30))
-    // Kasnak.
-    ..addRect(
-      Rect.fromLTRB(x - rr * 0.82, hallTop - drumH, x + rr * 0.82, hallTop + 1),
-    )
-    // Ana kubbe.
-    ..addArc(
-      Rect.fromCircle(center: Offset(x, hallTop - drumH), radius: rr * 0.82),
-      math.pi,
-      math.pi,
-    );
-  // Yan yarım kubbeler.
-  for (final s in [-1.0, 1.0]) {
-    shape.addArc(
-      Rect.fromCircle(
-        center: Offset(x + s * rr * 0.9, hallTop),
-        radius: rr * 0.34,
-      ),
-      math.pi,
-      math.pi,
-    );
-  }
-  // Minareler: kaide, gövde, şerefe, üst gövde, külah.
-  final mins = <(double, double)>[];
-  for (final s in [-1.0, 1.0]) {
-    final mx = x + s * (rr * 1.25 + 14);
-    final mh = rr * 3.4 * (0.95 + r.nextDouble() * 0.1);
-    mins.add((mx, mh));
-    shape
-      ..addRect(Rect.fromLTRB(mx - 6, base - mh * 0.18, mx + 6, base + 30))
-      ..addPath(
-        Path()
-          ..moveTo(mx - 5, base - mh * 0.18)
-          ..lineTo(mx - 4, base - mh * 0.92)
-          ..lineTo(mx + 4, base - mh * 0.92)
-          ..lineTo(mx + 5, base - mh * 0.18)
-          ..close(),
-        Offset.zero,
-      )
-      ..addRect(
-        Rect.fromLTRB(mx - 8.5, base - mh * 0.7 - 3, mx + 8.5, base - mh * 0.7),
-      )
-      ..addPath(
-        Path()
-          ..moveTo(mx - 5, base - mh * 0.92)
-          ..lineTo(mx, base - mh - rr * 0.5)
-          ..lineTo(mx + 5, base - mh * 0.92)
-          ..close(),
-        Offset.zero,
-      );
-  }
-  c.save();
-  c.translate(3, 4);
-  c.drawPath(shape, _drop);
-  c.restore();
-  c.drawPath(shape, fill);
-  // Kar: ana kubbenin tepesinde, yarım kubbelerde, harim damında, şerefede
-  // ve külahların dibinde.
-  final snow = Paint()..color = _snow;
-  final dc = Offset(x, hallTop - drumH);
-  c.drawArc(
-    Rect.fromCircle(center: dc, radius: rr * 0.82 + 1),
-    math.pi * 1.22,
-    math.pi * 0.56,
-    true,
-    snow,
-  );
-  c.drawArc(
-    Rect.fromCircle(center: dc, radius: rr * 0.82 - 3.5),
-    math.pi * 1.2,
-    math.pi * 0.6,
-    true,
-    fill,
-  );
-  for (final s in [-1.0, 1.0]) {
-    c.drawArc(
-      Rect.fromCircle(
-        center: Offset(x + s * rr * 0.9, hallTop),
-        radius: rr * 0.34 + 1,
-      ),
-      math.pi * 1.25,
-      math.pi * 0.5,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5
-        ..color = _snow,
-    );
-  }
-  c.drawRect(
-    Rect.fromLTWH(x - rr * 1.25 - 1.5, hallTop - 2.5, rr * 2.5 + 3, 2.5),
-    snow,
-  );
-  // Ay ışığı: kubbelerin sağ omzu, gövdenin ve minarelerin sağ kenarı.
-  c.drawArc(
-    Rect.fromCircle(center: dc, radius: rr * 0.82),
-    math.pi * 1.62,
-    math.pi * 0.38,
-    false,
-    rim,
-  );
-  c.drawLine(
-    Offset(x + rr * 1.25 - 0.7, hallTop),
-    Offset(x + rr * 1.25 - 0.7, base),
-    rim,
-  );
-  final window = Paint()..color = _candle.withValues(alpha: 0.75);
-  final dim = Paint()..color = const Color(0xFF060810);
-  for (final (mx, mh) in mins) {
-    c.drawLine(
-      Offset(mx + 4.2, base - mh * 0.9),
-      Offset(mx + 5.2, base - mh * 0.2),
-      rim,
-    );
-    c.drawRect(
-      Rect.fromLTRB(
-        mx - 9.5,
-        base - mh * 0.7 - 5,
-        mx + 9.5,
-        base - mh * 0.7 - 3,
-      ),
-      snow,
-    );
-    c.drawRect(
-      Rect.fromLTRB(
-        mx - 5.5,
-        base - mh * 0.92 - 1.5,
-        mx + 5.5,
-        base - mh * 0.92,
-      ),
-      snow,
-    );
-    // Alem.
-    c.drawLine(
-      Offset(mx, base - mh - rr * 0.5),
-      Offset(mx, base - mh - rr * 0.5 - 7),
-      Paint()
-        ..color = const Color(0xFFB8A060)
-        ..strokeWidth = 1.4,
-    );
-    // Şerefede kandil.
-    if (r.nextDouble() < 0.6) {
-      c.drawCircle(Offset(mx, base - mh * 0.7 - 6), 1.5, window);
-    }
-  }
-  // Ana kubbenin alemi.
-  c.drawLine(
-    Offset(x, dc.dy - rr * 0.82),
-    Offset(x, dc.dy - rr * 0.82 - 12),
-    Paint()
-      ..color = const Color(0xFFB8A060)
-      ..strokeWidth = 1.8,
-  );
-  // Kasnak pencereleri ve revak kemerleri.
-  for (var k = -2; k <= 2; k++) {
-    final wx = x + k * rr * 0.28;
-    final on = r.nextDouble() < 0.6;
-    c.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(wx - 2, hallTop - drumH * 0.75, 4, drumH * 0.5),
-        topLeft: const Radius.circular(2),
-        topRight: const Radius.circular(2),
-      ),
-      on ? window : dim,
-    );
-  }
-  final arches = 5;
-  for (var k = 0; k < arches; k++) {
-    final ax = x - rr * 1.05 + k * rr * 2.1 / (arches - 1);
-    final aw = rr * 0.3;
-    final on = r.nextDouble() < 0.45;
-    c.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromLTWH(ax - aw / 2, base - rr * 0.45, aw, rr * 0.45 + 2),
-        topLeft: Radius.circular(aw / 2),
-        topRight: Radius.circular(aw / 2),
-      ),
-      on ? (Paint()..color = _candle.withValues(alpha: 0.55)) : dim,
     );
   }
 }

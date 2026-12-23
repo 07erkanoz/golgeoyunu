@@ -46,39 +46,21 @@ void paintKarBackdrop(
     rim: 0.35,
   );
   if (variant == 0) {
-    // Büyük ve Küçük Ağrı: geniş volkan koniler, doruklarında buzul.
-    final dx = -cam.dx * 0.035;
-    _cone(
+    // Büyük ve Küçük Ağrı, kuzeyden: solda sivri Küçük Ağrı, uzun bir bel,
+    // sağda geniş ve buzlu Büyük Ağrı.
+    _agriDagi(
       canvas,
-      Offset(w * 0.95 + dx, h * 0.8 + rise * 0.5),
-      h * 0.36,
-      w * 0.17,
-      seed: 23,
-    );
-    _cone(
-      canvas,
-      Offset(w * 0.58 + dx, h * 0.8 + rise * 0.5),
-      h * 0.62,
-      w * 0.38,
-      seed: 11,
+      Offset(w * 0.62 - cam.dx * 0.03, h * 0.8 + rise * 0.5),
+      w * 0.95,
+      h * 0.52,
     );
   } else if (!storm) {
-    final dx = -cam.dx * 0.035;
-    _cone(
+    // Palandöken: tek koni değil, uzun, yuvarlak doruklu sırt.
+    _palandoken(
       canvas,
-      Offset(w * 0.78 + dx, h * 0.82 + rise * 0.5),
-      h * 0.34,
-      w * 0.26,
-      seed: 17,
-      sharp: true,
-    );
-    _cone(
-      canvas,
-      Offset(w * 0.42 + dx, h * 0.82 + rise * 0.5),
-      h * 0.42,
-      w * 0.3,
-      seed: 5,
-      sharp: true,
+      Offset(w * 0.5 - cam.dx * 0.03, h * 0.8 + rise * 0.5),
+      w * 1.5,
+      h * 0.3,
     );
   }
   // Pus: dağların eteğinde yatay sis bandı (katmanları birbirinden ayırır).
@@ -237,115 +219,179 @@ void _range(
   }
 }
 
-/// Volkan koni (Ağrı) ya da sivri doruk (Palandöken): kâğıt katman, geniş
-/// buzul şapkası, buzuldan vadilere inen dilleri, oyma yarıklar.
-void _cone(
+/// Dağ kütlesi: verilen sırt çizgisi, ay soldan; doruklardan inen buzul
+/// dilleri ve sırtlardan aşağı koşan kaya kaburgaları.
+void _kutle(
   Canvas c,
-  Offset foot,
-  double hgt,
-  double half, {
-  required int seed,
-  bool sharp = false,
+  List<Offset> sirt,
+  double dip, {
+  required double karSinir,
+  required int tohum,
 }) {
-  final top = foot.dy - hgt;
-  final sw = sharp ? half * 0.03 : half * 0.06; // doruğun yarı genişliği
-  final body = Path()
-    ..moveTo(foot.dx - half * 1.2, foot.dy + 200)
-    ..lineTo(foot.dx - half * 1.2, foot.dy)
-    ..quadraticBezierTo(
-      foot.dx - half * 0.45,
-      foot.dy - hgt * 0.35,
-      foot.dx - sw,
-      top,
-    )
-    ..quadraticBezierTo(
-      foot.dx,
-      top - hgt * 0.02,
-      foot.dx + sw,
-      top + hgt * 0.01,
-    )
-    ..quadraticBezierTo(
-      foot.dx + half * 0.45,
-      foot.dy - hgt * 0.32,
-      foot.dx + half * 1.2,
-      foot.dy,
-    )
-    ..lineTo(foot.dx + half * 1.2, foot.dy + 200)
+  final body = Path()..moveTo(sirt.first.dx, dip + 200);
+  final kenar = Path()..moveTo(sirt.first.dx, sirt.first.dy);
+  body.lineTo(sirt.first.dx, sirt.first.dy);
+  for (var i = 1; i < sirt.length; i++) {
+    final m = (sirt[i - 1] + sirt[i]) / 2;
+    body.quadraticBezierTo(sirt[i - 1].dx, sirt[i - 1].dy, m.dx, m.dy);
+    kenar.quadraticBezierTo(sirt[i - 1].dx, sirt[i - 1].dy, m.dx, m.dy);
+  }
+  body
+    ..lineTo(sirt.last.dx, sirt.last.dy)
+    ..lineTo(sirt.last.dx, dip + 200)
     ..close();
+  kenar.lineTo(sirt.last.dx, sirt.last.dy);
   c.drawPath(body.shift(const Offset(4, 5)), _drop);
-  c.drawPath(body, Paint()..color = const Color(0xFF151D2E));
-  // Gölgeli yamaç: ay soldan vurur, sağ yarı bir ton koyu.
-  c.save();
-  c.clipPath(body);
-  c.drawRect(
-    Rect.fromLTRB(foot.dx + sw * 0.3, top - 10, foot.dx + half * 1.3, foot.dy),
-    Paint()..color = const Color(0x33000814),
-  );
-  // Buzul: doruktan aşağı, alt kenarı uzun ve kısa diller.
-  final capY = top + hgt * 0.24;
-  final cap = Path()..moveTo(foot.dx - half * 1.3, top - 20);
-  const n = 11;
-  for (var k = 0; k <= n; k++) {
-    final t = k / n;
-    final x = foot.dx - half * 0.62 + half * 1.24 * t;
-    final edge = (t - 0.5).abs() * 2; // yamaçlarda buzul daha yukarıda biter
-    final tongue = k.isOdd
-        ? hgt * (0.04 + 0.1 * _hash(k, seed))
-        : -hgt * 0.03 * _hash(k, seed + 1);
-    cap.lineTo(x, capY - hgt * 0.12 * edge * edge + tongue);
-  }
-  cap
-    ..lineTo(foot.dx + half * 1.3, top - 20)
-    ..close();
-  c.drawPath(cap, Paint()..color = const Color(0xFF7E8EAA));
-  // Buzulun gölgede kalan sağ yarısı.
-  c.save();
-  c.clipPath(cap);
-  c.drawRect(
-    Rect.fromLTRB(
-      foot.dx + sw * 0.3,
-      top - 10,
-      foot.dx + half * 1.3,
-      capY + hgt * 0.3,
-    ),
-    Paint()..color = const Color(0xFF5A6A86),
-  );
-  c.restore();
-  // Oyma yarıklar: buzulda doruktan aşağı ince kesikler.
-  final carve = Paint()
-    ..color = const Color(0xFF34435E)
-    ..strokeWidth = 1.1
-    ..strokeCap = StrokeCap.round;
-  for (var k = 0; k < 5; k++) {
-    final fx = -0.5 + k * 0.25 + (_hash(k, seed + 3) - 0.5) * 0.1;
-    final x0 = foot.dx + fx * sw * 2;
-    final x1 = foot.dx + fx * half * 0.6;
-    c.drawLine(
-      Offset(x0, top + hgt * 0.04),
-      Offset(x1, top + hgt * (0.14 + 0.06 * _hash(k, seed + 4))),
-      carve,
-    );
-  }
-  c.restore();
-  // Ay ışığı sol yamaçta ve doruğun üstünde: dağın kendi kenarı, yalnız
-  // üst yarıda.
-  c.save();
-  c.clipRect(
-    Rect.fromLTRB(
-      foot.dx - half * 1.3,
-      top - 10,
-      foot.dx + sw * 0.4,
-      foot.dy - hgt * 0.72,
-    ),
-  );
+  final ust = sirt.map((p) => p.dy).reduce(math.min);
   c.drawPath(
     body,
     Paint()
-      ..color = _moonRim.withValues(alpha: 0.45)
-      ..strokeWidth = 1.4
-      ..style = PaintingStyle.stroke,
+      ..shader = Gradient.linear(Offset(0, ust), Offset(0, dip), const [
+        Color(0xFF1B2538),
+        Color(0xFF121A2A),
+      ]),
   );
+  c.save();
+  c.clipPath(body);
+
+  final doruk = sirt.reduce((a, b) => a.dy < b.dy ? a : b);
+  // Kar: sınırın üstü. Alt kenarı düzgün diş diş değil: kaburgaların
+  // arasında aşağı uzanan buzul dilleri, sırtlarda geri çekilen kar.
+  double dil(double x) {
+    final u = (x - sirt.first.dx) * 0.021 + tohum;
+    return 26 * math.sin(u) +
+        17 * math.sin(u * 2.7 + 1.3) +
+        9 * math.sin(u * 6.1 + 0.4) +
+        5 * math.sin(u * 13.7);
+  }
+
+  final kar = Path()..moveTo(sirt.first.dx, ust - 40);
+  for (var x = sirt.first.dx; x <= sirt.last.dx; x += 5) {
+    final uzak = (x - doruk.dx).abs();
+    kar.lineTo(x, karSinir - uzak * 0.1 + dil(x) * (0.55 + uzak * 0.001));
+  }
+  kar
+    ..lineTo(sirt.last.dx, ust - 40)
+    ..close();
+  c.drawPath(
+    kar,
+    Paint()
+      ..shader = Gradient.linear(
+        Offset(0, ust),
+        Offset(0, karSinir + 40),
+        const [Color(0xFF93A3C0), Color(0xFF5A6A88)],
+      ),
+  );
+  // Gölgede kalan sağ yüz (ay soldan vurur).
+  c.drawPath(
+    Path()
+      ..moveTo(doruk.dx, ust - 40)
+      ..lineTo(doruk.dx + 4, doruk.dy)
+      ..quadraticBezierTo(
+        doruk.dx + 30,
+        doruk.dy + (dip - doruk.dy) * 0.4,
+        doruk.dx + 14,
+        dip,
+      )
+      ..lineTo(sirt.last.dx, dip)
+      ..lineTo(sirt.last.dx, ust - 40)
+      ..close(),
+    Paint()..color = const Color(0x3A050B18),
+  );
+  // Kaburgalar: doruktan yelpaze gibi açılan kaya sırtları; bir yanı
+  // gölgede, öbür yanı ışıkta.
+  for (var i = 0; i < 15; i++) {
+    final aci = -1.0 + 2 * (i + 0.2 + 0.6 * _hash(i, tohum + 2)) / 15;
+    final bas = 0.1 + 0.3 * _hash(i, tohum + 3);
+    final son = bas + 0.3 + 0.35 * _hash(i, tohum + 4);
+    final h = dip - doruk.dy;
+    Offset q(double t) => Offset(
+      doruk.dx +
+          aci * h * 1.55 * math.pow(t, 0.92) +
+          math.sin(t * 9 + i * 2.1) * 6,
+      doruk.dy + h * t,
+    );
+    final yol = Path()..moveTo(q(bas).dx, q(bas).dy);
+    final geri = <Offset>[];
+    for (var k = 1; k <= 9; k++) {
+      final t = bas + (son - bas) * k / 9;
+      yol.lineTo(q(t).dx, q(t).dy);
+      geri.add(q(t) + Offset(3 + 13 * math.sin(math.pi * k / 9), 1));
+    }
+    final isik = Path()..addPath(yol, Offset.zero);
+    for (final g in geri.reversed) {
+      yol.lineTo(g.dx, g.dy);
+    }
+    c.drawPath(yol..close(), Paint()..color = const Color(0x4A08101F));
+    c.drawPath(
+      isik,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFFC4D2EC).withValues(alpha: 0.2),
+    );
+  }
   c.restore();
+  c.drawPath(
+    kenar,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..color = const Color(0xFFCFDCF4).withValues(alpha: 0.45),
+  );
+}
+
+void _agriDagi(Canvas c, Offset o, double yari, double boy) {
+  Offset p(double x, double y) => Offset(o.dx + x * yari, o.dy - y * boy);
+  _kutle(
+    c,
+    [
+      p(-1.35, 0),
+      p(-1.12, 0.1),
+      p(-0.94, 0.27),
+      p(-0.83, 0.5),
+      p(-0.775, 0.575), // Küçük Ağrı
+      p(-0.72, 0.52),
+      p(-0.6, 0.31),
+      p(-0.46, 0.235), // bel
+      p(-0.3, 0.33),
+      p(-0.16, 0.57),
+      p(-0.04, 0.83),
+      p(0.02, 0.95),
+      p(0.055, 1.02), // Büyük Ağrı
+      p(0.085, 1.0),
+      p(0.13, 1.015),
+      p(0.17, 0.95),
+      p(0.23, 0.88),
+      p(0.31, 0.83),
+      p(0.42, 0.62),
+      p(0.6, 0.4),
+      p(0.85, 0.2),
+      p(1.2, 0.05),
+      p(1.5, 0),
+    ],
+    o.dy,
+    karSinir: o.dy - boy * 0.5,
+    tohum: 11,
+  );
+}
+
+void _palandoken(Canvas c, Offset o, double yari, double boy) {
+  final s = <Offset>[];
+  for (var i = 0; i <= 44; i++) {
+    final x = -1 + i / 22;
+    final zarf = 1 - math.pow(x.abs(), 3.2) * 0.8;
+    final y =
+        (0.56 +
+            0.2 * math.sin(x * 5.1 + 0.8) +
+            0.13 * math.sin(x * 11.3) +
+            0.06 * math.sin(x * 23 + 2) +
+            0.34 * math.exp(-math.pow((x - 0.12) / 0.13, 2)) +
+            0.26 * math.exp(-math.pow((x + 0.33) / 0.11, 2))) *
+        zarf;
+    s.add(Offset(o.dx + x * yari, o.dy - y * boy));
+  }
+  _kutle(c, s, o.dy, karSinir: o.dy - boy * 0.5, tohum: 5);
 }
 
 /// Oyma çam sırası: kat kat dallar, her katın sol üstünde kar.

@@ -2,6 +2,9 @@
 //
 // Harita gösterimi: lib/game/level.dart başındaki açıklamaya bakın.
 
+import 'doku_konya_yerler.dart' show KonyaYeri;
+import 'gorevler.dart' show Gorev;
+import 'kizak.dart' show BinisKilik;
 import 'ski_kervan.dart' show SkiRun;
 import 'lesson.dart';
 import 'maps.dart';
@@ -180,7 +183,11 @@ class LevelDef {
     this.openDoors = const {},
     this.breathLids = const [],
     this.breathShaft,
+    this.gorev = Gorev.kapak,
+    this.rides = const [],
     this.stones = const [],
+    this.konyaYerleri = const [],
+    this.erlikYerleri = const [],
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -333,8 +340,20 @@ class LevelDef {
   /// Hava kapakları: (sütun, satır, açtığı kapının sütunu, yalnız gölge mi).
   final List<(int, int, int, bool)> breathLids;
 
+  /// Erlik'in katının yapıları (doku_erlik_yerler.dart).
+  final List<(int, int, int, double, double)> erlikYerleri;
+
+  /// Konya'nın Selçuklu yapıları (doku_konya_yerler.dart).
+  final List<KonyaYeri> konyaYerleri;
+
   /// Ötüken'in taşları: (tür, sütun, satır, boy); bkz. OtukenTaslari.
   final List<(int, int, int, double)> stones;
+
+  /// breathLids'in kılığı: hava kapağı, güvercinlik, işaret ateşi, deve...
+  final Gorev gorev;
+
+  /// Binişler: (başladığı, bittiği sütun, ayak satırı, kılık).
+  final List<(int, int, int, BinisKilik)> rides;
 
   /// Rüzgârı ancak bütün hava kapakları açılınca esen kuyu (ilk, son sütun).
   final (int, int)? breathShaft;
@@ -1786,6 +1805,15 @@ const levels = <LevelDef>[
       'Memory · Whenever he brought a monk\'s shadow onto the screen, he lowered his voice. "A praying shadow deserves respect."',
     ],
     map: kMapAgri,
+    // Üç işaret ateşi: ağılın ötesi, manastırın damı, buz ovasının kayası.
+    gorev: Gorev.ates,
+    breathLids: [
+      (87, 16, -1, false),
+      (278, 10, -1, false),
+      (415, 10, -1, false),
+    ],
+    // Ayaz Ata'nın buz sarayı kızakla geçilir.
+    rides: [(496, 552, 16, BinisKilik.kizak)],
   ),
   LevelDef(
     title: 'VI · NUH\'UN GEMİSİ',
@@ -1864,6 +1892,8 @@ const levels = <LevelDef>[
       'Memory · "You do not need a lamp to keep a light. A heart is enough."',
     ],
     map: kMapGemi,
+    // Güvertenin sonu: yuvarlanan fıçının üstünde.
+    rides: [(600, 642, 7, BinisKilik.fici)],
     // Aslan, fil, zürafa eşlerinin gölgelerine; terazide iki geyik (fil tuzak).
     animalKinds: [0, 1, 2, 3, 1, 3],
     shadowKinds: [0, 1, 2, 3, 3],
@@ -2027,6 +2057,13 @@ const levels = <LevelDef>[
       'Memory · At sunrise we took down the screen. "No more shadow play. Now the real play begins."',
     ],
     map: kMapGunDogumu,
+    // Güneşe çevrilecek üç düşmüş baş.
+    gorev: Gorev.bas,
+    breathLids: [
+      (24, 19, -1, false),
+      (220, 19, -1, false),
+      (334, 19, -1, false),
+    ],
     vistas: [(580, 13, 'sunrise')],
     dawn: (126, 191),
   ),
@@ -2117,6 +2154,15 @@ const levels = <LevelDef>[
       'Memory · "An inn is the traveler\'s heart. No one enters an inn whose hearth is cold, even if the door is open."',
     ],
     map: kMapKarYolu,
+    // Karda kalmış dört deve; kurtulan ardına takılır.
+    gorev: Gorev.deve,
+    breathLids: [
+      (55, 19, -1, false),
+      (115, 19, -1, false),
+      (290, 19, -1, false),
+      (409, 19, -1, false),
+    ],
+    rides: [(499, 518, 19, BinisKilik.kizak)],
     // Kapının kolu kapalı bir odada, basamağın üstünde: yarıktan yalnız
     // gölge girer; oyuncu gölgeyi dikenli çukurun üstünden atlatıp basamağa
     // çıkarır. Setin üstünde gölge taşı (hakkı olmayan da çözer); kapıya
@@ -2148,7 +2194,6 @@ const levels = <LevelDef>[
         835,
         1110,
         1455,
-        1540,
         1690,
         1745,
         1815,
@@ -2293,6 +2338,7 @@ const levels = <LevelDef>[
       (524, 21, -1, false),
     ],
     breathShaft: (638, 640),
+    gorev: Gorev.guvercin,
     // Uçhisar'ın önünde uçurum: gölge taşından gönderilen gölge
     // boşlukta yürür, ardında mürekkep köprü bırakır.
     shadowStones: [(629, 25)],
@@ -2545,6 +2591,22 @@ const levels = <LevelDef>[
       'Memory · "Why did the sun break, master?" "Someone wanted to hang it up for himself alone, Saye. Light agrees to be shared; it never agrees to be owned."',
     ],
     map: kMapKonya,
+    // Üç saz: Karatay'da ney, İnce Minare'de kudüm, Şems'in kuyusunda rebap.
+    // Üçü de uyanınca semâhanede semâ rüzgârı eser.
+    konyaYerleri: [
+      (3, 97, 37, 0.7, 1.0),
+      (0, 140, 27, 0.62, 1.05),
+      (1, 203, 27, 0.72, 1.1),
+      (2, 250, 27, 0.72, 1.0),
+      (4, 440, 21, 0.62, 1.05),
+    ],
+    gorev: Gorev.saz,
+    breathLids: [
+      (201, 23, -1, false),
+      (227, 27, -1, false),
+      (316, 42, -1, false),
+    ],
+    breathShaft: (409, 411),
     // Gölge ikinci kez: iki Kandilci ve semâzensiz bir koridor.
     shadowStones: [(129, 27)],
   ),
@@ -2629,6 +2691,17 @@ const levels = <LevelDef>[
       'Memory · "Every life has its light. No one can put it in a cage; if they do, the light dies and only the cage remains."',
     ],
     map: kMapErlik,
+    erlikYerleri: [
+      (0, 18, 30, 0.75, 1.0),
+      (1, 84, 30, 0.6, 0.95),
+      (3, 140, 30, 0.7, 1.0),
+      (3, 196, 30, 0.65, 1.1),
+      (2, 315, 30, 0.45, 1.1),
+      (1, 400, 30, 0.6, 1.0),
+      (3, 452, 30, 0.7, 0.95),
+      (2, 540, 30, 0.5, 0.95),
+    ],
+    rides: [(520, 543, 30, BinisKilik.kemik)],
   ),
   LevelDef(
     title: 'XVII · ERGENEKON',
@@ -3079,6 +3152,11 @@ const levels = <LevelDef>[
     finaleLocks: [(281, 9), (290, 7), (287, 9)],
     floodSpeed: 16,
     map: kMapYesilKubbe,
+    konyaYerleri: [
+      (4, 34, 51, 0.6, 1.15),
+      (0, 120, 51, 0.5, 1.0),
+      (2, 205, 51, 0.6, 1.0),
+    ],
   ),
   LevelDef(
     title: 'XV · AK ANA\'NIN DENİZİ',

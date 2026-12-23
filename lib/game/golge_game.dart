@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
 
 import 'atmosphere.dart';
+import 'amac.dart';
 import 'audio.dart';
 import 'game_rng.dart';
 import 'cistern_water.dart';
@@ -30,9 +31,13 @@ import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
 import 'doku_derinkuyu.dart';
+import 'doku_erlik_yerler.dart';
+import 'doku_konya_yerler.dart';
 import 'doku_otuken_taslar.dart';
 import 'doku_peri_yerler.dart';
+import 'gorevler.dart';
 import 'guvercinlik.dart';
+import 'kizak.dart';
 import 'erzurum.dart';
 import 'kil_kopru.dart';
 import 'maps.dart';
@@ -1256,13 +1261,25 @@ class GolgeGame extends FlameGame with KeyboardEvents {
             inside: side,
             acik: level.def.openDoors.contains(c),
           ),
-        if (level.def.theme == LevelTheme.peri)
+        if (level.def.gorev == Gorev.guvercin)
           for (final (c, r, _, _) in level.def.breathLids)
             Guvercinlik(Vector2(c * kTile.toDouble(), r * kTile.toDouble())),
-        if (level.def.theme == LevelTheme.peri)
+        if (level.def.gorev == Gorev.guvercin)
           if (level.def.breathShaft case (final c0, final c1))
             GuvercinSutunu(c0, c1, 1, 26),
-        if (level.def.theme != LevelTheme.peri)
+        if (level.def.gorev == Gorev.bas) SafakIsigi(),
+        if (!const {Gorev.kapak, Gorev.guvercin}.contains(level.def.gorev))
+          for (final (i, (c, r, _, _)) in level.def.breathLids.indexed)
+            gorevKur(
+              level.def.gorev,
+              Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
+              i,
+            ),
+        for (final (c0, c1, r, kilik) in level.def.rides) ...[
+          Kizak(c0, c1, r, kilik),
+          ...binisIsiklari(level, c0, c1, r),
+        ],
+        if (level.def.gorev == Gorev.kapak)
           for (final (c, r, kapi, golge) in level.def.breathLids)
             NefesKapagi(
               Vector2(c * kTile.toDouble(), r * kTile.toDouble()),
@@ -1402,6 +1419,10 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           ),
         YerBilgisi(),
         if (level.def.theme == LevelTheme.cave) DerinkuyuMekan(),
+        if (level.def.erlikYerleri.isNotEmpty)
+          ErlikYerleri(level.def.erlikYerleri),
+        if (level.def.konyaYerleri.isNotEmpty)
+          KonyaYerleri(level.def.konyaYerleri),
         if (level.def.stones.isNotEmpty) OtukenTaslari(level.def.stones),
         if (level.def.theme == LevelTheme.peri) ...[
           PeriYerleri(),
@@ -2331,6 +2352,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     final p = player;
     if (p == null || !p.isMounted) return;
     narration.objective = cinematic ? null : _objective(p);
+    _amacAdimi(dt);
     if (!cinematic && !p.isDead) {
       _checkStoryPoints(p);
       _updateTension(p, dt);
@@ -3126,6 +3148,35 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   }
 
   /// Şimşek: ekranı bir anlığına beyaza boğar, her şey görünür.
+  /// Bölümün işinin ilerleyişi (amac.dart); yarım saniyede bir sayılır.
+  (int, int)? amacIlerleme;
+  double _amacSay = 0;
+  double _amacBekle = 0;
+
+  void _amacAdimi(double dt) {
+    _amacSay -= dt;
+    if (_amacSay <= 0) {
+      _amacSay = 0.4;
+      amacIlerleme = amacSayisi(this);
+    }
+    final p = player;
+    if (p == null || p.isDead || cinematic || narration.busy) return;
+    // Amaç, başlık çekilince ve Sâye yola çıkmadan söylenir; bir kez.
+    _amacBekle += dt;
+    final metin = amacMetni(levelIndex);
+    if (_amacBekle > 0.6 && metin.isNotEmpty) {
+      once('amac:$levelIndex', '${S.of('amac')} · $metin', story: false);
+    }
+  }
+
+  /// Karşı rüzgârın payı: Ağrı'da yakılan her ateş, Kar Yolu'nda ardına
+  /// takılan her deve rüzgârı keser.
+  double get ruzgarPayi => switch (level.def.gorev) {
+    Gorev.ates => 1 - 0.8 * gorevPayi(this),
+    Gorev.deve => 1 - 0.6 * gorevPayi(this),
+    _ => 1,
+  };
+
   double lightning = 0;
   double _boltT = 6;
   double _thunderIn = -1;
@@ -3172,7 +3223,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         once('blizzard', S.of('blizzard'));
       }
     }
-    blizzard = target;
+    blizzard =
+        target * (level.def.gorev == Gorev.ates ? 1 - gorevPayi(this) : 1);
   }
 
   /// Karanlık bölge: ışığı yer. Ateşböcekleri birer birer söner; hiç

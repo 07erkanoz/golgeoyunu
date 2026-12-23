@@ -129,18 +129,18 @@ void main() {
     (game) async {
       // Gölgede çömel, ateşböceğini geriye sal: Kandilci ışığa gelirken
       // saklanan Sâye'nin yanından geçer, uzaklaşır.
-      final p = await _place(game, _at + 168.5, 19);
+      final p = await _place(game, _at + 182.5, 19);
       game.update(_dt);
-      final guard = _guardNear(game, _at + 180);
+      final guard = _guardNear(game, _at + 190);
       game.controls.keyboard.down = true;
       _run(game, 0.5);
       game.world.add(
-        FireflyLure(Vector2((_at + 156) * kTile, 18 * kTile.toDouble()), -1),
+        FireflyLure(Vector2((_at + 176) * kTile, 18 * kTile.toDouble()), -1),
       );
       await game.ready();
       for (
         var i = 0;
-        i < 60 * 12 && guard.position.x > (_at + 160) * kTile;
+        i < 60 * 12 && guard.position.x > (_at + 178.5) * kTile;
         i++
       ) {
         game.update(_dt);

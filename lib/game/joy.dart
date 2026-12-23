@@ -514,7 +514,11 @@ class Bouncer extends PositionComponent with HasGameReference<GolgeGame> {
 /// saniye yanar; hepsi toplanırsa alkış ve ışık yağmuru, sır sayacına
 /// eklenir.
 class JoyLights extends PositionComponent with HasGameReference<GolgeGame> {
-  JoyLights(this.index, this.points) : super(priority: 20);
+  JoyLights(this.index, this.points, {this.sure = window})
+    : super(priority: 20);
+
+  /// Bu dizinin süresi.
+  final double sure;
 
   final int index;
   final List<Vector2> points;
@@ -590,7 +594,7 @@ class JoyLights extends PositionComponent with HasGameReference<GolgeGame> {
       GameAudio.instance.play('clap', volume: 0.7);
       GameAudio.instance.play('bell', volume: 0.35);
       game.world.add(JoyRain(p.center.clone()));
-    } else if (_run! > window) {
+    } else if (_run! > sure) {
       // Süre doldu: kalanlar söner, hepsi birazdan yeniden belirir.
       _run = null;
       _rest = 1.6;
@@ -602,7 +606,7 @@ class JoyLights extends PositionComponent with HasGameReference<GolgeGame> {
   double get _bright {
     final run = _run;
     if (run == null) return 1;
-    final left = window - run;
+    final left = sure - run;
     return left > 2 ? 1 : 0.55 + 0.45 * (0.5 + 0.5 * math.sin(_t * 18));
   }
 

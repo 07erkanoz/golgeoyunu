@@ -285,9 +285,6 @@ class NefesKapagi extends PositionComponent
     final near = d.x.abs() < 6 * kTile && d.y.abs() < 4 * kTile;
     _near = (_near + (near ? dt : -dt) * 2).clamp(0.0, 1.0);
     if (open) return;
-    if (d.x.abs() < 40 * kTile && !p.isDead && p.onGround) {
-      game.introduceOnce(amac);
-    }
     if (near && !golgeyle) game.introduceOnce(nasil);
     if (_turning()) {
       turn += dt / turnTime;
@@ -400,10 +397,26 @@ class NefesKapagi extends PositionComponent
         )!,
     );
     canvas.restore();
-    // Çevirirken dolan halka.
-    if (!open && turn > 0.01) {
+    halka(canvas, _agiz, _r + 9);
+  }
+
+  /// Basılı tutunca dolan halka; iş bitince söner. Yakındayken boş halkası
+  /// belli belirsiz görünür.
+  void halka(Canvas canvas, Offset o, double r) {
+    if (open) return;
+    if (_near > 0) {
+      canvas.drawCircle(
+        o,
+        r,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.4
+          ..color = const Color(0xFFFFD9A0).withValues(alpha: 0.22 * _near),
+      );
+    }
+    if (turn > 0.01) {
       canvas.drawArc(
-        Rect.fromCircle(center: _agiz, radius: _r + 9),
+        Rect.fromCircle(center: o, radius: r),
         -math.pi / 2,
         math.pi * 2 * turn,
         false,
