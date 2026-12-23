@@ -20,6 +20,7 @@ void main() {
     g.debugLoadLevel(9);
     await g.ready();
     var olum = 0, oldu = false, enAz = 1.0, gecti = false;
+    final atilan = <AtilanFener>{};
     final yer = <String>[];
     final k = g.controls.keyboard;
     var t = 0;
@@ -50,6 +51,7 @@ void main() {
           final d = (c as PositionComponent).position.x - x;
           if (d > 10 && d < 40 + v * 0.12) zip = true;
         }
+        if (c is AtilanFener) atilan.add(c);
         if (c is FenerIpi) {
           final d = c.position.x - x;
           if (d > -30 && d < 60 + v * 0.35) ip = true;
@@ -65,6 +67,9 @@ void main() {
         ..jump = zip && !ip && p.onGround
         ..down = comel && (ip || (!ipUzak && !zip));
     }
+    // ignore: avoid_print
+    print('atılan fener ${atilan.length}');
+    if (comel) expect(atilan.length, greaterThan(3));
     return (olum, gecti, t / 60, yer);
   }
 

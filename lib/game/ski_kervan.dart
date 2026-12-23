@@ -263,6 +263,13 @@ class KervanYarisi extends Component with HasGameReference<GolgeGame> {
       if (s.at(hx + d * kTile) == null) return false;
     }
     if (hx > x1) return false;
+    // Tümseğin ardına atılmaz: havalanan oyuncu inişini seçemez, ateşin
+    // üstüne düşerdi. Yolun son on beş karesi düz ya da çukur olmalı.
+    for (var d = 0; d < 15; d++) {
+      final once = s.slope(hx - (d + 3) * kTile);
+      final sonra = s.slope(hx - d * kTile);
+      if (sonra - once > 0.045) return false;
+    }
     for (final c in game.world.children) {
       if (c is! PositionComponent) continue;
       if (c is Player || c is AtilanFener) continue;
