@@ -9,6 +9,7 @@ import '../settings.dart';
 import 'audio.dart';
 import 'creatures.dart';
 import 'golge_game.dart';
+import 'lesson.dart';
 import 'palette.dart';
 import 'perde.dart';
 import 'perde_sesleri.dart';
@@ -1217,6 +1218,13 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     // Görev satırı: çok adımlı düzenekte o anki adım (sol üstte, kalıcı).
     final goal = objective;
     if (goal != null && !inCinematic) _objectiveLine(canvas, goal, unit);
+
+    // Öğretmenin kartı (ilk bölüm).
+    if (!inCinematic) {
+      for (final o in game.world.children.whereType<LessonSigns>()) {
+        o.kartiCiz(canvas, w, h);
+      }
+    }
 
     if (_hint != null && !inCinematic) {
       final a = _envelope(_hintT, 0.3, _hintDuration(_hint!) - 0.9, 0.6);

@@ -1221,6 +1221,9 @@ class FireflySwarm extends PositionComponent with HasGameReference<GolgeGame> {
   bool _taken = false;
   double _gone = 0;
 
+  /// Kavanoza girdi (söndü ya da yeniden belirmeyi bekliyor).
+  bool get taken => _taken;
+
   @override
   void update(double dt) {
     super.update(dt);

@@ -153,7 +153,7 @@ void main() {
       await game.ready();
       game.cinematic = false;
       game.narration.resetScene();
-      run(game, 7); // bölüm başlığı kapansın
+      run(game, 15); // bölüm başlığı ve amaç bitsin
       const a = 'Sâye ağaca dokundu; dallar kıpırdadı.';
       const b = 'Uzakta bir kandil yandı.';
       game.narration.whisper(a);

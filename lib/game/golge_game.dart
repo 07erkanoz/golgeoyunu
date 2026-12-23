@@ -140,6 +140,10 @@ class Controls {
   bool _lureQueued = false;
   void queueLure() => _lureQueued = true;
 
+  /// Öğretmenin şu an gösterdiği hareket (lesson.dart): dokunmatik katman
+  /// parmağı ya da düğmeyi canlandırır; null: bir şey gösterilmez.
+  final ogret = ValueNotifier<String?>(null);
+
   /// Gölge göndermek (gölge hakkıyla, taşsız): tek seferlik eylem.
   bool _shadowQueued = false;
   void queueShadow() => _shadowQueued = true;
@@ -1250,7 +1254,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
             Vector2((c + 0.5) * kTile, (r + 0.5) * kTile.toDouble()),
             kind,
           ),
-        if (level.def.lessons.isNotEmpty) LessonSigns(level.def.lessons),
+        if (dersler[levelIndex] case final d?) LessonSigns(d),
         for (final (c, r) in level.def.shadowStones)
           ShadowStone(Vector2(c * kTile.toDouble(), r * kTile.toDouble())),
         for (final (c, r0, r1) in level.def.shadowCracks)
@@ -2401,6 +2405,9 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// Bir kez görülmesi gereken sahne olayları (dev perde, karanlıktaki
   /// gözler): kayda yazılır, ölüp yeniden doğunca ya da devam edince
   /// yeniden oynamaz.
+  /// Öğretmenin kartı ekranda mı (lesson.dart).
+  bool ogretiliyor = false;
+
   bool eventSeen(String key) => _whispersShown.contains('event:$key');
   void markEvent(String key) => _whispersShown.add('event:$key');
 
@@ -2581,6 +2588,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   void _updateShadowPlay(Player p, double dt) {
     _playWait = math.max(0, _playWait - dt);
     final still =
+        // Öğretmen konuşurken gölge oynamaz: oyuncu kartı okuyor.
+        !ogretiliyor &&
         p.onGround &&
         p.state == PlayerState.normal &&
         p.velocity.x.abs() < 8 &&
@@ -2694,6 +2703,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     // İpucu her bölümde, o bölümdeki ilk karşılaşmada bir kez söylenir
     // (önceden bütün oyunda bir kezdi: ileriki bölümlerde hiç çıkmıyordu).
     void show(String key) {
+      // Öğretmenin kartı aynı şeyi anlatıyor: ampul bu sırada yanmaz.
+      if (ogretiliyor) return;
       final id = 'hint:$levelIndex:$key';
       if (_whispersShown.contains(id)) return;
       // Ekranda başka ipucu varsa bu sıraya girer; gösterildiği an
@@ -3204,7 +3215,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     _amacBekle += dt;
     final metin = amacMetni(levelIndex);
     if (_amacBekle > 0.6 && metin.isNotEmpty) {
-      once('amac:$levelIndex', '${S.of('amac')} · $metin', story: false);
+      once('amac:$levelIndex', '${S.of('amac')}: $metin.', story: false);
     }
   }
 
