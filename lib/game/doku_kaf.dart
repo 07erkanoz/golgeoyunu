@@ -190,8 +190,8 @@ void _dorukCiz(Canvas c) {
       ..drawPath(
         golge,
         dolgu(
-          Color.lerp(acik, const Color(0xFF06201E), 0.55)!,
-          const Color(0xFF0B2C28),
+          Color.lerp(acik, const Color(0xFF0A302A), 0.52)!,
+          const Color(0xFF12443A),
         ),
       );
     final cizgi = Paint()

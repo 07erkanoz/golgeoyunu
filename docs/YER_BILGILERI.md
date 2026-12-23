@@ -7,6 +7,8 @@ Sâye önemli bir yerde durup bekleyince altta yazılan bilgiler
 | Yer | Kaynak | Not |
 |---|---|---|
 | Yerebatan | [Smithsonian](https://www.smithsonianmag.com/travel/two-eerie-medusa-heads-watch-over-turkeys-waterways-1-180954883), [Daily Sabah](https://www.dailysabah.com/history/2019/09/07/istanbuls-basilica-cistern-a-mystical-underground-world/amp) | Kapasite kaynaklarda 80-100 bin ton: yazılmadı |
+| Ağlayan Sütun | [Habertürk](https://www.haberturk.com/yerebatan-sarnici-dehlizlerdeki-gizem-3889965), [istanbul.com](https://istanbul.com/tr/blog/fountains-cisterns/basilica-cistern-myths-and-architecture) | Köleler: söylence; Theodosius Forumu bağı doğrulanamadı, yazılmadı |
+| Kamın kayını | [Altaic shamanism](https://wikipedia.com/wiki/Altaic_shamanism), [The shaman's ascent](https://jamesgray2.me/2018/01/09/the-shamans-ascent-to-the-sky/) | Kat sayısı kaynaklarda 7, 9, 12: yazılmadı |
 | Galata Kulesi | [DergiPark](https://dergipark.org.tr/download/article-file/599003) | "İsa Kulesi" adı olasılıkla yanlış: yazılmadı |
 | Akori | [1840 depremi](https://en.wikipedia.org/wiki/1840_Ararat_earthquake), [Manastır](https://en.wikipedia.org/wiki/Saint_Hakob_of_Akori_Monastery) | İlk asma: söylence |
 | Nemrut | [NTV](https://www.ntv.com.tr/yasam/galeri-yildizlara-en-yakin-heykellerin-adresi-nemrut-dagi-1703462), [UNESCO](https://whc.unesco.org/en/list/448) | |
