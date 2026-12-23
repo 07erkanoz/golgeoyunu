@@ -16,7 +16,8 @@ import 'level.dart';
 import 'palette.dart';
 
 /// Kapalı mekân: (tür, ilk sütun, ilk satır, son sütun, son satır), hepsi
-/// içeride. Tür 0 Semâhane, 1 türbe, 2 Semâhane'nin alçak girişi.
+/// içeride. Tür 0 Semâhane, 1 türbe, 2 Semâhane'nin alçak girişi,
+/// 3 Karatay Medresesi.
 typedef IcMekan = (int tur, int c0, int r0, int c1, int r1);
 
 double _hash(int i, [int salt = 0]) {
@@ -885,6 +886,328 @@ void _giris(Canvas c, _Ton t) {
   }
 }
 
+// --------------------------------------------------------------- Karatay
+
+const double _krEn = 800;
+const double _krBoy = 448;
+const _krLac = Color(0xFF0C1E34);
+const _krTur = Color(0xFF3E9EA6);
+const _krAk = Color(0xFFCFE4EA);
+const _krAltin = Color(0xFFC8A45C);
+
+/// Yirmi dört kollu yıldız: kubbenin çini ağı.
+void _yildiz(Canvas c, Offset o, double rx, double ry) {
+  for (var k = 0; k < 24; k++) {
+    final a = k * math.pi / 12;
+    final d = Offset(math.cos(a) * rx, math.sin(a) * ry);
+    c.drawLine(
+      o + d * 0.34,
+      o + d,
+      _cizgi(k.isEven ? _krTur : _krAk, 1.3, 0.8),
+    );
+  }
+  c
+    ..drawOval(
+      Rect.fromCenter(center: o, width: rx * 0.62, height: ry * 0.62),
+      Paint()..color = _krTur,
+    )
+    ..drawOval(
+      Rect.fromCenter(center: o, width: rx * 0.26, height: ry * 0.26),
+      Paint()..color = _krAltin,
+    );
+}
+
+/// Karatay Medresesi'nin içi: yıldız ağlı lacivert kubbe, tepesinde açıklık,
+/// köşelerde yelpaze gibi açılan üçgenler, çini etek, eyvan ve havuz.
+void _karatay(Canvas c) {
+  const r = Rect.fromLTRB(0, -_krBoy, _krEn, 0);
+  c.drawRect(r, _dik(r, const Color(0xFF16233A), const Color(0xFF3A4C62)));
+  // Kubbe: içinden bakılan yarım küre.
+  const o = Offset(400, -292);
+  const rx = 352.0, ry = 172.0;
+  final kubbe = Path()
+    ..moveTo(o.dx - rx, o.dy)
+    ..arcTo(
+      Rect.fromCenter(center: o, width: rx * 2, height: ry * 2),
+      math.pi,
+      math.pi,
+      false,
+    )
+    ..arcTo(
+      Rect.fromCenter(center: o, width: rx * 2, height: 62),
+      0,
+      math.pi,
+      false,
+    )
+    ..close();
+  c
+    ..drawPath(kubbe, Paint()..color = _krLac)
+    ..save()
+    ..clipPath(kubbe);
+  Offset kure(double a, double k) =>
+      Offset(o.dx + math.cos(a) * rx * k, o.dy - 6 - math.sin(a) * ry * k);
+  // Yıldızdan yıldıza giden ağ.
+  for (final (k, n) in const [(0.93, 11), (0.68, 9), (0.42, 7)]) {
+    for (var i = 0; i < n; i++) {
+      final a = math.pi * (i + 0.5) / n;
+      final q = kure(a, k);
+      for (final b in [a + math.pi / n, a - math.pi / n]) {
+        c
+          ..drawLine(q, kure(b, k), _cizgi(_krTur, 1, 0.55))
+          ..drawLine(q, kure(b, k - 0.25), _cizgi(_krTur, 1, 0.4));
+      }
+      _yildiz(c, q, 36 * (0.5 + k * 0.5), 26 * (0.5 + k * 0.5));
+    }
+  }
+  // Açıklık: gece göğü.
+  const gok = Offset(400, -440);
+  c
+    ..drawCircle(
+      gok,
+      150,
+      Paint()
+        ..shader = Gradient.radial(gok, 150, const [
+          Color(0x80B8D0F4),
+          Color(0x00B8D0F4),
+        ]),
+    )
+    ..drawOval(
+      Rect.fromCenter(center: gok, width: 124, height: 44),
+      Paint()..color = _krAltin,
+    )
+    ..drawOval(
+      Rect.fromCenter(center: gok, width: 112, height: 36),
+      Paint()..color = const Color(0xFF8FA8D0),
+    )
+    ..restore();
+  // Kubbenin eteği: kıvrım kuşağı.
+  c
+    ..save()
+    ..clipRect(
+      Rect.fromLTRB(o.dx - rx - 8, o.dy - 14, o.dx + rx + 8, o.dy + 60),
+    );
+  for (final (w, renk) in const [(30.0, Color(0xFF0A1628)), (2.0, _krAltin)]) {
+    c.drawArc(
+      Rect.fromCenter(center: o, width: rx * 2, height: 62),
+      0,
+      math.pi,
+      false,
+      _cizgi(renk, w),
+    );
+  }
+  for (var i = 1; i < 34; i++) {
+    final a = math.pi * i / 34;
+    final q = Offset(o.dx + math.cos(a) * rx, o.dy + math.sin(a) * 31);
+    c
+      ..drawCircle(q.translate(0, 8), 4, _cizgi(_krAk, 1.4, 0.7))
+      ..drawCircle(q.translate(0, -6), 2, Paint()..color = _krTur);
+  }
+  c.restore();
+  // Köşelerde beşer üçgen: kareden daireye açılan yelpaze.
+  for (final s in const [-1.0, 1.0]) {
+    final uc = Offset(400 + s * 366, -150);
+    for (var k = 0; k < 5; k++) {
+      Offset kenar(double t) {
+        final a = math.pi / 2 - s * (0.62 + t * 0.92);
+        return Offset(
+          o.dx + math.cos(a) * rx * 0.985,
+          o.dy + 18 + math.sin(a) * 31,
+        );
+      }
+
+      final a = kenar(k / 5 + 0.012), b = kenar((k + 1) / 5 - 0.012);
+      final p = Path()
+        ..moveTo(uc.dx - s * k * 3, uc.dy)
+        ..lineTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy)
+        ..close();
+      c
+        ..drawPath(
+          p,
+          Paint()..color = k.isEven ? _krLac : const Color(0xFF14404E),
+        )
+        ..save()
+        ..clipPath(p);
+      for (var q = 1; q < 9; q++) {
+        final m = Offset.lerp(uc, Offset.lerp(a, b, 0.5)!, q / 9)!;
+        c.drawCircle(
+          m,
+          1 + q * 0.3,
+          Paint()..color = (q.isEven ? _krTur : _krAk).withValues(alpha: 0.7),
+        );
+      }
+      c
+        ..restore()
+        ..drawPath(p, _cizgi(_krTur, 1.4, 0.75));
+    }
+  }
+  // Eyvan: derin sivri kemer; içinde loş bir pencere.
+  final ey = _kemer(400, 0, 250, 118, 226);
+  c
+    ..drawPath(
+      ey,
+      _dik(ey.getBounds(), const Color(0xFF070F1E), const Color(0xFF1C3044)),
+    )
+    ..drawPath(_kemer(400, 0, 270, 120, 238), _cizgi(_krLac, 16))
+    ..drawPath(_kemer(400, 0, 288, 122, 248), _cizgi(_krTur, 2, 0.8))
+    ..drawPath(_kemer(400, 0, 252, 118, 226), _cizgi(_krAltin, 1.6, 0.7));
+  _pencere(c, 400, -92, 48, 76, _kandil);
+  // Çini etek: turkuaz altıgenler, arada altın.
+  for (final (x0, x1) in const [(0.0, 252.0), (548.0, 800.0)]) {
+    final e = Rect.fromLTRB(x0, -136, x1, 0);
+    c
+      ..drawRect(e, Paint()..color = const Color(0xFF123244))
+      ..save()
+      ..clipRect(e);
+    for (var y = -128.0, s = 0; y < 14; y += 21, s++) {
+      for (var x = x0 + (s.isOdd ? 12.5 : 0); x < x1 + 20; x += 25) {
+        final p = Path();
+        for (var k = 0; k < 6; k++) {
+          final a = math.pi / 6 + k * math.pi / 3;
+          final q = Offset(x + math.cos(a) * 12, y + math.sin(a) * 12);
+          k == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
+        }
+        final h = _hash((x * 3 + y * 7).round(), 41);
+        c
+          ..drawPath(
+            p..close(),
+            Paint()
+              ..color = Color.lerp(
+                const Color(0xFF17505C),
+                const Color(0xFF2C7C86),
+                h,
+              )!,
+          )
+          ..drawPath(p, _cizgi(const Color(0xFF0A2030), 1.6))
+          ..drawCircle(
+            Offset(x, y),
+            2,
+            Paint()..color = _krAltin.withValues(alpha: 0.55),
+          );
+      }
+    }
+    c.restore();
+    final kus = Rect.fromLTRB(x0, -158, x1, -136);
+    c.drawRect(kus, Paint()..color = _krLac);
+    _rumi(c, kus.deflate(4), _krAk.withValues(alpha: 0.8), kalin: 1.4);
+    c
+      ..drawLine(kus.topLeft, kus.topRight, _cizgi(_krAltin, 1.6, 0.7))
+      ..drawLine(kus.bottomLeft, kus.bottomRight, _cizgi(_krAltin, 1.6, 0.7));
+  }
+  // Talebelerin rahleleri havuza dönük.
+  for (final s in const [-1.0, 1.0]) {
+    final x = 400 + s * 208;
+    c
+      ..drawLine(
+        Offset(x - 18, 0),
+        Offset(x + 14, -36),
+        _cizgi(const Color(0xFF1C120E), 5),
+      )
+      ..drawLine(
+        Offset(x + 18, 0),
+        Offset(x - 14, -36),
+        _cizgi(const Color(0xFF1C120E), 5),
+      )
+      ..drawPath(
+        Path()
+          ..moveTo(x - 24, -42)
+          ..quadraticBezierTo(x - 10, -48, x, -37)
+          ..quadraticBezierTo(x + 10, -48, x + 24, -42),
+        _cizgi(const Color(0xFFD8C8A8), 3.6, 0.85),
+      );
+  }
+  // Havuzun taş çanağı.
+  final can = Path()
+    ..moveTo(276, 0)
+    ..lineTo(268, -25)
+    ..lineTo(532, -25)
+    ..lineTo(524, 0)
+    ..close();
+  c
+    ..drawPath(
+      can,
+      _dik(can.getBounds(), const Color(0xFF6A7C94), const Color(0xFF243246)),
+    )
+    ..drawLine(
+      const Offset(268, -25),
+      const Offset(532, -25),
+      _cizgi(_krAk, 2.4, 0.7),
+    );
+  for (var x = 290.0; x < 520; x += 22) {
+    c.drawRect(Rect.fromLTWH(x, -17, 14, 11), _cizgi(_krTur, 1.3, 0.7));
+  }
+}
+
+/// Havuzdaki gök: ay ve yıldızlar suyun yüzünde kıpırdar; açıklıktan inen
+/// ışık ona değer.
+void _havuz(Canvas c, Offset o, double t) {
+  final su = Rect.fromCenter(
+    center: o.translate(400, -26),
+    width: 252,
+    height: 26,
+  );
+  c.drawPath(
+    Path()
+      ..moveTo(o.dx + 356, o.dy - 436)
+      ..lineTo(o.dx + 444, o.dy - 436)
+      ..lineTo(o.dx + 508, o.dy - 26)
+      ..lineTo(o.dx + 292, o.dy - 26)
+      ..close(),
+    Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = Gradient.linear(
+        o.translate(400, -436),
+        o.translate(400, -26),
+        [
+          const Color(0xFFA8C4F0)
+              .withValues(alpha: 0.2 + 0.02 * math.sin(t * 0.7)),
+          const Color(0xFFA8C4F0).withValues(alpha: 0.05),
+        ],
+      ),
+  );
+  c
+    ..drawOval(su, Paint()..color = const Color(0xFF0C2036))
+    ..save()
+    ..clipPath(Path()..addOval(su));
+  for (var i = 0; i < 16; i++) {
+    final x = su.left + su.width * _hash(i, 51) + math.sin(t * 0.9 + i) * 3;
+    final y = su.top + su.height * _hash(i, 52);
+    c.drawOval(
+      Rect.fromCenter(center: Offset(x, y), width: 5, height: 1.8),
+      Paint()
+        ..color = _krAk.withValues(
+          alpha: 0.35 + 0.3 * math.sin(t * 1.6 + i * 2).abs(),
+        ),
+    );
+  }
+  // Ay: suda kırılan dilimler.
+  for (var k = -3; k <= 3; k++) {
+    final w = 58 * math.sqrt(1 - k * k / 13);
+    c.drawOval(
+      Rect.fromCenter(
+        center: su.center.translate(math.sin(t * 1.4 + k * 0.9) * 4, k * 3.0),
+        width: w,
+        height: 2.6,
+      ),
+      Paint()..color = const Color(0xFFEAF2FF).withValues(alpha: 0.85),
+    );
+  }
+  c
+    ..restore()
+    ..drawOval(su, _cizgi(_krAk, 1.6, 0.6));
+  final p = su.center;
+  c.drawCircle(
+    p,
+    170,
+    Paint()
+      ..blendMode = BlendMode.plus
+      ..shader = Gradient.radial(p, 170, const [
+        Color(0x3090B4E8),
+        Color(0x0090B4E8),
+      ]),
+  );
+}
+
 // --------------------------------------------------------------- Bileşen
 
 /// Bölümün iç mekânları: gökyüzünü ve şehri örter, zeminin arkasında durur.
@@ -925,6 +1248,7 @@ class IcMekanlar extends Component with HasGameReference<GolgeGame> {
       final en = switch (m.$1) {
         0 => _shEn,
         1 => _tbEn,
+        3 => _krEn,
         _ => 160.0,
       };
       canvas
@@ -948,6 +1272,11 @@ class IcMekanlar extends Component with HasGameReference<GolgeGame> {
             (c) => _turbeGoz(c, t, tur),
             olcek: 1.8,
           ),
+          3 => Baski(
+            const Rect.fromLTRB(0, -_krBoy, _krEn, 0),
+            _karatay,
+            olcek: 1.6,
+          ),
           _ => Baski(
             const Rect.fromLTRB(0, -128, 160, 0),
             (c) => _giris(c, t),
@@ -960,7 +1289,11 @@ class IcMekanlar extends Component with HasGameReference<GolgeGame> {
         b.draw(canvas);
         canvas.restore();
       }
-      _kandiller(canvas, m.$1, k, v, t);
+      if (m.$1 == 3) {
+        _havuz(canvas, k.bottomLeft, _t);
+      } else {
+        _kandiller(canvas, m.$1, k, v, t);
+      }
       canvas.restore();
     }
   }

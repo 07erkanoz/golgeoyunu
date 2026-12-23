@@ -795,6 +795,46 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
         case '|' when theme == LevelTheme.cave:
           // Kuyunun duvarına oyulmuş basamak oyukları ve kuyu ipi.
           paintDerinkuyuIp(canvas, x, y, r);
+        case '|' when theme == LevelTheme.ark:
+          // Direğe çıkan kalın halat: burgulu, yer yer düğümlü.
+          final ox = x + kTile / 2;
+          canvas
+            ..drawLine(
+              Offset(ox, y),
+              Offset(ox, y + kTile),
+              Paint()
+                ..strokeWidth = 7
+                ..color = const Color(0xFF2A1C10),
+            )
+            ..drawLine(
+              Offset(ox + 0.6, y),
+              Offset(ox + 0.6, y + kTile),
+              Paint()
+                ..strokeWidth = 4.4
+                ..color = const Color(0xFF8A6A40),
+            );
+          for (var q = 0.0; q < kTile; q += 6.4) {
+            canvas.drawLine(
+              Offset(ox - 2, y + q + 5),
+              Offset(ox + 3, y + q),
+              Paint()
+                ..strokeWidth = 1.3
+                ..color = const Color(0xFF3A2714),
+            );
+          }
+          if (r.isEven) {
+            final dugum = Rect.fromCenter(
+              center: Offset(ox, y + kTile / 2),
+              width: 14,
+              height: 11,
+            );
+            canvas
+              ..drawOval(dugum, Paint()..color = const Color(0xFF2A1C10))
+              ..drawOval(
+                dugum.deflate(1.6),
+                Paint()..color = const Color(0xFF9A784A),
+              );
+          }
         case '|':
           line.strokeWidth = 2.2;
           final vine = Path();

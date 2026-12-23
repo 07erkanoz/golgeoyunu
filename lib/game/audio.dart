@@ -120,6 +120,7 @@ class GameAudio {
     'karabasan.ogg',
     'heartbeat.ogg',
     'murmur.ogg',
+    'tufan.ogg',
   ];
 
   /// Tekdüze olmasın diye birden çok varyasyonu olan sesler.
@@ -304,7 +305,8 @@ class GameAudio {
   final _dread = _LoopChannel('karabasan');
   final _heart = _LoopChannel('heartbeat');
   final _murmur = _LoopChannel('murmur');
-  late final _loops = [_dread, _heart, _murmur];
+  final _tufan = _LoopChannel('tufan');
+  late final _loops = [_dread, _heart, _murmur, _tufan];
 
   /// Karabasan'ın gümbürtüsü: 0 = yok, 1 = ensende.
   void dread(double level) => _set(_dread, level);
@@ -314,6 +316,9 @@ class GameAudio {
 
   /// En yakın Kandilci'nin mırıltısı.
   void murmur(double level) => _set(_murmur, level * 0.6);
+
+  /// Tufan: güverteye vuran yağmur ve dalga (yalnız Gemi).
+  void tufan(double level) => _set(_tufan, level * 0.7);
 
   void _set(_LoopChannel ch, double level) {
     if (!_ready) return;
