@@ -260,7 +260,7 @@ const _bolgeler = <int, Map<int, (String, String)>>{
 final _anitlar = <int, List<(int, int, String, String, String, String)>>{
   0: [
     (
-      323,
+      396,
       13,
       'Ağlayan Sütun',
       'Gövdesindeki oymalar gözyaşına, tavus gözüne ya da ağaç dalına benzetilir; sütun hep ıslaktır. Söylenceye göre yapımda ölen kölelere ağlar.',

@@ -1310,7 +1310,7 @@ const levels = <LevelDef>[
       'The Shadow Gate',
     ],
     map: kMapYerebatan,
-    sutun: (323, 13),
+    sutun: (396, 13),
     echoes: [(20, 23), (134, 141), (182, 199)],
     // Su haznesinin çıkışında isteğe bağlı ritim yolu: basınca kalkan geniş
     // kaya, sonra biri yükselirken öbürü inen iki kaya; uçta bir ateşböceği.
