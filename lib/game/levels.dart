@@ -2,6 +2,7 @@
 //
 // Harita gösterimi: lib/game/level.dart başındaki açıklamaya bakın.
 
+import 'doku_konya_yerler.dart' show KonyaYeri;
 import 'gorevler.dart' show Gorev;
 import 'kizak.dart' show BinisKilik;
 import 'ski_kervan.dart' show SkiRun;
@@ -185,6 +186,8 @@ class LevelDef {
     this.gorev = Gorev.kapak,
     this.rides = const [],
     this.stones = const [],
+    this.konyaYerleri = const [],
+    this.erlikYerleri = const [],
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -336,6 +339,12 @@ class LevelDef {
 
   /// Hava kapakları: (sütun, satır, açtığı kapının sütunu, yalnız gölge mi).
   final List<(int, int, int, bool)> breathLids;
+
+  /// Erlik'in katının yapıları (doku_erlik_yerler.dart).
+  final List<(int, int, int, double, double)> erlikYerleri;
+
+  /// Konya'nın Selçuklu yapıları (doku_konya_yerler.dart).
+  final List<KonyaYeri> konyaYerleri;
 
   /// Ötüken'in taşları: (tür, sütun, satır, boy); bkz. OtukenTaslari.
   final List<(int, int, int, double)> stones;
@@ -2584,6 +2593,13 @@ const levels = <LevelDef>[
     map: kMapKonya,
     // Üç saz: Karatay'da ney, İnce Minare'de kudüm, Şems'in kuyusunda rebap.
     // Üçü de uyanınca semâhanede semâ rüzgârı eser.
+    konyaYerleri: [
+      (3, 97, 37, 0.7, 1.0),
+      (0, 140, 27, 0.62, 1.05),
+      (1, 203, 27, 0.72, 1.1),
+      (2, 250, 27, 0.72, 1.0),
+      (4, 440, 21, 0.62, 1.05),
+    ],
     gorev: Gorev.saz,
     breathLids: [
       (201, 23, -1, false),
@@ -2675,6 +2691,16 @@ const levels = <LevelDef>[
       'Memory · "Every life has its light. No one can put it in a cage; if they do, the light dies and only the cage remains."',
     ],
     map: kMapErlik,
+    erlikYerleri: [
+      (0, 18, 30, 0.75, 1.0),
+      (1, 84, 30, 0.6, 0.95),
+      (3, 140, 30, 0.7, 1.0),
+      (3, 196, 30, 0.65, 1.1),
+      (2, 315, 30, 0.45, 1.1),
+      (1, 400, 30, 0.6, 1.0),
+      (3, 452, 30, 0.7, 0.95),
+      (2, 540, 30, 0.5, 0.95),
+    ],
     rides: [(520, 543, 30, BinisKilik.kemik)],
   ),
   LevelDef(
@@ -3126,6 +3152,11 @@ const levels = <LevelDef>[
     finaleLocks: [(281, 9), (290, 7), (287, 9)],
     floodSpeed: 16,
     map: kMapYesilKubbe,
+    konyaYerleri: [
+      (4, 34, 51, 0.6, 1.15),
+      (0, 120, 51, 0.5, 1.0),
+      (2, 205, 51, 0.6, 1.0),
+    ],
   ),
   LevelDef(
     title: 'XV · AK ANA\'NIN DENİZİ',

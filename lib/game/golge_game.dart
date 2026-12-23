@@ -31,6 +31,8 @@ import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
 import 'doku_derinkuyu.dart';
+import 'doku_erlik_yerler.dart';
+import 'doku_konya_yerler.dart';
 import 'doku_otuken_taslar.dart';
 import 'doku_peri_yerler.dart';
 import 'gorevler.dart';
@@ -1417,6 +1419,10 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           ),
         YerBilgisi(),
         if (level.def.theme == LevelTheme.cave) DerinkuyuMekan(),
+        if (level.def.erlikYerleri.isNotEmpty)
+          ErlikYerleri(level.def.erlikYerleri),
+        if (level.def.konyaYerleri.isNotEmpty)
+          KonyaYerleri(level.def.konyaYerleri),
         if (level.def.stones.isNotEmpty) OtukenTaslari(level.def.stones),
         if (level.def.theme == LevelTheme.peri) ...[
           PeriYerleri(),

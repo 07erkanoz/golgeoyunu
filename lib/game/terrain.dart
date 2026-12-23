@@ -9,6 +9,7 @@ import 'doku_kar.dart';
 import 'doku_gok.dart';
 import 'doku_kule.dart';
 import 'doku_akana.dart';
+import 'doku_bulut.dart';
 import 'doku_derinkuyu.dart';
 import 'doku_ergenekon.dart';
 import 'doku_erlik.dart';
@@ -505,6 +506,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
               !lv.solid(c, r - 1) &&
               theme != LevelTheme.cistern &&
               theme != LevelTheme.cave &&
+              theme != LevelTheme.heavens &&
               theme != LevelTheme.underworld) {
             _topDressing(canvas, theme, x, y, rnd, ink, line);
           }
@@ -514,6 +516,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
             if (theme.snowy) {
               _icicles(canvas, x, y, rnd);
             } else if (theme == LevelTheme.ark ||
+                theme == LevelTheme.heavens ||
                 theme == LevelTheme.cave ||
                 theme == LevelTheme.peri) {
               // Ahşap ve tüf: altından bir şey sarkmaz.
@@ -560,6 +563,10 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
             // Doku: oyma kaya katmanları, kalın kar örtüsü, saçak.
             paintKarTile(canvas, lv, c, r, x, y);
           }
+          if (Cartoon.on && theme == LevelTheme.heavens) {
+            // Doku: sıkışmış bulut.
+            paintBulutTile(canvas, lv, c, r, x, y);
+          }
           if (Cartoon.on && theme == LevelTheme.forest) {
             // Doku: kök sarmış toprak, yosunlu çim örtüsü.
             paintOtukenTile(canvas, lv, c, r, x, y);
@@ -590,7 +597,7 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
           }
           for (final side in [-1, 1]) {
             // Ahşap gövdenin kenarında kaya tümsekleri olmaz.
-            if (theme == LevelTheme.ark) break;
+            if (theme == LevelTheme.ark || theme == LevelTheme.heavens) break;
             if (lv.solid(c + side, r)) continue;
             final ex = side < 0 ? x : x + kTile;
             for (var i = 0; i < 2; i++) {

@@ -1401,8 +1401,9 @@ extension _EastBackdrops on Backdrop {
       _statueBird(canvas, gx, base, s, stone, eagle: true);
       gx += 120 * s;
       for (var i = 0; i < 5; i++) {
-        // Bir kısmının başı yerinde, ötekilerin başı ayaklarının dibinde.
-        final headOn = i.isOdd || (i == 2 && variant == 1);
+        // Gerçekte olduğu gibi: gövdeler başsız oturur, başlar önlerinde
+        // yerde durur; kimi dik, kimi yan yatmış.
+        const headOn = false;
         if (Cartoon.on) {
           paintSeatedGod(
             canvas,
@@ -1419,17 +1420,17 @@ extension _EastBackdrops on Backdrop {
         } else {
           _seatedGod(canvas, gx, base, s, stone, headOn: headOn, tiara: i != 3);
         }
-        if (!headOn) {
-          _fallenHead(
-            canvas,
-            gx + 30 * s,
-            base + 10 * s,
-            s * 0.95,
-            stone,
-            tiara: i.isEven,
-            tilt: (i - 2) * 0.12,
-          );
-        }
+        final yatik = const [0.0, 0.42, -0.12, 0.0, -0.5][i];
+        _fallenHead(
+          canvas,
+          gx + (i.isEven ? 34 : -22) * s,
+          base - (58 - 9 * (i % 3)) * s,
+          s * (0.72 + 0.12 * (i % 3)),
+          Color.lerp(stone, const Color(0xFF8A7680), 0.2 + 0.05 * i)!,
+          tiara: i.isEven,
+          tilt: yatik,
+          sira: i,
+        );
         gx += 170 * s;
       }
       _statueBird(canvas, gx, base, s, stone, eagle: false);
@@ -1548,12 +1549,13 @@ extension _EastBackdrops on Backdrop {
     Color color, {
     required bool tiara,
     double tilt = 0,
+    int sira = 0,
   }) {
     canvas.save();
     canvas.translate(x, base);
     canvas.rotate(tilt);
-    // Sıradaki yerine göre (eğimden) sabit bir tanrı.
-    final i = (tilt / 0.12).round() + 2;
+    // Sıradaki yerine göre sabit bir tanrı.
+    final i = sira;
     const kinds = [
       NemrutHead.zeus,
       NemrutHead.herakles,
@@ -1913,7 +1915,8 @@ extension _EastBackdrops on Backdrop {
     // belirir, bölümün sonuna doğru yaklaşır ve büyür.
     final goal = game.level.pixelWidth - 960;
     final gx = w * 0.5 + (goal - cam.x) * 0.15;
-    if (gx < -200 || gx > w + 200) {
+    // Yapılar kendi yerinde çizilince ufukta ikinci bir kubbe olmaz.
+    if (gx < -200 || gx > w + 200 || game.level.def.konyaYerleri.isNotEmpty) {
       _konyaSnow(canvas, w, h, cam);
       return;
     }
