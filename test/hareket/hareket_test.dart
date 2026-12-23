@@ -85,7 +85,8 @@ const _bilinen = <int, Map<String, Map<String, double>>>{
     'sudan hava cebine çıkış': {'kayma': 1.32},
   },
   144: {
-    'kalkış': {'kayma': 0.43},
+    // Sâye'nin yeni duruşuyla (22 Aralık 2026) 0,43'ten 0,53 piksele çıktı.
+    'kalkış': {'kayma': 0.53},
     'parmak ucundan koşuya': {'kayma': 0.28},
     'sarmaşığa tutunup tırmanma': {'kayma': 0.61},
     'kenara tutunup çıkma': {'kayma': 0.92, 'poz': 7.63},
