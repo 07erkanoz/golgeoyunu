@@ -31,11 +31,13 @@ import 'deniz_canlilari.dart';
 import 'deniz_koy.dart';
 import 'derinkuyu.dart';
 import 'doku_derinkuyu.dart';
+import 'doku_aglayan.dart';
 import 'doku_erlik_yerler.dart';
 import 'doku_konya_yerler.dart';
 import 'doku_otuken_taslar.dart';
 import 'doku_peri_yerler.dart';
 import 'gorevler.dart';
+import 'gorevler_gok.dart';
 import 'guvercinlik.dart';
 import 'kizak.dart';
 import 'erzurum.dart';
@@ -1268,6 +1270,9 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           if (level.def.breathShaft case (final c0, final c1))
             GuvercinSutunu(c0, c1, 1, 26),
         if (level.def.gorev == Gorev.bas) SafakIsigi(),
+        if (level.def.sutun case (final c, final r)) AglayanSutun(c, r),
+        if (level.def.altinKapi case (final c, final r)) AltinKapi(c, r),
+        for (final (i, (c, r)) in level.def.toprak.indexed) IlkToprak(c, r, i),
         if (!const {Gorev.kapak, Gorev.guvercin}.contains(level.def.gorev))
           for (final (i, (c, r, _, _)) in level.def.breathLids.indexed)
             gorevKur(
@@ -1434,6 +1439,13 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           for (final c in run.ropes)
             if (skiSurface!.at((c + 0.5) * kTile) case final double y)
               FenerIpi(c, y),
+          for (final c in run.bells)
+            if (skiSurface!.at((c + 0.5) * kTile) case final double y)
+              KoyCani(c, y, [
+                for (final d in const [9, 13, 18])
+                  if (skiSurface!.at((c + d + 0.5) * kTile) case final double e)
+                    Offset(d * kTile.toDouble(), e - y + 5),
+              ]),
           for (final (a, b) in run.breaths)
             DagSolugu(a * kTile.toDouble(), b * kTile.toDouble()),
           if (run.caravan case (final a, final b))
@@ -3153,7 +3165,11 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   double _amacSay = 0;
   double _amacBekle = 0;
 
+  /// Yapılan işin yumuşak payı (0-1): arka plan buna göre değişir.
+  double gorevIsik = 0;
+
   void _amacAdimi(double dt) {
+    gorevIsik += (gorevPayi(this) - gorevIsik) * math.min(1, dt * 0.8);
     _amacSay -= dt;
     if (_amacSay <= 0) {
       _amacSay = 0.4;

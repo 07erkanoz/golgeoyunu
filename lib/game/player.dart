@@ -1383,7 +1383,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     facing = 1;
     // Aşağı: kayağın üstünde toparlanır; hava az tutar, ışığı örtülür,
     // başı alçalır (fenerli ipin altından geçer) ama sıçrayışı kısalır.
-    crouching = down && !_skiAir && level.def.skiRun != null;
+    crouching = down && !_skiAir && (level.def.skiRun?.ropes.isNotEmpty ?? false);
     sneaking = false;
     onGround = false;
     final rail = _grind;

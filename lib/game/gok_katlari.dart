@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 
 import 'audio.dart';
 import 'golge_game.dart';
+import 'gorevler.dart';
 import 'level.dart';
 import 'mechanics.dart';
 import 'myth_shapes.dart';
@@ -627,7 +628,9 @@ class LightningStrike extends PositionComponent
   @override
   void update(double dt) {
     super.update(dt);
-    _t += dt;
+    // Güneşe çevrilen her kam aynası şimşeği seyreltir (uyarı kısalmaz).
+    final yavas = game.level.def.gorev == Gorev.ayna && warning == 0;
+    _t += striking || !yavas ? dt : dt * (1 - 0.5 * gorevPayi(game));
     final cycle = (_t / period).floor();
     final p = game.player;
     final near = p != null && (p.center.x - position.x).abs() < 20 * kTile;

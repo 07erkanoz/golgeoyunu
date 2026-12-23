@@ -22,7 +22,11 @@ class SkiRun {
     this.lanterns = const [],
     this.breaths = const [],
     this.caravan,
+    this.bells = const [],
   });
+
+  /// Köy çanlarının sütunları (gorevler_gok.dart KoyCani).
+  final List<int> bells;
 
   /// Fenerli iplerin sütunları.
   final List<int> ropes;

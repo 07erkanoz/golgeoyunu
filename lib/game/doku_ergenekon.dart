@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'doku_dag.dart';
 import 'level.dart';
 
 double _hash(int i, [int salt = 0]) {
@@ -33,194 +34,71 @@ void paintErgenekonBackdrop(
   required double ironX,
 }) {
   final dy = -camY * 0.04;
-  _range(
-    c,
-    w,
-    h,
-    camX * 0.03,
-    h * 0.6 + dy,
-    h * 0.36,
-    61,
-    _l(0xFF3E4A66, 0xFF6A5A66, sun),
-    _l(0xFF8E9AB2, 0xFFE8CCB4, sun),
-    sun,
-    spacing: 90,
-  );
-  _range(
-    c,
-    w,
-    h,
-    camX * 0.06,
-    h * 0.68 + dy,
-    h * 0.42,
-    67,
-    _l(0xFF2C3650, 0xFF4E4250, sun),
-    _l(0xFFAAB6CC, 0xFFF2D8C0, sun),
-    sun,
-    spacing: 130,
-  );
+  // Dört yanı kapatan duvar: geçit yok, sırtlar birbirine bağlı. Şafakta
+  // gece resminin üstüne gündoğusu resmi açılır.
+  final o = h / 720;
+  for (final (k, dip, hiz) in const [(0, 0.7, 0.03), (1, 0.79, 0.06)]) {
+    _gece[k].draw(c, w, camX * hiz, h * dip + dy, o);
+    if (sun > 0.01) {
+      c.saveLayer(
+        Rect.fromLTWH(0, 0, w, h),
+        Paint()..color = Color.fromRGBO(0, 0, 0, sun),
+      );
+      _safak[k].draw(c, w, camX * hiz, h * dip + dy, o);
+      c.restore();
+    }
+  }
   _ironMountain(c, w, h, ironX, h * 0.8 + dy, sun, t);
   _valley(c, w, h, camX, dy, sun);
 }
 
-/// Kâğıt doruklar: her biri ayrı oyulmuş, üst üste biner; dişli kar
-/// başlığı, sırt oyuğu, ışığa bakan kenarda ince parıltı.
-void _range(
-  Canvas c,
-  double w,
-  double h,
-  double off,
-  double base,
-  double height,
-  int seed,
-  Color body,
-  Color snow,
-  double sun, {
-  required double spacing,
-}) {
-  final fill = Paint()..color = body;
-  final shade = Color.lerp(body, const Color(0xFF000000), 0.35)!;
-  final cap = Paint()..color = snow;
-  final capShade = Paint()..color = Color.lerp(snow, body, 0.45)!;
-  final carve = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.2
-    ..strokeCap = StrokeCap.round
-    ..color = Color.lerp(body, const Color(0xFF000000), 0.5)!;
-  final rimL = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.3
-    ..color = _moon.withValues(alpha: 0.4 * (1 - sun));
-  final rimR = Paint()
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 1.3
-    ..color = _sunC.withValues(alpha: 0.55 * sun);
-  final first = ((off - spacing * 2) / spacing).floor();
-  for (var i = first; i * spacing - off < w + spacing * 2; i++) {
-    final px = i * spacing - off + (_hash(i, seed) - 0.5) * spacing * 0.6;
-    final ph = height * (0.5 + _hash(i, seed + 1) * 0.5);
-    final wl = ph * (0.55 + _hash(i, seed + 2) * 0.35);
-    final wr = ph * (0.55 + _hash(i, seed + 3) * 0.35);
-    double j(int k) => (_hash(i * 7 + k, seed + 4) - 0.5) * ph * 0.12;
-    final tip = Offset(px, base - ph);
-    final l = [
-      Offset(px - wl, base + 30),
-      Offset(px - wl * 0.62, base - ph * 0.42 + j(1)),
-      Offset(px - wl * 0.3, base - ph * 0.74 + j(2)),
-      Offset(px - wl * 0.1, base - ph * 0.9 + j(3)),
-    ];
-    final r = [
-      Offset(px + wr * 0.12, base - ph * 0.88 + j(4)),
-      Offset(px + wr * 0.35, base - ph * 0.7 + j(5)),
-      Offset(px + wr * 0.68, base - ph * 0.38 + j(6)),
-      Offset(px + wr, base + 30),
-    ];
-    final p = Path()..moveTo(l[0].dx, l[0].dy);
-    for (final q in [...l.skip(1), tip, ...r]) {
-      p.lineTo(q.dx, q.dy);
-    }
-    p.close();
-    c.save();
-    c.translate(3, 4);
-    c.drawPath(p, _drop);
-    c.restore();
-    c.drawPath(p, fill);
-    // Gölgeli yüz: ışığın ters yanı (gece sağ, şafakta sol).
-    final face = Offset(px + (_hash(i, seed + 5) - 0.5) * wl * 0.3, base + 30);
-    c.drawPath(
-      Path()
-        ..moveTo(tip.dx, tip.dy)
-        ..lineTo(r[0].dx, r[0].dy)
-        ..lineTo(r[1].dx, r[1].dy)
-        ..lineTo(r[2].dx, r[2].dy)
-        ..lineTo(r[3].dx, r[3].dy)
-        ..lineTo(face.dx, face.dy)
-        ..close(),
-      Paint()..color = shade.withValues(alpha: 0.55 * (1 - sun)),
-    );
-    c.drawPath(
-      Path()
-        ..moveTo(tip.dx, tip.dy)
-        ..lineTo(l[3].dx, l[3].dy)
-        ..lineTo(l[2].dx, l[2].dy)
-        ..lineTo(l[1].dx, l[1].dy)
-        ..lineTo(l[0].dx, l[0].dy)
-        ..lineTo(face.dx, face.dy)
-        ..close(),
-      Paint()..color = shade.withValues(alpha: 0.55 * sun),
-    );
-    // Kar başlığı: sırtlar boyunca iner, alt kenarı dişli.
-    final sl = 0.22 + _hash(i, seed + 6) * 0.14;
-    Offset along(List<Offset> e, double f) {
-      // Kenar üstünde tepeden f oranında aşağıdaki nokta.
-      final y = base - ph * (1 - f);
-      for (var k = e.length - 1; k > 0; k--) {
-        final a = e[k];
-        final b = e[k - 1];
-        if (y >= a.dy && y <= b.dy || y <= a.dy && y >= b.dy) {
-          final u = (y - a.dy) / (b.dy - a.dy);
-          return Offset.lerp(a, b, u.isFinite ? u : 0)!;
-        }
-      }
-      return e.last;
-    }
-
-    final le = [l[0], l[1], l[2], l[3], tip];
-    final re = [r[3], r[2], r[1], r[0], tip];
-    final a = along(le, sl);
-    final b = along(re, sl * (0.8 + _hash(i, seed + 7) * 0.4));
-    final cp = Path()..moveTo(tip.dx, tip.dy);
-    for (final q in le.reversed.skip(1)) {
-      if (q.dy < a.dy) cp.lineTo(q.dx, q.dy);
-    }
-    cp.lineTo(a.dx, a.dy);
-    const teeth = 6;
-    for (var k = 1; k < teeth; k++) {
-      final q = Offset.lerp(a, b, k / teeth)!;
-      final down =
-          (k.isOdd ? 1 : -0.4) * ph * (0.05 + _hash(i * 5 + k, seed) * 0.07);
-      cp.lineTo(q.dx, q.dy + down);
-    }
-    cp.lineTo(b.dx, b.dy);
-    for (final q in re.reversed.skip(1).toList().reversed) {
-      if (q.dy < b.dy) cp.lineTo(q.dx, q.dy);
-    }
-    cp.close();
-    c.drawPath(cp, cap);
-    // Karın gölgeli yanı.
-    c.save();
-    c.clipPath(cp);
-    c.drawPath(
-      Path()
-        ..moveTo(tip.dx, tip.dy)
-        ..lineTo(r[0].dx + 40, r[0].dy)
-        ..lineTo(r[2].dx + 40, base)
-        ..lineTo(face.dx, base)
-        ..close(),
-      capShade..color = capShade.color.withValues(alpha: 0.7 * (1 - sun) + 0.1),
-    );
-    c.restore();
-    // Sırt oyuğu: kar altından inen kırık çizgi.
-    c.drawPath(
-      Path()
-        ..moveTo(tip.dx + wr * 0.04, base - ph * (1 - sl) + 6)
-        ..lineTo(px + wr * 0.12, base - ph * 0.45)
-        ..lineTo(px + wr * 0.05, base - ph * 0.15),
-      carve,
-    );
-    // Işığa bakan kenar.
-    final lp = Path()..moveTo(l[1].dx, l[1].dy);
-    for (final q in [l[2], l[3], tip]) {
-      lp.lineTo(q.dx, q.dy);
-    }
-    c.drawPath(lp, rimL);
-    final rp = Path()..moveTo(tip.dx, tip.dy);
-    for (final q in [r[0], r[1], r[2]]) {
-      rp.lineTo(q.dx, q.dy);
-    }
-    c.drawPath(rp, rimR);
-  }
-}
+List<DagDuvari> _duvar(bool gece) => [
+  DagDuvari(
+    en: 1500,
+    boy: 400,
+    doruk: 6,
+    tohum: 61,
+    taban: 0.56,
+    karSinir: 0.6,
+    isikSoldan: gece,
+    renk: gece
+        ? const DagRengi(
+            Color(0xFF46546F),
+            Color(0xFF35405A),
+            Color(0xFFA8B6D0),
+            Color(0xFFDCE6FF),
+          )
+        : const DagRengi(
+            Color(0xFF7A6472),
+            Color(0xFF6A5460),
+            Color(0xFFF0D2B8),
+            Color(0xFFFFE0B8),
+          ),
+  ),
+  DagDuvari(
+    en: 1900,
+    boy: 330,
+    doruk: 7,
+    tohum: 67,
+    taban: 0.42,
+    karSinir: 0.66,
+    isikSoldan: gece,
+    renk: gece
+        ? const DagRengi(
+            Color(0xFF2C3650),
+            Color(0xFF1C2438),
+            Color(0xFF8494B4),
+            Color(0xFFC4D2F0),
+          )
+        : const DagRengi(
+            Color(0xFF584654),
+            Color(0xFF3E3038),
+            Color(0xFFDCB8A0),
+            Color(0xFFFFD8A8),
+          ),
+  ),
+];
+final _gece = _duvar(true), _safak = _duvar(false);
 
 /// Demir dağ: köşeli pas kütlesi, kat kat koyu demir damarları, közleşen
 /// kızıl çatlaklar (bulanıklık yerine geniş, soluk bir ikinci çizgi).

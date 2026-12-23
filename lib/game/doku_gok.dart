@@ -19,7 +19,15 @@ const _rimWarm = Color(0xFFFFC890);
 Offset _sunAt(double w, double h) => Offset(w * 0.72, h * 0.25);
 
 /// Gökyolu'nun bütün arka planı (ekran uzayında).
-void paintGokBackdrop(Canvas canvas, double w, double h, Offset cam, double t) {
+/// [onar]: balonlardan güneşe dönen ışık (0-1).
+void paintGokBackdrop(
+  Canvas canvas,
+  double w,
+  double h,
+  Offset cam,
+  double t, {
+  double onar = 0,
+}) {
   final all = Rect.fromLTWH(-4, -4, w + 8, h + 8);
   canvas.drawRect(
     all,
@@ -40,7 +48,7 @@ void paintGokBackdrop(Canvas canvas, double w, double h, Offset cam, double t) {
   );
   _stars(canvas, w, h, t);
   final sun = _sunAt(w, h);
-  _sun(canvas, sun, h * 0.105, t);
+  _sun(canvas, sun, h * 0.105, t, onar);
   // Uzakta, ince ve yüksek bulutlar.
   _clouds(canvas, w, h, cam.dx * 0.05 + t * 1.5, 0.36, 0.42, 620, 0, 0.55);
   _balloons(canvas, w, h, cam.dx * 0.16, t);
@@ -69,7 +77,24 @@ void _stars(Canvas canvas, double w, double h, double t) {
 
 /// Kırık güneş: çatlağından ışık sızar, kenarından kopan parçaları yanında
 /// asılı durur.
-void _sun(Canvas canvas, Offset c, double r, double t) {
+void _sun(Canvas canvas, Offset c, double r, double t, double onar) {
+  if (onar > 0.01) {
+    canvas.drawCircle(
+      c,
+      r * 5,
+      Paint()
+        ..shader = Gradient.radial(
+          c,
+          r * 5,
+          [
+            const Color(0xFFFFD090).withValues(alpha: 0.42 * onar),
+            const Color(0xFFFFB070).withValues(alpha: 0.14 * onar),
+            const Color(0x00FFB070),
+          ],
+          const [0, 0.4, 1],
+        ),
+    );
+  }
   for (final (k, a, col) in const [
     (4.4, 0.20, Color(0xFFFFB070)),
     (2.2, 0.28, Color(0xFFFFC890)),
@@ -140,7 +165,10 @@ void _sun(Canvas canvas, Offset c, double r, double t) {
     ..strokeWidth = r * 0.05;
   canvas.drawPath(body, face);
   canvas.save();
-  canvas.translate(r * 0.13, -r * 0.12 + math.sin(t * 0.5) * r * 0.02);
+  canvas.translate(
+    r * 0.13 * (1 - 0.9 * onar),
+    -r * 0.12 * (1 - 0.9 * onar) + math.sin(t * 0.5) * r * 0.02 * (1 - onar),
+  );
   canvas.drawPath(chip, face);
   canvas.drawPath(chip, glow..color = const Color(0x99FF9A48));
   canvas.restore();
@@ -159,7 +187,11 @@ void _sun(Canvas canvas, Offset c, double r, double t) {
   canvas.drawPath(
     line,
     glow
-      ..color = const Color(0xFF8A3A28)
+      ..color = Color.lerp(
+        const Color(0xFF8A3A28),
+        const Color(0xFFFFE0A0),
+        onar,
+      )!
       ..strokeWidth = r * 0.03,
   );
   canvas.drawPath(
@@ -173,7 +205,10 @@ void _sun(Canvas canvas, Offset c, double r, double t) {
   // Yanında asılı kırıklar.
   for (var i = 0; i < 6; i++) {
     final a = -1.15 + 0.24 * i;
-    final d = r * (1.28 + 0.34 * _hash(i, 64));
+    // Her balonla iki kırık yerine döner.
+    final yol = (onar * 3 - i ~/ 2).clamp(0.0, 1.0);
+    if (yol >= 1) continue;
+    final d = r * ((1.28 + 0.34 * _hash(i, 64)) * (1 - yol) + 0.7 * yol);
     final m =
         c +
         Offset(math.cos(a), math.sin(a)) * d +

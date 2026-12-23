@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 import 'audio.dart';
 import 'derinkuyu.dart';
 import 'golge_game.dart';
+import 'gorevler_gok.dart';
 import 'level.dart';
 import 'palette.dart';
 import 'player.dart';
@@ -15,13 +16,28 @@ import 'player.dart';
 // baş güneşe dönünce gök açılır, saz çalınca semâ başlar.
 
 /// Bölümün işi (levels.dart breathLids'in kılığı).
-enum Gorev { kapak, guvercin, ates, deve, bas, saz }
+enum Gorev {
+  kapak,
+  guvercin,
+  ates,
+  deve,
+  bas,
+  saz,
+  yelkovan,
+  balon,
+  davul,
+  ayna,
+}
 
 NefesKapagi gorevKur(Gorev g, Vector2 at, int sira) => switch (g) {
   Gorev.ates => IsaretAtesi(at),
   Gorev.deve => KayipDeve(at, sira),
   Gorev.bas => DusmusBas(at, sira),
   Gorev.saz => SazKosesi(at, sira),
+  Gorev.yelkovan => Yelkovan(at),
+  Gorev.balon => TutsakBalon(at),
+  Gorev.davul => KamDavulu(at, sira),
+  Gorev.ayna => KamAynasi(at),
   _ => throw ArgumentError('$g kendi yerinde kurulur'),
 };
 

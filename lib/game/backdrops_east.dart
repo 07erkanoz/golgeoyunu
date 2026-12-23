@@ -138,21 +138,11 @@ extension _EastBackdrops on Backdrop {
           ),
       );
     }
-    // Uzak zümrüt sıradağlar.
-    _rockyRange(
-      canvas,
-      w,
-      h,
-      offset: cam.x * 0.03,
-      base: h * 0.62 + rise,
-      height: h * 0.2,
-      seed: 41,
-      body: const Color(0xFF1E5248),
-      snow: const Color(0xFF8AD8B8),
-      snowline: 0.35,
-    );
-    // Kaf'ın dev doruğu: dünyanın kıyısında; belinde bulut kuşağı, tepesinde
-    // Simurg'un yuvasından sızan altın ışık.
+    // Kaf dünyayı çeviren tek dağdır: uzakta kesintisiz zümrüt duvar.
+    final o = h / 720;
+    _kafUzak.draw(canvas, w, cam.x * 0.03, h * 0.72 + rise, o);
+    // Kaf'ın dev doruğu: belinde bulut kuşağı, tepesinde Simurg'un
+    // yuvasından sızan altın ışık.
     final kx = w * 0.5 - cam.x * 0.02;
     final kb = h * 0.75 + rise;
     final glow = 0.6 + 0.4 * math.sin(_t * 0.8);
@@ -163,17 +153,11 @@ extension _EastBackdrops on Backdrop {
       0.25 * glow,
       const Color(0xFFFFE6A0),
     );
-    _volcano(
-      canvas,
-      kx,
-      kb,
-      h * 0.72,
-      w * 0.32,
-      7,
-      h,
-      body: const [Color(0xFF2A6A5A), Color(0xFF184A40), Color(0xFF0A2420)],
-      snowCols: const [Color(0xFFD8FFF0), Color(0xFF9AE0C4), Color(0xFF4A9A80)],
-    );
+    canvas.save();
+    canvas.translate(kx, kb);
+    canvas.scale(o);
+    kafDorugu.draw(canvas);
+    canvas.restore();
     // Bulut kuşağı: yumuşak kenarlı ovaller. Bulanıklık filtresi yerine
     // radyal degrade (her karede dokuz büyük bulanık oval telefonda Kaf'ı
     // takıltıyordu; görüntü aynı).
@@ -207,18 +191,7 @@ extension _EastBackdrops on Backdrop {
           const [0, 0.5, 1],
         ),
     );
-    _rockyRange(
-      canvas,
-      w,
-      h,
-      offset: cam.x * 0.18,
-      base: h * 0.86 + rise * 1.5,
-      height: h * 0.22,
-      seed: 43,
-      body: const Color(0xFF0C2A26),
-      snow: const Color(0xFF3E8A72),
-      snowline: 0.25,
-    );
+    _kafYakin.draw(canvas, w, cam.x * 0.18, h * 0.95 + rise * 1.5, o);
     if (Cartoon.on) {
       // Doku: Simurg'un yuvası, oyma tüy, zümrüt damarlar ve tüyler.
       paintKafDetails(
@@ -2744,3 +2717,32 @@ ui.Image _rangeTile(
   }
   return img;
 }
+
+final _kafUzak = DagDuvari(
+  en: 1600,
+  boy: 250,
+  doruk: 6,
+  tohum: 41,
+  taban: 0.55,
+  karSinir: 0.62,
+  renk: const DagRengi(
+    Color(0xFF2A6A5A),
+    Color(0xFF1C5044),
+    Color(0xFF7CC4A8),
+    Color(0xFFBFF5DC),
+  ),
+);
+final _kafYakin = DagDuvari(
+  en: 1800,
+  boy: 250,
+  doruk: 6,
+  tohum: 43,
+  taban: 0.4,
+  karSinir: 0.8,
+  renk: const DagRengi(
+    Color(0xFF123A34),
+    Color(0xFF081C1A),
+    Color(0xFF3E8A72),
+    Color(0xFF7FD8B8),
+  ),
+);

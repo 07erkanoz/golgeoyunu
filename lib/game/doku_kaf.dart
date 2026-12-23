@@ -5,6 +5,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'baski.dart';
+
 double _hash(int i, [int salt = 0]) {
   final v = math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
   return v - v.floorToDouble();
@@ -137,4 +139,119 @@ void _feather(
     canvas.drawLine(Offset(0, y), Offset(half, y - len * 0.08), stroke);
     canvas.drawLine(Offset(0, y), Offset(-half, y - len * 0.08), stroke);
   }
+}
+
+/// Kaf'ın doruğu (720 boyunda ekran birimiyle, eteği 0'da): zümrüt kristal
+/// gibi yüz yüz kesilmiş dev kütle, omuzları sıradağa iner.
+final kafDorugu = Baski(const Rect.fromLTRB(-420, -560, 420, 40), _dorukCiz);
+
+void _dorukCiz(Canvas c) {
+  // Kristal yüzler: her biri kendi doruğuyla, arkadan öne.
+  const yuzler = <(double, double, double, double, double)>[
+    // (doruk x, boy, sol etek, sağ etek, ton)
+    (-150, 300, -330, -20, 0.2),
+    (165, 330, 30, 350, 0.14),
+    (-78, 420, -230, 60, 0.4),
+    (92, 440, -40, 240, 0.3),
+    (0, 518, -150, 150, 0.62),
+    (-215, 190, -400, -90, 0.12),
+    (238, 205, 120, 400, 0.08),
+    (-120, 170, -250, 20, 0.26),
+    (120, 185, -10, 260, 0.2),
+  ];
+  for (final (i, (x, boy, sol, sag, ton)) in yuzler.indexed) {
+    final tepe = Offset(x, -boy);
+    final orta = x + (sag - sol) * 0.06 * (i.isEven ? 1 : -1);
+    final ls = Offset(x - (x - sol) * 0.42, -boy * 0.66);
+    final rs = Offset(x + (sag - x) * 0.38, -boy * 0.7);
+    final isikli = Path()
+      ..moveTo(tepe.dx, tepe.dy)
+      ..lineTo(ls.dx, ls.dy)
+      ..lineTo(sol, 40)
+      ..lineTo(orta, 40)
+      ..lineTo(x + 6, -boy * 0.52)
+      ..close();
+    final golge = Path()
+      ..moveTo(tepe.dx, tepe.dy)
+      ..lineTo(rs.dx, rs.dy)
+      ..lineTo(sag, 40)
+      ..lineTo(orta, 40)
+      ..lineTo(x + 6, -boy * 0.52)
+      ..close();
+    Paint dolgu(Color a, Color b) => Paint()
+      ..shader = Gradient.linear(tepe, const Offset(0, 20), [a, b]);
+    final acik = Color.lerp(
+      const Color(0xFF2E8068),
+      const Color(0xFFA6F0D0),
+      ton,
+    )!;
+    c
+      ..drawPath(isikli, dolgu(acik, const Color(0xFF14463C)))
+      ..drawPath(
+        golge,
+        dolgu(
+          Color.lerp(acik, const Color(0xFF06201E), 0.55)!,
+          const Color(0xFF0B2C28),
+        ),
+      );
+    final cizgi = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeWidth = 1.3
+      ..color = const Color(0xFFD0FFE8).withValues(alpha: 0.16 + 0.3 * ton);
+    c.drawPath(
+      Path()
+        ..moveTo(sol, 40)
+        ..lineTo(ls.dx, ls.dy)
+        ..lineTo(tepe.dx, tepe.dy)
+        ..lineTo(rs.dx, rs.dy)
+        ..moveTo(tepe.dx, tepe.dy)
+        ..lineTo(x + 6, -boy * 0.52)
+        ..lineTo(orta, 40),
+      cizgi,
+    );
+    // İkinci yüzler: ışıklı yanda ince uzun billur dilimler.
+    for (var k = 0; k < 3; k++) {
+      final u = 0.3 + 0.2 * k + 0.08 * _hash(i * 5 + k, 81);
+      final ust = Offset(x - (x - sol) * u * 0.62, -boy * (1 - u * 0.92));
+      final dilim = Path()
+        ..moveTo(ust.dx, ust.dy)
+        ..lineTo(ust.dx - boy * 0.05, ust.dy + boy * 0.2)
+        ..lineTo(ust.dx - boy * 0.015, 40)
+        ..lineTo(ust.dx + boy * 0.09, 40)
+        ..lineTo(ust.dx + boy * 0.05, ust.dy + boy * 0.13)
+        ..close();
+      c
+        ..save()
+        ..clipPath(isikli)
+        ..drawPath(
+          dilim,
+          Paint()
+            ..shader = Gradient.linear(ust, Offset(ust.dx, 20), [
+              const Color(0xFFCFFFE8).withValues(alpha: 0.1 + 0.14 * ton),
+              const Color(0x00CFFFE8),
+            ]),
+        )
+        ..restore();
+    }
+    // İç kırıklar: kristalin damarı.
+    for (var k = 0; k < 4; k++) {
+      final u = 0.25 + 0.17 * k;
+      final y = -boy * (1 - u);
+      c.drawLine(
+        Offset(x + 3, y),
+        Offset(x - (x - sol) * u * 0.8, y + boy * 0.13),
+        cizgi..color = const Color(0xFFD0FFE8).withValues(alpha: 0.1),
+      );
+    }
+  }  // Etek pusa karışır.
+  c.drawRect(
+    const Rect.fromLTRB(-420, -190, 420, 40),
+    Paint()
+      ..blendMode = BlendMode.dstIn
+      ..shader = Gradient.linear(const Offset(0, -190), const Offset(0, 20), const [
+        Color(0xFFFFFFFF),
+        Color(0x00FFFFFF),
+      ]),
+  );
 }
