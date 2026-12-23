@@ -2115,10 +2115,10 @@ class AnimalCrate extends Crate {
     // Fenerin vurduğu ılık ışık.
     canvas.drawCircle(
       const Offset(s / 2, s - 18),
-      40,
+      58,
       Paint()
-        ..shader = Gradient.radial(const Offset(s / 2, s - 18), 40, [
-          const Color(0xFFE0A15F).withValues(alpha: 0.18),
+        ..shader = Gradient.radial(const Offset(s / 2, s - 18), 58, [
+          const Color(0xFFE0A15F).withValues(alpha: 0.32),
           const Color(0xFFE0A15F).withValues(alpha: 0),
         ]),
     );

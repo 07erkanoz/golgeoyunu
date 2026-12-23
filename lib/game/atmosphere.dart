@@ -10,6 +10,7 @@ import 'doku_derinkuyu.dart';
 import 'doku_dag.dart';
 import 'doku_ergenekon.dart';
 import 'doku_erlik.dart';
+import 'doku_gemi.dart';
 import 'doku_gok.dart';
 import 'doku_kaf.dart';
 import 'doku_ic_mekan.dart';
@@ -40,17 +41,6 @@ part 'backdrops_ski.dart';
 /// siluet katmanları.
 class Backdrop extends Component with HasGameReference<GolgeGame> {
   double _t = 0;
-
-  /// Gemi ambarının her sütundaki tavanı ve tabanı (satır), bölüm başına
-  /// bir kez hesaplanır.
-  List<(int, int)?>? _hold;
-  Object? _holdFor;
-
-  /// Ambar bandının (tavan, taban) dünyadaki yumuşatılmış yeri: oda
-  /// değişince arka plan bir anda sıçramaz, süzülerek yerine gelir.
-  double? _holdTop;
-  double? _holdBottom;
-  double _holdT = 0;
 
   /// Ormanda ara ara bir kuş öter (uzakta ya da yakında).
   double _birdT = 3;
@@ -1147,7 +1137,7 @@ class ScreenEffects extends Component with HasGameReference<GolgeGame> {
       }
       _snow(canvas, w, h, cam);
       canvas.restore();
-    } else {
+    } else if (theme != LevelTheme.ark || !GemiMekan.guvertede(cam.x, cam.y)) {
       _embers(canvas, w, h, cam.x, theme);
     }
 

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flutter/foundation.dart';
 
+import 'doku_gemi.dart' show gemiGuverte;
 import 'doku_kar.dart';
 import 'doku_gok.dart';
 import 'doku_kule.dart';
@@ -368,7 +369,11 @@ class TerrainComponent extends Component with HasGameReference<GolgeGame> {
         _ink,
       );
       if (theme.indoor) {
-        canvas.drawRect(Rect.fromLTRB(-m, -m, lv.pixelWidth + m, 0.5), _ink);
+        // Gemi'nin güvertesinde tavan yok: üstü tufanın göğü.
+        final sag = theme == LevelTheme.ark
+            ? gemiGuverte * kTile.toDouble()
+            : lv.pixelWidth + m;
+        canvas.drawRect(Rect.fromLTRB(-m, -m, sag, 0.5), _ink);
       }
     }
     if (theme == LevelTheme.ergenekon) _pitShade(canvas);
