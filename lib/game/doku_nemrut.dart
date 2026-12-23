@@ -316,19 +316,33 @@ void paintSeatedGod(
     );
     c.restore();
   } else {
-    // Kırık boyun: dişli kenar.
-    final neck = Path()..moveTo(X(-16), Y(244));
-    for (var k = 0; k <= 6; k++) {
-      neck.lineTo(
-        X(-16 + 32 * k / 6),
-        Y(250 + (k.isEven ? 8 : 2) + 4 * _hash(seed + k, 23)),
-      );
-    }
-    neck
-      ..lineTo(X(16), Y(244))
+    // Kırık boyun: alçak, eğik kopmuş kütük; üstünde taşın açık iç yüzü.
+    // (Dişli ve kenarı ışıklı çizilince taç gibi okunuyordu.)
+    final yon = _hash(seed, 23) < 0.5 ? -1.0 : 1.0;
+    double u(double v) => X(v * yon);
+    final boyun = Path()
+      ..moveTo(u(-24), Y(240))
+      ..quadraticBezierTo(u(-19), Y(246), u(-19), Y(254))
+      ..lineTo(u(-9), Y(256.5))
+      ..lineTo(u(2), Y(252.5))
+      ..lineTo(u(12), Y(251))
+      ..lineTo(u(19), Y(247))
+      ..quadraticBezierTo(u(20), Y(243), u(25), Y(240))
       ..close();
-    c.drawPath(neck, fill);
-    c.drawPath(neck, rim);
+    c
+      ..drawPath(boyun, fill)
+      ..drawPath(
+        Path()
+          ..moveTo(u(-19), Y(254))
+          ..lineTo(u(-9), Y(256.5))
+          ..lineTo(u(2), Y(252.5))
+          ..lineTo(u(12), Y(251))
+          ..lineTo(u(19), Y(247))
+          ..quadraticBezierTo(u(4), Y(245), u(-19), Y(254))
+          ..close(),
+        Paint()..color = Color.lerp(stone, light, 0.22)!,
+      )
+      ..drawLine(Offset(u(-6), Y(249)), Offset(u(-2), Y(238)), carve);
   }
   // Kar: omuzlarda, kucakta, dizlerde, basamaklarda (tümsekli ince örtü).
   void cap(double l, double r, double y, double t) {

@@ -92,6 +92,16 @@ class DawnShadows extends PositionComponent with HasGameReference<GolgeGame> {
     if (_started) _t += dt;
   }
 
+  /// Kamera bu alana ne kadar girdi (0-1): ufuktaki güneş buna göre
+  /// doğuya kayar.
+  double yakin(double x) {
+    const pay = 14.0 * kTile;
+    final k = math
+        .min((x - (c0 * kTile - pay)) / pay, ((c1 + 1) * kTile + pay - x) / pay)
+        .clamp(0.0, 1.0);
+    return k * k * (3 - 2 * k);
+  }
+
   /// x şafak alanının içinde mi.
   bool covers(double x) => x >= c0 * kTile && x <= (c1 + 1) * kTile;
 
@@ -103,34 +113,31 @@ class DawnShadows extends PositionComponent with HasGameReference<GolgeGame> {
     final k = sun;
     // Doğan güneş: alanın doğu ucunda, ufuktan yükselir.
     final sunAt = Offset(right - 2 * kTile, _floor - (2.5 + 8 * k) * kTile);
-    canvas.drawCircle(
-      sunAt,
-      150,
-      Paint()
-        ..shader = Gradient.radial(sunAt, 150, [
-          const Color(0xFFFFD08A).withValues(alpha: 0.55),
-          const Color(0xFFFF9A50).withValues(alpha: 0.18),
-          const Color(0x00FF9A50),
-        ], const [0, 0.35, 1]),
-    );
-    canvas.drawCircle(
-      sunAt,
-      22,
-      Paint()..color = const Color(0xFFFFE6B0).withValues(alpha: 0.95),
-    );
-    // Güneş ışığı: doğudan vuran sıcak, alçak ışık.
-    canvas.drawRect(
-      Rect.fromLTRB(left, top, right, _floor),
-      Paint()
-        ..shader = Gradient.linear(
-          Offset(right, top),
-          Offset(left, _floor),
-          [
-            const Color(0xFFFFC27A).withValues(alpha: 0.14 + 0.08 * k),
-            const Color(0xFFFF9A50).withValues(alpha: 0.03),
-          ],
-        ),
-    );
+    // Güneşin kendisi ufukta, dağın ardında çizilir (backdrops_east.dart);
+    // burada yalnız alana vuran sıcak ışık var. Her yana sönerek biter:
+    // düz bir dikdörtgen, sağ kenarda bıçak gibi kesiliyordu.
+    final yaricap = math.max(right - left, 26.0 * kTile) * 0.95;
+    canvas
+      ..save()
+      ..clipRect(
+        Rect.fromLTRB(left - yaricap, top - yaricap, right + yaricap, _floor),
+      )
+      ..drawCircle(
+        sunAt,
+        yaricap,
+        Paint()
+          ..shader = Gradient.radial(
+            sunAt,
+            yaricap,
+            [
+              const Color(0xFFFFC27A).withValues(alpha: 0.3 + 0.06 * k),
+              const Color(0xFFFF9A50).withValues(alpha: 0.13 + 0.04 * k),
+              const Color(0x00FF9A50),
+            ],
+            const [0, 0.4, 1],
+          ),
+      )
+      ..restore();
     // Tanrıların gölgeleri: heykelin ardındaki taşa uzanan yumuşak
     // karanlık (güneş alçakken uzun ve yüksek), zeminde seçik kenarlı bant
     // (oyunun kuralı: Kandilciler yalnız burada yürür).

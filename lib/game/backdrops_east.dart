@@ -805,7 +805,6 @@ extension _EastBackdrops on Backdrop {
     );
   }
 
-
   // ------------------------------------------------------------ Nemrut
 
   /// Nemrut: kışın taş tanrılar; başları ayaklarının dibine düşmüş.
@@ -855,16 +854,24 @@ extension _EastBackdrops on Backdrop {
     // Tümülüs: dağın tepesinde çakıl taşından yapma koni.
     final tx = w * 0.5 - cam.x * 0.02;
     if (variant == 1) {
-      final sunY = h * (0.62 - 0.35 * dawn);
+      // Tek güneş: "Şafağın Gölgeleri"nde doğudan, alçaktan doğar.
+      final safak = game.dawn;
+      final kay = safak?.yakin(cam.x) ?? 0;
+      final sunY = ui.lerpDouble(
+        h * (0.62 - 0.35 * dawn),
+        h * (0.45 - 0.2 * (safak?.sun ?? 0)),
+        kay,
+      )!;
+      final sunX = ui.lerpDouble(tx, w * 0.8, kay)!;
       _lightLeak(
         canvas,
-        Offset(tx, sunY),
+        Offset(sunX, sunY),
         h * 0.8,
         0.35 * dawn,
         const Color(0xFFFFC080),
       );
       canvas.drawCircle(
-        Offset(tx, sunY),
+        Offset(sunX, sunY),
         h * 0.06,
         Paint()..color = const Color(0xFFFFE6B8),
       );
@@ -1563,6 +1570,7 @@ extension _EastBackdrops on Backdrop {
       dark: const Color(0xFF2E4A34),
       salt: 4,
     );
+    _ormanTabani(canvas, w, h, cam.x * 0.22, dy, 0, const Color(0xFF3A5E42));
     // Işık huzmeleri: yaprak aralarından eğik iner, toz içinde parlar.
     for (var i = 0; i < 6; i++) {
       final span = w + 700;
@@ -1595,6 +1603,7 @@ extension _EastBackdrops on Backdrop {
       dark: const Color(0xFF1A3020),
       salt: 9,
     );
+    _ormanTabani(canvas, w, h, cam.x * 0.42, dy, 1, const Color(0xFF1E3826));
     // Yaprak tavanı: tepeden sarkan, dalgalı koyu yeşil örtü.
     _ridge(
       canvas,
@@ -1624,6 +1633,41 @@ extension _EastBackdrops on Backdrop {
         );
       }
     }, salt: 21);
+  }
+
+  /// Ormanın uzak tabanı: gövdelerin dibini örten çalılı toprak. Çukurların
+  /// ardında ağaçlar boşlukta bitmesin; aşağısı loşluğa iner.
+  void _ormanTabani(
+    Canvas canvas,
+    double w,
+    double h,
+    double offset,
+    double dy,
+    int kat,
+    Color renk,
+  ) {
+    final y = h * (0.905 + 0.012 * kat) + dy;
+    final yol = Path()..moveTo(-10, h + 40);
+    for (var x = -10.0; x <= w + 10; x += 7) {
+      final u = x + offset;
+      // Tümsek, üstünde eğrelti ve ot öbekleri.
+      final ot =
+          math.max(0.0, math.sin(u * 0.043 + kat * 2)) *
+          (5 + 5 * math.sin(u * 0.9).abs());
+      yol.lineTo(x, y - 7 * math.sin(u * 0.011 + kat) - ot);
+    }
+    yol
+      ..lineTo(w + 10, h + 40)
+      ..close();
+    canvas.drawPath(
+      yol,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(0, y - 16),
+          Offset(0, y + h * 0.13),
+          [renk, Color.lerp(renk, const Color(0xFF0A140C), 0.85)!],
+        ),
+    );
   }
 
   /// Ağaç gövdeleri: koyu ağaçlar ve ak kayınlar (kara benekli ak gövde,

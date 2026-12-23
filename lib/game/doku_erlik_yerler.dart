@@ -1,4 +1,4 @@
-// Erlik'in katı boş bir karanlık değil: Altay anlatılarındaki demir saray,
+// Erlik'in katı boş bir karanlık değil: dokuz ırmağın başındaki kara otağ,
 // boğa boynuzlu kara kapı, ölmüş devin kaburgaları ve dallarında kut
 // kafesleri asılı kuru ağaç. Hepsi mor karanlıkta, yalnız kenarları ırmağın
 // soğuk ışığını alır.
@@ -189,62 +189,338 @@ void _kaburga(Canvas c) {
   }
 }
 
-/// Demir saray: kat kat burçlar, mazgallarda mor ışık, önünde asma köprü.
+/// Erlik'in sarayı: Altay anlatılarında insan gözyaşından dokuz ırmağın
+/// birleştiği yerde durur, çevresinin ağacı da otu da demirdir. Burada taş
+/// bir şato değil, bozkırın kara otağı: dokuz basamaklı bir kurganın üstünde
+/// demir levhalardan dev bir koni çadır, kapısında boğa kafatası, önünde
+/// dokuz tuğ. (Otağ biçimi bizim yorumumuz; dokuz ırmak ve demir ağaçlar
+/// anlatıdan.)
 void _saray(Canvas c) {
-  void burc(double x, double w, double h, int t) {
-    final r = Rect.fromLTRB(x - w / 2, -h, x + w / 2, 0);
-    final p = Path()
-      ..addRect(r)
-      ..moveTo(r.left - 7, -h)
-      ..lineTo(x, -h - w * 2.1)
-      ..lineTo(r.right + 7, -h)
+  // Kurgan: aşağıdan yukarı daralan dokuz basamak.
+  double yari(double k) => 392 - k * 21;
+  double kat(double k) => -k * 17;
+  for (var k = 0; k < 9; k++) {
+    final b = Path()
+      ..moveTo(-yari(k + 0.0), kat(k + 0.0))
+      ..lineTo(-yari(k + 0.0) + 9, kat(k + 1.0))
+      ..lineTo(yari(k + 0.0) - 9, kat(k + 1.0))
+      ..lineTo(yari(k + 0.0), kat(k + 0.0))
       ..close();
-    c.drawPath(p, _dolgu(Rect.fromLTRB(r.left, -h - w * 2, r.right, 0)));
-    c.drawPath(p, _cizgi(1.3, 0.34));
-    c.drawLine(
-      Offset(r.right - 1, -h),
-      Offset(r.right - 1, -8),
-      _cizgi(1.8, 0.36),
-    );
-    for (var y = -h + 26, k = 0; y < -40; y += 42, k++) {
-      if (_hash(t * 9 + k, 7) < 0.35) continue;
-      final m = Rect.fromCenter(center: Offset(x, y), width: 5, height: 17);
-      c.drawRRect(
-        RRect.fromRectAndRadius(m, const Radius.circular(2.5)),
-        Paint()..color = _mor.withValues(alpha: 0.85),
+    c
+      ..drawPath(b, _dolgu(const Rect.fromLTRB(-392, -160, 392, 0)))
+      ..drawLine(
+        Offset(-yari(k + 0.0) + 9, kat(k + 1.0)),
+        Offset(yari(k + 0.0) - 9, kat(k + 1.0)),
+        _cizgi(1.5, 0.42),
       );
-      _isik(c, Offset(x, y), 20, _mor, 0.32);
+    for (var i = 0; i < 7; i++) {
+      final x =
+          -yari(k + 0.0) + (i + _hash(k * 9 + i, 31)) / 7 * 2 * yari(k + 0.0);
+      c.drawLine(
+        Offset(x, kat(k + 0.0) - 2),
+        Offset(x + 2, kat(k + 1.0) + 3),
+        _cizgi(1, 0.14),
+      );
     }
   }
 
-  for (final (i, (x, w, h)) in const [
-    (-330.0, 40.0, 130.0),
-    (330.0, 40.0, 140.0),
-    (-250.0, 46.0, 196.0),
-    (252.0, 46.0, 188.0),
-    (-168.0, 52.0, 262.0),
-    (170.0, 52.0, 254.0),
-    (-86.0, 56.0, 330.0),
-    (88.0, 56.0, 318.0),
-    (0.0, 74.0, 412.0),
-  ].indexed) {
-    burc(x, w, h, i);
+  // Bir otağ: levha duvar, kafes, bombeli dam, tündük.
+  void otag(double x, double y, double r, {required bool dev}) {
+    // Dam koni: Altay ayılı gibi, sırıkları tepede çatılır (kubbe değil).
+    final duvar = r * 0.56, dam = r * 0.98;
+    final govde = Path()
+      ..moveTo(x - r, y)
+      ..lineTo(x - r * 1.02, y - duvar)
+      ..lineTo(x - r * 1.12, y - duvar + r * 0.05)
+      ..quadraticBezierTo(
+        x - r * 0.52,
+        y - duvar - dam * 0.46,
+        x - r * 0.12,
+        y - duvar - dam,
+      )
+      ..lineTo(x + r * 0.12, y - duvar - dam)
+      ..quadraticBezierTo(
+        x + r * 0.52,
+        y - duvar - dam * 0.46,
+        x + r * 1.12,
+        y - duvar + r * 0.05,
+      )
+      ..lineTo(x + r * 1.02, y - duvar)
+      ..lineTo(x + r, y)
+      ..close();
+    // Tepeden taşan çadır sırıkları.
+    for (var i = -3; i <= 3; i++) {
+      final u = i / 3;
+      c
+        ..drawLine(
+          Offset(x + u * r * 0.1, y - duvar - dam + 6),
+          Offset(x - u * r * 0.2, y - duvar - dam * (1.24 - 0.05 * u.abs())),
+          _cizgi(dev ? 5 : 3, 1)..color = _koyu,
+        )
+        ..drawLine(
+          Offset(x + u * r * 0.1 + 1, y - duvar - dam + 6),
+          Offset(
+            x - u * r * 0.2 + 1,
+            y - duvar - dam * (1.24 - 0.05 * u.abs()),
+          ),
+          _cizgi(1.1, 0.55),
+        );
+    }
+    final b = govde.getBounds();
+    // Tündükten yükselen soğuk duman ve ışık.
+    _isik(c, Offset(x, b.top), r * 0.62, _mor, dev ? 0.5 : 0.36);
+    c
+      ..drawPath(govde, Paint()..color = _koyu)
+      ..drawPath(govde, _dolgu(b))
+      ..save()
+      ..clipPath(govde);
+    // Damın demir dilimleri tündükte toplanır.
+    for (var i = -5; i <= 5; i++) {
+      final u = i / 5.4;
+      c.drawPath(
+        Path()
+          ..moveTo(x + r * 1.03 * u, y - duvar)
+          ..quadraticBezierTo(
+            x + r * 0.5 * u,
+            y - duvar - dam * 0.5,
+            x + r * 0.15 * u,
+            y - duvar - dam,
+          ),
+        _cizgi(dev ? 1.6 : 1.1, 0.3),
+      );
+    }
+    for (final k in const [0.24, 0.5, 0.74]) {
+      final yy = y - duvar - dam * k;
+      final en = r * (1.02 - k * 0.98);
+      c.drawPath(
+        Path()
+          ..moveTo(x - en, yy + r * 0.03)
+          ..quadraticBezierTo(x, yy + r * 0.12, x + en, yy + r * 0.03),
+        _cizgi(dev ? 2.6 : 1.5, 0.3),
+      );
+    }
+    // Duvarın kafesi: aralarından içerideki mor ışık sızar.
+    final kafes = Rect.fromLTRB(
+      x - r,
+      y - duvar * 0.86,
+      x + r,
+      y - duvar * 0.2,
+    );
+    c.drawRect(kafes, Paint()..color = _mor.withValues(alpha: 0.42));
+    final adim = dev ? 20.0 : 13.0;
+    for (var q = kafes.left - kafes.height; q < kafes.right; q += adim) {
+      c
+        ..drawLine(
+          Offset(q, kafes.bottom),
+          Offset(q + kafes.height, kafes.top),
+          Paint()
+            ..strokeWidth = adim * 0.34
+            ..color = _govde,
+        )
+        ..drawLine(
+          Offset(q, kafes.top),
+          Offset(q + kafes.height, kafes.bottom),
+          Paint()
+            ..strokeWidth = adim * 0.34
+            ..color = _govde,
+        );
+    }
+    // Kuşak: perçinli demir şerit, üstünde koçboynuzu.
+    final kus = Rect.fromLTRB(
+      x - r * 1.1,
+      y - duvar * 1.06,
+      x + r * 1.1,
+      y - duvar * 0.86,
+    );
+    c
+      ..drawRect(kus, Paint()..color = _koyu)
+      ..drawLine(kus.topLeft, kus.topRight, _cizgi(1.4, 0.5))
+      ..drawLine(kus.bottomLeft, kus.bottomRight, _cizgi(1.2, 0.4));
+    final bez = kus.height * 1.5;
+    for (var q = kus.left + bez / 2; q < kus.right; q += bez) {
+      for (final yon in const [-1.0, 1.0]) {
+        c.drawArc(
+          Rect.fromCenter(
+            center: Offset(q + yon * bez * 0.2, kus.center.dy),
+            width: bez * 0.36,
+            height: kus.height * 0.62,
+          ),
+          yon < 0 ? 0 : math.pi * 0.1,
+          math.pi * 1.4,
+          false,
+          _cizgi(dev ? 1.6 : 1, 0.5),
+        );
+      }
+    }
+    c
+      ..restore()
+      ..drawPath(govde, _cizgi(dev ? 2 : 1.4, 0.46));
+    // Kapı: ağır keçe örtü, kenarından ışık.
+    final kw = r * 0.24, kh = duvar * 0.94;
+    final kapi = Path()
+      ..moveTo(x - kw, y)
+      ..lineTo(x - kw * 0.86, y - kh)
+      ..lineTo(x + kw * 0.86, y - kh)
+      ..lineTo(x + kw, y)
+      ..close();
+    c
+      ..drawPath(kapi, Paint()..color = const Color(0xFF07040D))
+      ..drawPath(kapi, _cizgi(dev ? 2.4 : 1.4, 0.66));
+    _isik(c, Offset(x, y - kh * 0.4), kw * 2.1, _mor, 0.42);
+    // Tündük: çember ve çapraz çubuklar.
+    final tun = Rect.fromCenter(
+      center: Offset(x, y - duvar - dam),
+      width: r * 0.42,
+      height: r * 0.1,
+    );
+    c
+      ..drawOval(tun, Paint()..color = _koyu)
+      ..drawOval(
+        tun.deflate(r * 0.018),
+        Paint()..color = _mor.withValues(alpha: 0.75),
+      )
+      ..drawOval(tun, _cizgi(dev ? 2.6 : 1.6, 0.7));
   }
-  const sur = Rect.fromLTRB(-392, -84, 392, 0);
-  c.drawRect(sur, _dolgu(sur));
-  for (var x = -390.0; x < 388; x += 26) {
-    c.drawRect(Rect.fromLTWH(x, -97, 15, 14), Paint()..color = _govde);
+
+  // Demir ağaçlar: dalı budağı köşeli, yaprağı bıçak.
+  for (final (x, b) in const [
+    (-366.0, 1.0),
+    (364.0, 1.08),
+    (-318.0, 0.72),
+    (322.0, 0.7),
+  ]) {
+    c
+      ..save()
+      ..translate(x, kat(x.abs() > 340 ? 0.6 : 3))
+      ..scale(b);
+    c.drawLine(Offset.zero, const Offset(3, -128), _cizgi(7, 1)..color = _koyu);
+    c.drawLine(const Offset(3, 0), const Offset(6, -128), _cizgi(1.3, 0.5));
+    for (var k = 0; k < 6; k++) {
+      final yon = k.isEven ? -1.0 : 1.0;
+      final y = -38.0 - k * 17;
+      final u = Offset(3 + yon * (44 - k * 4), y - 30);
+      c
+        ..drawLine(Offset(2, y), u, _cizgi(3.4, 1)..color = _koyu)
+        ..drawLine(Offset(2, y), u, _cizgi(1, 0.45));
+      for (var q = 1; q < 4; q++) {
+        final o = Offset.lerp(Offset(2, y), u, q / 3)!;
+        final yap = Path()
+          ..moveTo(o.dx, o.dy)
+          ..lineTo(o.dx + yon * 5, o.dy + 8)
+          ..lineTo(o.dx + yon * 2, o.dy + 18)
+          ..lineTo(o.dx - yon * 3, o.dy + 8)
+          ..close();
+        c
+          ..drawPath(yap, Paint()..color = _govde)
+          ..drawPath(yap, _cizgi(0.9, 0.5));
+      }
+    }
+    c.restore();
   }
-  c.drawLine(const Offset(-392, -84), const Offset(392, -84), _cizgi(1.4, 0.3));
-  final kapi = Path()
-    ..moveTo(-33, 0)
-    ..lineTo(-33, -52)
-    ..quadraticBezierTo(0, -112, 33, -52)
-    ..lineTo(33, 0)
+
+  // Küçük otağlar alt basamaklarda, büyüğü tepede.
+  otag(-262, kat(4), 62, dev: false);
+  otag(264, kat(4), 66, dev: false);
+  otag(0, kat(9), 172, dev: true);
+
+  // Kapının üstünde boğa kafatası; boynuzları iki yana yayılır.
+  final by = kat(9) - 172 * 0.6;
+  for (final yon in const [-1.0, 1.0]) {
+    final boy = Path()
+      ..moveTo(yon * 17, by - 12)
+      ..cubicTo(yon * 52, by - 8, yon * 84, by - 16, yon * 98, by - 58)
+      ..cubicTo(yon * 90, by - 34, yon * 58, by - 30, yon * 15, by - 30)
+      ..close();
+    c
+      ..drawPath(boy, Paint()..color = const Color(0xFF4A3C66))
+      ..drawPath(boy, _cizgi(1.8, 0.8));
+  }
+  final kafa = Path()
+    ..moveTo(-20, by - 30)
+    ..quadraticBezierTo(0, by - 38, 20, by - 30)
+    ..quadraticBezierTo(20, by - 12, 11, by + 4)
+    ..lineTo(8, by + 24)
+    ..quadraticBezierTo(0, by + 30, -8, by + 24)
+    ..lineTo(-11, by + 4)
+    ..quadraticBezierTo(-20, by - 12, -20, by - 30)
     ..close();
-  c.drawPath(kapi, Paint()..color = const Color(0xFF07040D));
-  c.drawPath(kapi, _cizgi(2, 0.6));
-  _isik(c, const Offset(0, -34), 74, _mor, 0.34);
+  c
+    ..drawPath(kafa, Paint()..color = const Color(0xFF54466E))
+    ..drawPath(kafa, _cizgi(1.8, 0.85));
+  for (final yon in const [-1.0, 1.0]) {
+    c.drawOval(
+      Rect.fromCenter(center: Offset(yon * 10, by - 13), width: 9, height: 7),
+      Paint()..color = _mor,
+    );
+    _isik(c, Offset(yon * 10, by - 13), 18, _mor, 0.6);
+  }
+
+  // Dokuz tuğ: ucu mızraklı direklerde at kılı püsküller.
+  for (var i = 0; i < 9; i++) {
+    // Beşi solda, dördü sağda; kapının önü açık kalır.
+    final u = i < 5 ? i - 5 : i - 4;
+    final x = u * 44.0 + (u > 0 ? 26 : -26);
+    final alt = kat(9.0 - math.max(0, u.abs() - 3) * 1.4);
+    final ust = alt - 128 - (4 - u.abs()) * 7;
+    c
+      ..drawLine(Offset(x, alt), Offset(x, ust), _cizgi(4, 1)..color = _koyu)
+      ..drawLine(Offset(x + 1.4, alt), Offset(x + 1.4, ust), _cizgi(1, 0.55))
+      ..drawPath(
+        Path()
+          ..moveTo(x, ust - 20)
+          ..lineTo(x + 5, ust - 6)
+          ..lineTo(x, ust)
+          ..lineTo(x - 5, ust - 6)
+          ..close(),
+        Paint()..color = _kenar.withValues(alpha: 0.85),
+      );
+    for (var t = 0; t < 7; t++) {
+      final sx = (t - 3) * 2.6;
+      c.drawPath(
+        Path()
+          ..moveTo(x + sx * 0.4, ust + 6)
+          ..quadraticBezierTo(
+            x + sx * 1.6,
+            ust + 24,
+            x + sx + 3,
+            ust + 46 - t % 3 * 5,
+          ),
+        _cizgi(2.2, 0.5),
+      );
+    }
+  }
+  // Dokuz ırmak: kurganın eteğinden inen gözyaşları.
+  for (var i = 0; i < 9; i++) {
+    final u = i - 4.0;
+    final x0 = u * 38;
+    final yol = Path()..moveTo(x0, kat(8));
+    var x = x0;
+    for (var k = 8; k > 0; k--) {
+      final y = kat(k.toDouble());
+      final n = x + u * 4.4 + (_hash(i * 11 + k, 33) - 0.5) * 9;
+      yol
+        ..lineTo(x, y + 6)
+        ..quadraticBezierTo(x, y + 14, n, y + 17);
+      x = n;
+    }
+    c
+      ..drawPath(
+        yol,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 8
+          ..color = const Color(0xFF6A8AE0).withValues(alpha: 0.16),
+      )
+      ..drawPath(
+        yol,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 2.6
+          ..color = const Color(0xFFA8BCF6).withValues(alpha: 0.62),
+      );
+  }
 }
 
 /// Kut ağacı: yaprağı olmayan ulu ağaç; dallarında çalınmış kutların
@@ -343,7 +619,7 @@ class ErlikYerleri extends Component with HasGameReference<GolgeGame> {
   static final _tur = <(void Function(Canvas), Rect)>[
     (_karaKapi, const Rect.fromLTRB(-200, -510, 200, 6)),
     (_kaburga, const Rect.fromLTRB(-400, -350, 505, 6)),
-    (_saray, const Rect.fromLTRB(-405, -580, 405, 6)),
+    (_saray, const Rect.fromLTRB(-425, -545, 425, 6)),
     (_kutAgaci, const Rect.fromLTRB(-340, -480, 340, 14)),
   ];
   final _baski = <int, Baski>{};
