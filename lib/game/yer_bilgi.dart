@@ -258,6 +258,27 @@ const _bolgeler = <int, Map<int, (String, String)>>{
 /// Bölge adından ayrı, tek tek duran anıtlar: bölüm → (sütun, satır, ad,
 /// metin; Türkçe ve İngilizce).
 final _anitlar = <int, List<(int, int, String, String, String, String)>>{
+  0: [
+    (
+      396,
+      13,
+      'Ağlayan Sütun',
+      'Gövdesindeki oymalar gözyaşına, tavus gözüne ya da ağaç dalına benzetilir; sütun hep ıslaktır. Söylenceye göre yapımda ölen kölelere ağlar.',
+      'The Weeping Column',
+      'Its carvings are likened to tears, peacock eyes or branches, and the stone is always wet. Legend says it weeps for the slaves who died building it.',
+    ),
+  ],
+  16: [
+    for (final (c, r) in [(288, 23), (360, 11), (421, 23), (521, 21)])
+      (
+        c,
+        r,
+        'Kamın Kayını',
+        'Altay töreninde kam, gövdesine çentikler açılmış bir kayına çıkar; her çentik göğün bir katıdır. Katların sayısı anlatıdan anlatıya değişir.',
+        'The Shaman\'s Birch',
+        'In the Altai rite the shaman climbs a birch cut with notches, each one a layer of the sky. The number of layers varies from telling to telling.',
+      ),
+  ],
   17: [
     for (final c in [24, 74, 100, 145, 482])
       (

@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/golge_game.dart';
+import 'package:golge/game/gorevler_gok.dart';
 import 'package:golge/game/kus_yolu.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/player.dart';
@@ -18,6 +19,11 @@ Future<Player> load(GolgeGame game, double c, double r) async {
   game.onGameResize(Vector2(1280, 720));
   game.debugLoadLevel(16);
   await game.ready();
+  for (final d in game.world.children.whereType<KamDavulu>()) {
+    d
+      ..open = true
+      ..turn = 1;
+  }
   game.cinematic = false;
   final p = game.player!;
   p.position.setFrom(Level.standOn(Vector2(c * kTile, r * kTile), Player.w, Player.h));

@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 
 import 'audio.dart';
 import 'golge_game.dart';
+import 'gorevler_gok.dart';
 import 'level.dart';
 import 'mechanics.dart';
 import 'palette.dart';
@@ -34,6 +35,9 @@ class StarStream extends Component with HasGameReference<GolgeGame> {
 
   double _t = 0;
   bool _inside = false;
+
+  /// Davulu vurulana dek uyur: yatağı soluk, tozu durgun.
+  double _ak = 0;
 
   /// Testler için: Sâye akışın içinde mi.
   bool get carrying => _inside;
@@ -83,8 +87,10 @@ class StarStream extends Component with HasGameReference<GolgeGame> {
       _inside = false;
       return;
     }
+    final akar = irmakAkar(game, points.first.dx);
+    _ak = (_ak + (akar ? dt : -dt) * 0.8).clamp(0.0, 1.0);
     final (d, dir, along, at) = _nearest(p.center.toOffset());
-    final inside = d < radius && along < 0.995;
+    final inside = akar && d < radius && along < 0.995;
     if (inside && !_inside) {
       GameAudio.instance.play('glide', volume: 0.5, minGapMs: 800);
     }
@@ -122,7 +128,7 @@ class StarStream extends Component with HasGameReference<GolgeGame> {
         ..style = PaintingStyle.stroke
         ..strokeWidth = radius * 2
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFBFD8FF).withValues(alpha: 0.12),
+        ..color = const Color(0xFFBFD8FF).withValues(alpha: 0.03 + 0.09 * _ak),
     );
     canvas.drawPath(
       path,
@@ -130,14 +136,16 @@ class StarStream extends Component with HasGameReference<GolgeGame> {
         ..style = PaintingStyle.stroke
         ..strokeWidth = radius * 0.6
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFE6F0FF).withValues(alpha: 0.12),
+        ..color = const Color(0xFFE6F0FF).withValues(alpha: 0.02 + 0.1 * _ak),
     );
     // Akan tozlar.
     var total = 0.0;
     for (var i = 0; i < points.length - 1; i++) {
       total += (points[i + 1] - points[i]).distance;
     }
-    final dust = Paint()..color = const Color(0xFFF2F6FF);
+    if (_ak == 0) return;
+    final dust = Paint()
+      ..color = const Color(0xFFF2F6FF).withValues(alpha: _ak);
     final n = (total / 14).floor();
     for (var i = 0; i < n; i++) {
       final s = ((i * 14 + _t * speed) % total);

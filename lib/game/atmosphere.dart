@@ -7,6 +7,7 @@ import 'package:flame/components.dart';
 
 import 'ark_animals.dart';
 import 'doku_derinkuyu.dart';
+import 'doku_dag.dart';
 import 'doku_ergenekon.dart';
 import 'doku_erlik.dart';
 import 'doku_gok.dart';
@@ -352,7 +353,14 @@ class Backdrop extends Component with HasGameReference<GolgeGame> {
       case LevelTheme.sky:
         // Gökyolu: İstanbul'un üstünde alacakaranlık (doku_gok.dart).
         if (Cartoon.on) {
-          paintGokBackdrop(canvas, w, h, Offset(cam.x, cam.y), _t);
+          paintGokBackdrop(
+            canvas,
+            w,
+            h,
+            Offset(cam.x, cam.y),
+            _t,
+            onar: game.gorevIsik,
+          );
           break;
         }
         _gradient(canvas, rect, const [

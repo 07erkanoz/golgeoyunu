@@ -188,6 +188,9 @@ class LevelDef {
     this.stones = const [],
     this.konyaYerleri = const [],
     this.erlikYerleri = const [],
+    this.sutun,
+    this.toprak = const [],
+    this.altinKapi,
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -342,6 +345,15 @@ class LevelDef {
 
   /// Erlik'in katının yapıları (doku_erlik_yerler.dart).
   final List<(int, int, int, double, double)> erlikYerleri;
+
+  /// Yerebatan'ın Ağlayan Sütunu (sütun, satır).
+  final (int, int)? sutun;
+
+  /// Ak Ana: Kişi'nin sakladığı toprak avuçları (sütun, satır).
+  final List<(int, int)> toprak;
+
+  /// Ülgen'in Altın Kapısı (sütun, satır).
+  final (int, int)? altinKapi;
 
   /// Konya'nın Selçuklu yapıları (doku_konya_yerler.dart).
   final List<KonyaYeri> konyaYerleri;
@@ -1298,6 +1310,7 @@ const levels = <LevelDef>[
       'The Shadow Gate',
     ],
     map: kMapYerebatan,
+    sutun: (396, 13),
     echoes: [(20, 23), (134, 141), (182, 199)],
     // Su haznesinin çıkışında isteğe bağlı ritim yolu: basınca kalkan geniş
     // kaya, sonra biri yükselirken öbürü inen iki kaya; uçta bir ateşböceği.
@@ -1501,6 +1514,14 @@ const levels = <LevelDef>[
       'The Top of the Cone',
     ],
     map: kMapKule,
+    // Üç yelkovan dönünce tepedeki bacada lodos yükselir.
+    gorev: Gorev.yelkovan,
+    breathLids: [
+      (15, 86, -1, false),
+      (23, 73, -1, false),
+      (4, 44, -1, false),
+    ],
+    breathShaft: (14, 16),
     vistas: [(12, 3, 'halic')],
   ),
   LevelDef(
@@ -1604,6 +1625,12 @@ const levels = <LevelDef>[
       'The Rising Currents',
     ],
     map: kMapGokyolu,
+    gorev: Gorev.balon,
+    breathLids: [
+      (203, 9, -1, false),
+      (339, 7, -1, false),
+      (523, 7, -1, false),
+    ],
     // Kandilcilerin gök kampında boşluk: yol fenerle belirir.
     coldRuns: [(446, 8, 8)],
   ),
@@ -2310,6 +2337,7 @@ const levels = <LevelDef>[
       'Memory · "You cannot flee fear. You run alongside it. One day you get ahead of it."',
     ],
     map: kMapCig,
+    skiRun: SkiRun(bells: [205, 520, 1035]),
   ),
   LevelDef(
     title: 'XII · PERİ BACALARI',
@@ -2914,6 +2942,14 @@ const levels = <LevelDef>[
       'Memory · In moonlight the screen glows differently. "Cold light is light as well."',
     ],
     map: kMapGok,
+    // Her davul önündeki yıldız ırmağını akıtır.
+    gorev: Gorev.davul,
+    breathLids: [
+      (288, 23, -1, false),
+      (360, 11, -1, false),
+      (421, 23, -1, false),
+      (521, 21, -1, false),
+    ],
   ),
   LevelDef(
     title: 'XIV · ÖTÜKEN ORMANI',
@@ -3088,6 +3124,13 @@ const levels = <LevelDef>[
       'Memory · "Master, who broke the sun?" "Someone who wanted it all to himself, Saye."',
     ],
     map: kMapGok2,
+    gorev: Gorev.ayna,
+    breathLids: [
+      (33, 30, -1, false),
+      (88, 30, -1, false),
+      (159, 30, -1, false),
+    ],
+    altinKapi: (276, 30),
   ),
   // XX · Yeşil Kubbe: oyunun finali (docs/YESIL_KUBBE_PLANI.md).
   LevelDef(
@@ -3223,6 +3266,7 @@ const levels = <LevelDef>[
       'Memory · "Whoever holds on to a stone does not drown, Saye. But one day the stone asks you to let go."',
     ],
     map: kMapDeniz,
+    toprak: [(76, 20), (306, 33), (545, 70)],
     seaSurface: kDenizSurface,
     airPockets: kDenizAir,
     kelpBeds: kDenizKelp,

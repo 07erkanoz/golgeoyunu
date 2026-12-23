@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golge/game/golge_game.dart';
+import 'package:golge/game/gorevler_gok.dart';
 import 'package:golge/game/heavens.dart';
 import 'package:golge/game/kus_yolu.dart';
 import 'package:golge/game/level.dart';
@@ -19,6 +20,11 @@ int get _lv => levels.indexWhere((d) => identical(d.map, kMapGok));
 Future<Player> _place(GolgeGame game, double col, int row) async {
   game.debugLoadLevel(_lv);
   await game.ready();
+  for (final d in game.world.children.whereType<KamDavulu>()) {
+    d
+      ..open = true
+      ..turn = 1;
+  }
   game.cinematic = false;
   final p = game.player!;
   p.position.setFrom(

@@ -6,6 +6,7 @@ import 'package:flame/components.dart';
 
 import 'audio.dart';
 import 'golge_game.dart';
+import 'gorevler_gok.dart';
 import 'level.dart';
 import 'levels.dart';
 import 'mechanics.dart';
@@ -332,7 +333,12 @@ class ScorchZone extends PositionComponent with HasGameReference<GolgeGame> {
     return s.abs() < 0.12 ? (s < 0 ? -0.12 : 0.12) : s;
   }
 
-  bool inShade(double x) => (x - birdX).abs() < shade;
+  bool inShade(double x) => (x - birdX).abs() < shade || _aynaAltinda(x);
+
+  /// Kam aynasının çatkısı da gölge verir: çevirirken güneş yakmaz.
+  bool _aynaAltinda(double x) => game.world.children.whereType<KamAynasi>().any(
+    (a) => (a.position.x - x).abs() < KamAynasi.golge,
+  );
 
   /// Kuş, Sâye zona yaklaşana dek girişte bekler; uçuşu o an başlar.
   /// (Eskiden bölüm açılınca başlıyordu: varınca kuş nerede olursa,

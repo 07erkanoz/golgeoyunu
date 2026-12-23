@@ -1,4 +1,6 @@
 import 'golge_game.dart';
+import 'gorevler_gok.dart';
+import 'legends.dart';
 import 'derinkuyu.dart';
 import 'entities.dart';
 import 'ergenekon.dart';
@@ -22,6 +24,12 @@ typedef Amac = (String, String, (int, int) Function(GolgeGame)?);
 
 (int, int) _kapak(GolgeGame g) => _say<NefesKapagi>(g, (k) => k.open);
 (int, int) _kol(GolgeGame g) => _say<Lever>(g, (k) => k.pulled);
+/// Alınan tüyler dünyadan kalkar: kalanlardan sayılır.
+(int, int) _tuy(GolgeGame g) {
+  final hepsi = g.level.featherCells.length;
+  return (hepsi - _say<SimurgFeather>(g, (t) => !t.taken).$1, hepsi);
+}
+
 (int, int) _kafes(GolgeGame g) => _say<KutCage>(g, (k) => k.freed);
 
 final amaclar = <int, Amac>{
@@ -31,19 +39,19 @@ final amaclar = <int, Amac>{
     _kol,
   ),
   1: (
-    'Kulenin tepesine çık, Hezarfen\'in sakladığı kanatları bul',
-    'Climb to the top of the tower and find the wings Hezarfen hid',
-    null,
+    'Üç yelkovanı lodosa çevir; rüzgâr seni Hezarfen\'in kanatlarına çıkarsın',
+    'Turn the three weathervanes to the south wind; it will lift you to Hezarfen\'s wings',
+    _kapak,
   ),
   2: (
-    'Kırık güneşi izle, bulutların ardındaki Güneşin Kapısı\'na uç',
-    'Follow the broken sun and fly to the Gate of the Sun beyond the clouds',
-    null,
+    'Bağlı üç balonu çöz, taşıdıkları ışık kırık güneşe dönsün; sonra Güneşin Kapısı\'na uç',
+    'Untie the three captive balloons and send their light back to the broken sun; then fly to its Gate',
+    _kapak,
   ),
   3: (
     'Simurg\'un tüylerini topla, sunağa götür; ayna salonu açılsın',
     'Gather the Simurgh\'s feathers for the altar, and open the hall of mirrors',
-    null,
+    _tuy,
   ),
   4: (
     'Ağrı\'nın üç işaret ateşini yak; her ateşte fırtına biraz daha dinsin',
@@ -76,9 +84,9 @@ final amaclar = <int, Amac>{
     (g) => _say<KervanYarisi>(g, (k) => k.gecti),
   ),
   10: (
-    'Çığ geliyor: sığınağa kadar durma',
-    'The avalanche is coming: do not stop until the shelter',
-    null,
+    'Çığ geliyor: köylerin çanını çal, herkes uyansın; sığınağa kadar durma',
+    'The avalanche is coming: ring the village bells to wake everyone, and do not stop until the shelter',
+    (g) => _say<KoyCani>(g, (k) => k.caldi),
   ),
   11: (
     'Kapatılmış üç güvercinliği aç; kuşlar seni Uçhisar\'a taşısın',
@@ -106,9 +114,9 @@ final amaclar = <int, Amac>{
     (g) => _say<IronVein>(g, (k) => k.opening),
   ),
   16: (
-    'Göğün katlarını çık, yıldızları birleştir, güneşin eşiğine var',
-    'Climb the layers of the sky, join the stars, reach the threshold of the sun',
-    null,
+    'Kamın dört davulunu çal; yıldız ırmakları akıp seni güneşin eşiğine taşısın',
+    'Beat the shaman\'s four drums; rivers of stars will flow and carry you to the threshold of the sun',
+    _kapak,
   ),
   17: (
     'Ak Geyik\'e yol aç; Hayat Ağacı\'nın kilidini güneşe kavuştur',
@@ -116,9 +124,9 @@ final amaclar = <int, Amac>{
     (g) => _say<DeerPlate>(g, (k) => k.woke),
   ),
   18: (
-    'Tulpar\'a bin, fırtınayı geç, güneşin parçasına ulaş',
-    'Ride Tulpar through the storm and reach the piece of the sun',
-    null,
+    'Üç kam aynasını güneşe çevir, Ülgen\'in Altın Kapısı yansın; sonra Tulpar\'a bin',
+    'Turn three shaman\'s mirrors to the sun to light Ülgen\'s Golden Gate; then ride Tulpar',
+    _kapak,
   ),
   19: (
     'Kafeslerdeki ışıkları sal, ustanın kandiline ulaş',
@@ -126,9 +134,9 @@ final amaclar = <int, Amac>{
     _kafes,
   ),
   20: (
-    'Dünyanın ilk suyuna dal, Kişi\'nin sakladığı toprağı bul',
-    'Dive into the world\'s first water and find the earth that Kişi hid',
-    null,
+    'Dünyanın ilk suyuna dal, Kişi\'nin sakladığı üç avuç toprağı Ak Ana\'ya götür',
+    'Dive into the world\'s first water and bring Ak Ana the three handfuls of earth that Kişi hid',
+    (g) => _say<IlkToprak>(g, (k) => k.alindi),
   ),
 };
 
