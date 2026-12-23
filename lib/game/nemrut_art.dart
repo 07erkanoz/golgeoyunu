@@ -484,10 +484,10 @@ abstract final class NemrutArt {
       c.drawPath(
         Path()
           ..moveTo(2.4 * t, -8 * t)
-          ..lineTo(2.5 * t, -8.45 * t)
-          ..lineTo(2.9 * t, -8.3 * t)
-          ..lineTo(3.2 * t, -8.55 * t)
-          ..lineTo(3.6 * t, -8.35 * t)
+          ..lineTo(2.46 * t, -8.42 * t)
+          ..lineTo(2.8 * t, -8.46 * t)
+          ..lineTo(3.2 * t, -8.3 * t)
+          ..lineTo(3.62 * t, -8.18 * t)
           ..lineTo(3.7 * t, -8 * t)
           ..close(),
         Paint()..color = const Color(0xFF2A2432),

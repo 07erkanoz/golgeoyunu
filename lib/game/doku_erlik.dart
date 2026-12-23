@@ -1,6 +1,6 @@
 // Erlik'in katının renk ve doku katmanları (CARTOON açıkken): kâğıt oyma
 // dil, ama karanlık oyunun kendisi; hiçbir katman sahneyi aydınlatmaz.
-// Uzakta kara taştan, sivri burçlu Erlik sarayı; ortada yeraltı ırmağının
+// Uzakta basamaklı kurgan üstünde Erlik'in kara otağları; ortada yeraltı ırmağının
 // soğuk ışığını yakalayan obsidyen sivriler; tavandan sarkan kayalar ve
 // zincirle sarkan kafeslerde kut ışıkları. Işık aşağıdan, ırmaktan gelir.
 import 'dart:math' as math;
@@ -76,47 +76,64 @@ void _riverHaze(Canvas c, double w, double h, double dy, double t) {
   );
 }
 
-/// Erlik'in sarayı: kara taştan, sivri burçlu; kapısı kapalı, mazgallarında
-/// ışık yok.
+/// Uzakta Erlik'in obası: basamaklı kurganlar üstünde kara otağlar ve
+/// tuğlar (yakını doku_erlik_yerler.dart).
 void _palace(Canvas c, double w, double h, double off, double dy) {
   const span = 1400.0;
   for (var i = ((off - span) / span).floor(); i * span - off < w + span; i++) {
     final cx = i * span - off + span * (0.3 + _hash(i, 1) * 0.4);
     final base = h * 0.72 + dy;
     final p = Path();
-    // Sur ve burçlar.
-    p.addRect(Rect.fromLTRB(cx - 150, base - 70, cx + 150, base + 40));
-    for (var k = -3; k <= 3; k++) {
-      final bx = cx + k * 46;
-      final bh = 90 + (3 - k.abs()) * 38.0 + _hash(i * 7 + k, 2) * 20;
-      final bw = 16 + (3 - k.abs()) * 3.0;
-      p
-        ..addRect(Rect.fromLTRB(bx - bw / 2, base - bh, bx + bw / 2, base))
-        ..addPath(
-          Path()
-            ..moveTo(bx - bw / 2 - 3, base - bh)
-            ..lineTo(bx, base - bh - bw * 2.2)
-            ..lineTo(bx + bw / 2 + 3, base - bh)
-            ..close(),
-          Offset.zero,
-        );
+    for (var k = 0; k < 9; k++) {
+      final y = 210.0 - k * 12;
+      p.addRect(
+        Rect.fromLTRB(
+          cx - y,
+          base - (k + 1) * 9,
+          cx + y,
+          base + (k == 0 ? 40 : 0),
+        ),
+      );
     }
-    c.drawPath(p, Paint()..color = const Color(0xFF150F22));
-    // Kapı: kapalı, sivri kemer; tepesinde ırmağın soluk yansıması.
-    final gate = Path()
-      ..moveTo(cx - 18, base)
-      ..lineTo(cx - 18, base - 34)
-      ..quadraticBezierTo(cx, base - 58, cx + 18, base - 34)
-      ..lineTo(cx + 18, base)
-      ..close();
-    c.drawPath(gate, Paint()..color = const Color(0xFF07050C));
-    c.drawPath(
-      p,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = _rim.withValues(alpha: 0.14),
-    );
+    void otag(double x, double y, double r) {
+      p.addPath(
+        Path()
+          ..moveTo(x - r, y)
+          ..lineTo(x - r, y - r * 0.54)
+          ..lineTo(x - r * 1.1, y - r * 0.5)
+          ..quadraticBezierTo(x - r * 0.5, y - r, x - r * 0.1, y - r * 1.5)
+          ..lineTo(x - r * 0.2, y - r * 1.78)
+          ..lineTo(x, y - r * 1.56)
+          ..lineTo(x + r * 0.2, y - r * 1.78)
+          ..lineTo(x + r * 0.1, y - r * 1.5)
+          ..quadraticBezierTo(x + r * 0.5, y - r, x + r * 1.1, y - r * 0.5)
+          ..lineTo(x + r, y - r * 0.54)
+          ..lineTo(x + r, y)
+          ..close(),
+        Offset.zero,
+      );
+    }
+
+    otag(cx, base - 80, 78);
+    otag(cx - 146, base - 36, 34);
+    otag(cx + 150, base - 36, 30);
+    for (var k = -5; k <= 4; k++) {
+      if (k == 0) continue;
+      final x = cx + k * 25.0;
+      final ust = base - (172 - k.abs() * 8);
+      p
+        ..addRect(Rect.fromLTRB(x - 1.4, ust, x + 1.4, base - 70))
+        ..addOval(Rect.fromLTRB(x - 4, ust + 5, x + 4, ust + 24));
+    }
+    c
+      ..drawPath(p, Paint()..color = const Color(0xFF150F22))
+      ..drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = _rim.withValues(alpha: 0.14),
+      );
   }
 }
 
@@ -399,11 +416,10 @@ void paintErlikTile(Canvas c, Level lv, int col, int row, double x, double y) {
     c.drawRect(
       Rect.fromLTWH(x, y + 1, t, 4),
       Paint()
-        ..shader = Gradient.linear(
-          Offset(x, y + 1),
-          Offset(x, y + 5),
-          [_rim.withValues(alpha: 0.16), _rim.withValues(alpha: 0)],
-        ),
+        ..shader = Gradient.linear(Offset(x, y + 1), Offset(x, y + 5), [
+          _rim.withValues(alpha: 0.16),
+          _rim.withValues(alpha: 0),
+        ]),
     );
     c.drawPath(
       p,
