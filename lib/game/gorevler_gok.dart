@@ -427,6 +427,9 @@ bool irmakAkar(GolgeGame g, double x) {
 class KamAynasi extends NefesKapagi {
   KamAynasi(super.cell) : super(gateCol: -1, golgeyle: false);
 
+  /// Çatkının gölgesinin yarı genişliği (Gün Katı'nda sığınak).
+  static const double golge = 34;
+
   double _t = 0, _yan = 0;
 
   @override
@@ -451,6 +454,11 @@ class KamAynasi extends NefesKapagi {
   @override
   void render(Canvas canvas) {
     const o = Offset(0, -66);
+    // Dibindeki serin gölge.
+    canvas.drawOval(
+      const Rect.fromLTRB(-golge, -5, golge, 5),
+      Paint()..color = const Color(0x661A1830),
+    );
     if (_yan > 0) {
       // Doğuya, kapıya giden ışık demeti.
       canvas.drawPath(

@@ -8,7 +8,9 @@ import 'package:golge/game/derinkuyu.dart';
 import 'package:golge/game/entities.dart';
 import 'package:golge/game/golge_game.dart';
 import 'package:golge/game/gorevler.dart';
+import 'package:golge/game/gorevler_gok.dart';
 import 'package:golge/game/kizak.dart';
+import 'package:golge/game/kus_yolu.dart';
 import 'package:golge/game/level.dart';
 import 'package:golge/game/levels.dart';
 import 'package:golge/game/player.dart';
@@ -112,4 +114,82 @@ void main() {
       );
     }
   }
+
+  testWithGame<GolgeGame>(
+    'yıldız ırmağı davulu çalınana dek uyur',
+    GolgeGame.new,
+    (game) async {
+      final p = await load(game, 16);
+      bool tasir() =>
+          game.world.children.whereType<StarStream>().any((s) => s.carrying);
+      for (final acik in const [false, true]) {
+        for (final d in game.world.children.whereType<KamDavulu>()) {
+          d
+            ..open = acik
+            ..turn = acik ? 1 : 0;
+        }
+        p.position.setValues(300 * kTile.toDouble(), 20 * kTile.toDouble());
+        p.velocity.setZero();
+        run(game, 0.1);
+        expect(tasir(), acik);
+      }
+    },
+  );
+
+  testWithGame<GolgeGame>(
+    'kulenin bacasında rüzgâr üç yelkovan dönünce eser',
+    GolgeGame.new,
+    (game) async {
+      await load(game, 1);
+      const x = 15.5 * kTile, y = 30.5 * kTile;
+      expect(game.level.windAt(x, y), isFalse);
+      for (final k in NefesKapagi.all(game)) {
+        k.open = true;
+      }
+      game.level.breathOpen = NefesKapagi.all(game).every((k) => k.open);
+      expect(game.level.windAt(x, y), isTrue);
+    },
+  );
+
+  testWithGame<GolgeGame>(
+    'Çığ: ipe atlayan çanı çalar, altından geçen çalmaz',
+    GolgeGame.new,
+    (game) async {
+      final p = await load(game, 10);
+      final canlar = game.world.children.whereType<KoyCani>().toList();
+      expect(canlar, hasLength(3));
+      final c = canlar.first;
+      p.position.setValues(c.position.x, c.position.y - Player.h);
+      c.update(1 / 60);
+      expect(c.caldi, isFalse);
+      p.position.y -= 80;
+      c.update(1 / 60);
+      expect(c.caldi, isTrue);
+      expect(amacSayisi(game), (1, 3));
+    },
+  );
+
+  testWithGame<GolgeGame>(
+    'Ak Ana: üç avuç toprak dokununca alınır',
+    GolgeGame.new,
+    (game) async {
+      final p = await load(game, 20);
+      for (final (i, t)
+          in game.world.children.whereType<IlkToprak>().toList().indexed) {
+        final hucre = t.position / kTile.toDouble();
+        expect(
+          game.level.solid(hucre.x.floor(), hucre.y.floor()),
+          isFalse,
+          reason: '$hucre',
+        );
+        p.position.setValues(
+          t.position.x - Player.w / 2,
+          t.position.y - Player.h / 2,
+        );
+        t.update(1 / 60);
+        expect(t.alindi, isTrue);
+        expect(amacSayisi(game), (i + 1, 3));
+      }
+    },
+  );
 }
