@@ -10,6 +10,7 @@ import 'doku_yerebatan.dart';
 import 'erlik.dart' show Kormos;
 import 'entities.dart';
 import 'fairy_chimney.dart';
+import 'doku_gemi.dart';
 import 'golge_game.dart';
 import 'joy.dart';
 import 'level.dart';
@@ -1434,6 +1435,8 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
     final sparse = kind != DepthKind.cistern;
     for (final row in _rowsOf(kind)) {
       if (sparse && row.at != _Anchor.top) continue;
+      // Güvertenin üstü açık: kiriş ve kandil sarkmaz.
+      if (kind == DepthKind.ark && GemiMekan.guvertede(cam.x, cam.y)) continue;
       // Konya: buzlu saçak yalnız dışarıda; kandilin zinciri açık gökte
       // seçilmiyor, ışığı havada asılı kalıyordu, o yüzden hiç asılmaz.
       if (kind == DepthKind.konya &&

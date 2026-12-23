@@ -33,6 +33,7 @@ import 'derinkuyu.dart';
 import 'doku_derinkuyu.dart';
 import 'doku_aglayan.dart';
 import 'doku_erlik_yerler.dart';
+import 'doku_gemi.dart';
 import 'doku_ic_mekan.dart';
 import 'doku_konya_yerler.dart';
 import 'doku_otuken_taslar.dart';
@@ -1425,6 +1426,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           ),
         YerBilgisi(),
         if (level.def.theme == LevelTheme.cave) DerinkuyuMekan(),
+        if (level.def.theme == LevelTheme.ark) ..._gemi(),
         if (level.def.erlikYerleri.isNotEmpty)
           ErlikYerleri(level.def.erlikYerleri),
         if (level.def.konyaYerleri.isNotEmpty)
@@ -3167,6 +3169,12 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   double _amacSay = 0;
   double _amacBekle = 0;
 
+  /// Nuh'un Gemisi: ambarların duvarı ve güvertenin yağmuru.
+  List<Component> _gemi() {
+    final mekan = GemiMekan();
+    return [mekan, GemiYagmuru(mekan)];
+  }
+
   /// Yapılan işin yumuşak payı (0-1): arka plan buna göre değişir.
   double gorevIsik = 0;
 
@@ -3384,6 +3392,16 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   double _perdeZoom = 1;
   Rect? _perdeRect;
 
+  /// Kameranın haritanın üstüne taşma payı: Gemi'nin güvertesinde fırtınalı
+  /// gök görünsün, ekranı geminin gövdesi doldurmasın.
+  double _ustPay(Player p) {
+    if (level.def.theme != LevelTheme.ark) return 0;
+    final k = ((p.center.x / kTile - 346) / 14).clamp(0.0, 1.0);
+    return GemiMekan.guvertede(p.center.x + 9 * kTile, p.center.y)
+        ? 7 * kTile * k * k * (3 - 2 * k)
+        : 0;
+  }
+
   void _updateCamera(Player p, double dt) {
     if (vistaKind != null) {
       vistaT += dt;
@@ -3582,7 +3600,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         : target.x.clamp(halfW, level.pixelWidth - halfW);
     target.y = level.pixelHeight <= halfH * 2
         ? level.pixelHeight / 2
-        : target.y.clamp(halfH, level.pixelHeight - halfH);
+        : target.y.clamp(halfH - _ustPay(p), level.pixelHeight - halfH);
 
     if (_shake > 0.05) {
       target.add(

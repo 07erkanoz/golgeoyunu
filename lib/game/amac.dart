@@ -7,6 +7,7 @@ import 'ergenekon.dart';
 import 'erlik.dart';
 import 'nemrut.dart';
 import 'otuken.dart';
+import 'puzzles.dart';
 import 'ski_kervan.dart';
 import 'strings.dart';
 
@@ -28,6 +29,13 @@ typedef Amac = (String, String, (int, int) Function(GolgeGame)?);
 (int, int) _tuy(GolgeGame g) {
   final hepsi = g.level.featherCells.length;
   return (hepsi - _say<SimurgFeather>(g, (t) => !t.taken).$1, hepsi);
+}
+
+/// Kavuşan eşler: duvarda bekleyen gölgeler ve terazideki çift.
+(int, int) _es(GolgeGame g) {
+  final (a, b) = _say<Pedestal>(g, (p) => p.matched);
+  final (c, d) = _say<ArkScale>(g, (t) => t.solved);
+  return (a + c, b + d);
 }
 
 (int, int) _kafes(GolgeGame g) => _say<KutCage>(g, (k) => k.freed);
@@ -59,9 +67,9 @@ final amaclar = <int, Amac>{
     _kapak,
   ),
   5: (
-    'Gemide eşini bekleyen hayvanları gölgelerine kavuştur',
-    'Bring the ark\'s waiting animals back to their shadows',
-    null,
+    'Kandilciler hayvanların gölgelerini eşlerinden koparmış. Herkesi eşine kavuştur, gemi yeniden ısınsın',
+    'The Lamplighters tore the animals\' shadows from their mates. Reunite them all, and warm the ark again',
+    _es,
   ),
   6: (
     'Antiokhos\'un yıldızlarını doğru diz; göğün kapısı açılsın',
