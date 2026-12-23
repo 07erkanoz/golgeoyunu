@@ -340,7 +340,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
           active ? c.stick : Offset.zero,
         );
       case PlayerState.normal when game.skiSurface != null:
-        _updateSki(dt, dir, jump, jumpPressed);
+        _updateSki(dt, dir, jump, jumpPressed, down);
       case PlayerState.normal when steer:
         _updateNormal(dt, 0, false, false, false);
       case PlayerState.normal:
@@ -406,6 +406,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       );
     }
     hidden =
+        (skiing && crouching) ||
         (inShadow &&
             state == PlayerState.normal &&
             onGround &&
@@ -1282,7 +1283,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       _skiSpeed * math.cos(th) + math.sin(th) * 60,
       // Yokuş aşağı akışın çoğu bırakılır: kayakçı ekranda da gerçekten
       // havalanır (Alto gibi yüksek, süzülür bir zıplayış).
-      _jumpBase(math.min(vy, velocity.y)) - skiJump,
+      _jumpBase(math.min(vy, velocity.y)) - skiJump * (crouching ? 0.8 : 1),
     );
     GameAudio.instance.play('jump', volume: 0.6);
   }
@@ -1329,7 +1330,17 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     return ahead > ballistic + 4.0;
   }
 
-  void _updateSki(double dt, int dir, bool jump, bool jumpPressed) {
+  /// Dağın soluğu: karşıdan eser ([guc] 0-1). Ayaktakini yavaşlatır,
+  /// çömelen yarıp geçer. Büsbütün durdurmaz.
+  void skiWind(double guc, double dt) {
+    if (_skiAir) {
+      velocity.x = math.max(150, velocity.x - 330 * guc * dt);
+    } else if (!crouching && _skiSpeed > 170) {
+      _skiSpeed = math.max(170, _skiSpeed - 620 * guc * dt);
+    }
+  }
+
+  void _updateSki(double dt, int dir, bool jump, bool jumpPressed, bool down) {
     final s = game.skiSurface!;
     const g = 1500.0;
     if (!_skiStarted) {
@@ -1346,7 +1357,9 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     }
     _skiJumpBuf = jumpPressed ? 0.22 : math.max(0, _skiJumpBuf - dt);
     facing = 1;
-    crouching = false;
+    // Aşağı: kayağın üstünde toparlanır; hava az tutar, ışığı örtülür,
+    // başı alçalır (fenerli ipin altından geçer) ama sıçrayışı kısalır.
+    crouching = down && !_skiAir && level.def.skiRun != null;
     sneaking = false;
     onGround = false;
     final rail = _grind;
@@ -1388,15 +1401,22 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         final kut = (game.skiFx?.kut ?? 0) > 0;
         var a = g * 0.55 * math.sin(th) * (game.inMagnet(x) ? -1.4 : 1.0);
         a -=
-            _skiSpeed * 0.12 +
-            (kut ? 0 : 0.00035 * _skiSpeed * _skiSpeed.abs());
+            _skiSpeed * (crouching ? 0.05 : 0.12) +
+            (kut
+                ? 0
+                : (crouching ? 0.00019 : 0.00035) *
+                      _skiSpeed *
+                      _skiSpeed.abs());
         // Yavaşken sopalarla güçlü itiş: en dik yokuşa da ağır ağır
         // tırmanılır, hiçbir vadide sıkışıp kalınmaz.
         if (dir > 0 && _skiSpeed < 300) a += _skiSpeed < 140 ? 760 : 280;
         if (dir < 0) a -= 460 * (_skiSpeed >= 0 ? 1 : -1);
         if (game.inMagnet(x)) a -= 180;
         if (kut) a += 260;
-        _skiSpeed = (_skiSpeed + a * dt).clamp(-180.0, kut ? kutSpeed : 640.0);
+        _skiSpeed = (_skiSpeed + a * dt).clamp(
+          -180.0,
+          kut ? kutSpeed : (crouching ? 730.0 : 640.0),
+        );
         final nx = x + _skiSpeed * math.cos(th) * dt;
         // Kar hizasındaki kütüğe kayarak çıkar.
         for (final r in game.world.children.whereType<SkiRail>()) {

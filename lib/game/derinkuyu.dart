@@ -216,7 +216,17 @@ class NefesKapagi extends PositionComponent
   double _near = 0;
 
   /// Taşı çevirme süresi (saniye).
-  static const double turnTime = 1.8;
+  double get turnTime => 1.8;
+
+  /// Sözler (hints.dart): bölümün amacı, nasıl açıldığı, n. kapak açılınca.
+  String get amac => 'nefesAmac';
+  String get nasil => 'nefesKapak';
+  String acildi(int n) => 'nefes$n';
+  String get ses => 'grind';
+
+  /// Yeni açıldı (alt türler sesini, görüntüsünü ekler).
+  void opened() {}
+
   static const double _r = 23;
   static const Offset _agiz = Offset(0, -66);
 
@@ -276,12 +286,12 @@ class NefesKapagi extends PositionComponent
     _near = (_near + (near ? dt : -dt) * 2).clamp(0.0, 1.0);
     if (open) return;
     if (d.x.abs() < 40 * kTile && !p.isDead && p.onGround) {
-      game.introduceOnce('nefesAmac');
+      game.introduceOnce(amac);
     }
-    if (near && !golgeyle) game.introduceOnce('nefesKapak');
+    if (near && !golgeyle) game.introduceOnce(nasil);
     if (_turning()) {
       turn += dt / turnTime;
-      GameAudio.instance.play('grind', volume: 0.4, minGapMs: 700);
+      GameAudio.instance.play(ses, volume: 0.4, minGapMs: 700);
       if (turn >= 1) _open();
     } else {
       turn = math.max(0, turn - dt * 0.35);
@@ -294,6 +304,7 @@ class NefesKapagi extends PositionComponent
     _since = 0;
     final n = all(game).where((k) => k.open).length;
     _breathe();
+    opened();
     GameAudio.instance.play('gust', volume: 0.8);
     GameAudio.instance.play('gate', volume: 0.6);
     game.shake(2.5);
@@ -308,7 +319,7 @@ class NefesKapagi extends PositionComponent
       game.world.add(LinkPulse(position + Vector2(0, _agiz.dy), at));
       game.focus(at, hold: 0.9);
     }
-    game.introduceOnce('nefes$n');
+    game.introduceOnce(acildi(n));
   }
 
   @override

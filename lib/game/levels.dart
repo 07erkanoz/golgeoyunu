@@ -2,6 +2,7 @@
 //
 // Harita gösterimi: lib/game/level.dart başındaki açıklamaya bakın.
 
+import 'ski_kervan.dart' show SkiRun;
 import 'lesson.dart';
 import 'maps.dart';
 import 'strings.dart';
@@ -168,6 +169,7 @@ class LevelDef {
     this.lifeTree,
     this.legends = const [],
     this.gokboruRun = false,
+    this.skiRun,
     this.erzurum = 0,
     this.shadowStones = const [],
     this.shadowCracks = const [],
@@ -178,6 +180,7 @@ class LevelDef {
     this.openDoors = const {},
     this.breathLids = const [],
     this.breathShaft,
+    this.stones = const [],
     this.hairBridges = const [],
     this.houses = const [],
     this.irons = const [],
@@ -330,6 +333,9 @@ class LevelDef {
   /// Hava kapakları: (sütun, satır, açtığı kapının sütunu, yalnız gölge mi).
   final List<(int, int, int, bool)> breathLids;
 
+  /// Ötüken'in taşları: (tür, sütun, satır, boy); bkz. OtukenTaslari.
+  final List<(int, int, int, double)> stones;
+
   /// Rüzgârı ancak bütün hava kapakları açılınca esen kuyu (ilk, son sütun).
   final (int, int)? breathShaft;
 
@@ -352,6 +358,10 @@ class LevelDef {
 
   /// Kayakta Erzurum'un ufukta belirdiği sütun (0: yok); bölümün sonunda
   /// medresenin önündeki sahne oynar (erzurum_sehir.dart).
+
+  /// Kayakta fenerli ipler, dağın soluğu ve kervan (ski_kervan.dart).
+  final SkiRun? skiRun;
+
   final int erzurum;
 
   /// Bölüm başında (ozan dizesinden sonra) Defter'e yazılan efsaneler.
@@ -2125,6 +2135,34 @@ const levels = <LevelDef>[
     theme: LevelTheme.snow,
     variant: 1,
     skiSurface: kSkiPalandoken,
+    // Üç cevap: zıpla, çömel, hızlan. İpler önce tek tek, sonra kayanın ve
+    // uçurumun hemen ardında; soluk düz yerlerde eser.
+    skiRun: SkiRun(
+      ropes: [
+        118,
+        205,
+        240,
+        320,
+        410,
+        455,
+        560,
+        640,
+        835,
+        1020,
+        1110,
+        1165,
+        1260,
+        1335,
+        1455,
+        1540,
+        1690,
+        1745,
+        1815,
+        1866,
+      ],
+      breaths: [(642, 690), (790, 865), (1665, 1765)],
+      caravan: (225, 1850),
+    ),
     skiMarks: kSkiMarksPalandoken,
     skiDecor: kSkiDecorPalandoken,
     magnet: kSkiPalandokenMagnet,
@@ -2246,16 +2284,25 @@ const levels = <LevelDef>[
       (252, 25),
       (262, 25),
       (487, 25),
-      (500, 25),
-      (513, 25),
-      (526, 25),
-      (539, 25),
+      (500, 23),
+      (513, 21),
+      (526, 21),
+      (539, 23),
     ],
-    // Çıkış zincirinin önünde uçurum: gölge taşından gönderilen gölge
+    // Kandilcilerin ağzını kapattığı üç güvercinlik: uzun bacanın tepesi,
+    // tüneklerin sonu, bağın en üst terası. Üçü de açılınca kuşlar
+    // Uçhisar'ın dibinden tepesine yükselir (açmayan kalenin içinden çıkar).
+    breathLids: [
+      (90, 6, -1, false),
+      (449, 14, -1, false),
+      (524, 21, -1, false),
+    ],
+    breathShaft: (638, 640),
+    // Uçhisar'ın önünde uçurum: gölge taşından gönderilen gölge
     // boşlukta yürür, ardında mürekkep köprü bırakır.
     shadowStones: [(629, 25)],
     shadowBridges: [(631, 639, 26)],
-    albastis: [(231, 19), (247, 17), (507, 19), (532, 17)],
+    albastis: [(231, 19), (247, 17), (510, 15), (533, 14)],
     subtitle: 'İnsanlar aşağıda, periler yukarıda yaşardı.',
     theme: LevelTheme.peri,
     wings: true,
@@ -2892,6 +2939,28 @@ const levels = <LevelDef>[
       'Memory · "A tree\'s shadow falls longer than the tree, Saye. So do its roots: unseen, yet they carry the branches."',
     ],
     map: kMapOtuken,
+    // Orhun Vadisi'nin taşları, ormanın açıklıklarında.
+    stones: [
+      (0, 24, 32, 176),
+      (0, 29, 32, 138),
+      (2, 44, 32, 74),
+      (2, 47, 32, 66),
+      (2, 50, 32, 78),
+      (2, 53, 32, 62),
+      (0, 74, 32, 190),
+      (1, 95, 32, 200),
+      (0, 100, 32, 150),
+      (0, 145, 32, 168),
+      (3, 205, 32, 1.0),
+      (2, 469, 32, 72),
+      (2, 472, 32, 80),
+      (2, 475, 32, 68),
+      (0, 482, 32, 184),
+      (1, 546, 32, 190),
+      (3, 617, 32, 0.95),
+      (2, 626, 32, 74),
+      (2, 634, 32, 70),
+    ],
     vistas: [(234, 32, 'valley')],
   ),
   LevelDef(

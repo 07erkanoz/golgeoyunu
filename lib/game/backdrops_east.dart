@@ -2089,27 +2089,22 @@ extension _EastBackdrops on Backdrop {
       color: const Color(0xFF143022),
       fromTop: true,
     );
-    final leaf = Paint()..color = const Color(0xFF1C3A28);
-    final lobes = <(Offset, double)>[];
-    _repeat(w, cam.x * 0.5, 70, (x, rnd) {
+    // Sarkan kayın dalları: yaprak yaprak demetler.
+    const leaf = Color(0xFF1C3A28);
+    _repeat(w, cam.x * 0.5, 82, (x, rnd) {
       for (var k = 0; k < 3; k++) {
-        final o = Offset(
-          x + rnd.nextDouble() * 50,
-          h * (0.08 + rnd.nextDouble() * 0.1),
+        paintYaprakDemeti(
+          canvas,
+          Offset(
+            x + rnd.nextDouble() * 60,
+            h * (0.075 + rnd.nextDouble() * 0.1),
+          ),
+          30 + rnd.nextDouble() * 24,
+          rnd.nextInt(6),
+          leaf,
         );
-        final r = 18 + rnd.nextDouble() * 22;
-        if (Cartoon.on) {
-          canvas.drawCircle(
-            o + const Offset(3, 4),
-            r,
-            Paint()..color = const Color(0x33000000),
-          );
-        }
-        canvas.drawCircle(o, r, leaf);
-        lobes.add((o, r));
       }
     }, salt: 21);
-    if (Cartoon.on) paintCanopyDetail(canvas, lobes, leaf.color);
   }
 
   /// Ağaç gövdeleri: koyu ağaçlar ve ak kayınlar (kara benekli ak gövde,
@@ -2137,12 +2132,51 @@ extension _EastBackdrops on Backdrop {
       final base = h * 0.92 + dy;
       // Gövde hafif eğik, tepeye doğru incelir.
       final lean = (rnd.nextDouble() - 0.5) * 20 * scale;
-      final trunk = Path()
-        ..moveTo(bx - tw, base)
-        ..lineTo(bx - tw * 0.6 + lean, 0)
-        ..lineTo(bx + tw * 0.6 + lean, 0)
-        ..lineTo(bx + tw, base)
-        ..close();
+      // Kenarı cetvel gibi değil: budaklar, hafif kıvrımlar.
+      final trunk = Path()..moveTo(bx - tw * 1.25, base);
+      const n = 14;
+      final faz = rnd.nextDouble() * 9;
+      double yan(double v, double s) {
+        final eski = bx + s * tw * (1 - 0.4 * v) + lean * v;
+        final kok = v < 0.09 ? s * tw * 0.7 * (0.09 - v) / 0.09 : 0.0;
+        return eski +
+            kok +
+            math.sin(v * 9 + faz) * 3.2 * scale +
+            math.sin(v * 27 + faz * 2 + s) * 1.1 * scale;
+      }
+
+      for (var i = 0; i <= n; i++) {
+        trunk.lineTo(yan(i / n, -1), base * (1 - i / n));
+      }
+      for (var i = n; i >= 0; i--) {
+        trunk.lineTo(yan(i / n, 1), base * (1 - i / n));
+      }
+      trunk.close();
+      // Yukarıda dallar ve uçlarında yaprak demeti.
+      for (var k = 0; k < 2; k++) {
+        if (rnd.nextDouble() < 0.35) continue;
+        final v = 0.52 + rnd.nextDouble() * 0.22;
+        final s = rnd.nextBool() ? 1.0 : -1.0;
+        final o = Offset(yan(v, s * 0.6), base * (1 - v));
+        final u = o + Offset(s * (46 + rnd.nextDouble() * 34), -26) * scale;
+        canvas.drawPath(
+          Path()
+            ..moveTo(o.dx, o.dy)
+            ..quadraticBezierTo(o.dx + s * 22 * scale, o.dy - 6, u.dx, u.dy),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = (isBirch ? 2.6 : 4) * scale
+            ..color = isBirch ? birch.color : dark,
+        );
+        paintYaprakDemeti(
+          canvas,
+          u,
+          (24 + rnd.nextDouble() * 14) * scale,
+          rnd.nextInt(6),
+          const Color(0xFF1C3A28),
+        );
+      }
       if (Cartoon.on) paintTrunkShadow(canvas, trunk);
       canvas.drawPath(trunk, isBirch ? birch : darkP);
       if (Cartoon.on) {

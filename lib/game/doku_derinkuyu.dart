@@ -9,6 +9,7 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 
+import 'baski.dart';
 import 'golge_game.dart';
 import 'level.dart';
 
@@ -109,7 +110,7 @@ class DerinkuyuMekan extends Component with HasGameReference<GolgeGame> {
   DerinkuyuMekan() : super(priority: -1);
 
   double _t = 0;
-  final _resim = <int, Picture>{};
+  final _resim = <int, Baski>{};
 
   @override
   void update(double dt) => _t += dt;
@@ -144,7 +145,10 @@ class DerinkuyuMekan extends Component with HasGameReference<GolgeGame> {
       canvas.save();
       canvas.translate(x, y);
       canvas.scale(k);
-      canvas.drawPicture(_resim[i] ??= _odaCiz(tur, i % 7));
+      (_resim[i] ??= Baski(
+        const Rect.fromLTRB(-185, -310, 185, 16),
+        (c) => _odaCiz(c, tur, i % 7),
+      )).draw(canvas);
       final kandil = _kandiller[tur];
       if (kandil != null) _alev(canvas, kandil, i);
       canvas.restore();
@@ -422,9 +426,7 @@ void _kup(Canvas c, Offset o, double k) {
 /// Mekânların resmini çizer: 0 oda, 1 basamaklı tünel, 2 pencereli sedir,
 /// 3 sürgü taşı, 4 örülmüş ağız, 5 ahır yemlikleri, 6 şırahane, 7 tonozlu
 /// salon, 8 kaya kilise, 9 küpler, 10 taş kemer.
-Picture _odaCiz(int tur, int tohum) {
-  final rec = PictureRecorder();
-  final c = Canvas(rec);
+void _odaCiz(Canvas c, int tur, int tohum) {
   final s = 0.9 + 0.22 * _hash(tohum, 95);
   // Duvarda küçük yuvarlak hava delikleri.
   for (var k = 0; k < 2; k++) {
@@ -890,7 +892,6 @@ Picture _odaCiz(int tur, int tohum) {
     default:
       break;
   }
-  return rec.endRecording();
 }
 
 /// Tavan: elle oyulmuş, dalgalı alt kenarı kandil ışığını yakalar.
@@ -1139,4 +1140,48 @@ void paintDerinkuyuIp(Canvas c, double x, double y, int row) {
   for (var k = 0.0; k < kTile; k += 4) {
     c.drawLine(Offset(cx - 1.6, y + k + 2.6), Offset(cx + 1.6, y + k), kat);
   }
+}
+
+/// Tüf ayak: oda oyulurken tavanı taşısın diye bırakılmış kaya; tavana ve
+/// tabana doğru yayılır, yüzü kazma izli. Ardına saklanılır.
+void paintTufAyak(Canvas c, double cx, double top, double alt, int tohum) {
+  final h = alt - top;
+  final p = Path()..moveTo(cx - 30, top - 2);
+  const n = 10;
+  double en(double k) => 13 + 17 * math.pow((2 * k - 1).abs(), 3.4).toDouble();
+  for (var i = 1; i <= n; i++) {
+    final k = i / n;
+    p.lineTo(cx - en(k) - _hash(tohum + i, 120) * 2.6, top + h * k);
+  }
+  for (var i = n; i >= 0; i--) {
+    final k = i / n;
+    p.lineTo(cx + en(k) + _hash(tohum + i, 121) * 2.6, top + h * k);
+  }
+  p.close();
+  c.drawPath(
+    p,
+    Paint()
+      ..shader = Gradient.linear(
+        Offset(cx - 24, 0),
+        Offset(cx + 24, 0),
+        const [Color(0xFF4E2C1D), Color(0xFF2C170F), Color(0xFF120906)],
+        const [0, 0.45, 1],
+      ),
+  );
+  c.save();
+  c.clipPath(p);
+  c.drawRect(
+    Rect.fromLTRB(cx - 34, top, cx + 34, alt),
+    Paint()
+      ..filterQuality = FilterQuality.low
+      ..shader = _desen(0, 0),
+  );
+  c.restore();
+  c.drawPath(
+    p,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2
+      ..color = _ember.withValues(alpha: 0.28),
+  );
 }
