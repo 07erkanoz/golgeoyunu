@@ -609,7 +609,11 @@ class Narration extends Component with HasGameReference<GolgeGame> {
     _counterT += dt;
     _fireflyT += dt;
     _shadowT += dt;
+    _amacT += dt;
   }
+
+  int _amacN = -1;
+  double _amacT = 9;
 
   /// Beklerken yazılan yer bilgisi (yer_bilgi.dart): ad ve metin. Aynı yer
   /// sürdükçe kalır, null gelince söner.
@@ -1245,6 +1249,45 @@ class Narration extends Component with HasGameReference<GolgeGame> {
         final has = i < game.shadowCharges;
         final base = Offset(34 + GolgeGame.maxFireflies * 18 + 10 + i * 16, 42);
         _shadowIcon(canvas, base, has ? sa : 0.18, glow: has);
+      }
+    }
+
+    // Bölümün işi: yapılanlar dolu, kalanlar boş baklava; biri yapılınca
+    // parlar.
+    if (game.amacIlerleme case (final int n, final int t)) {
+      if (n != _amacN) {
+        if (_amacN >= 0 && n > _amacN) _amacT = 0;
+        _amacN = n;
+      }
+      final parla = 1 - (_amacT / 2.5).clamp(0.0, 1.0);
+      final x0 = 34.0 + GolgeGame.maxFireflies * 18 + 52;
+      for (var i = 0; i < t && t <= 9; i++) {
+        final c = Offset(x0 + i * 19, 36);
+        final dolu = i < n;
+        final r = 5.4 + (i == n - 1 ? 4 * parla : 0);
+        final p = Path()
+          ..moveTo(c.dx, c.dy - r)
+          ..lineTo(c.dx + r * 0.8, c.dy)
+          ..lineTo(c.dx, c.dy + r)
+          ..lineTo(c.dx - r * 0.8, c.dy)
+          ..close();
+        if (dolu) {
+          glowDot(
+            canvas,
+            c,
+            13 + 12 * parla,
+            const Color(0xFFFFC46B),
+            0.3 + 0.4 * parla,
+          );
+        }
+        canvas.drawPath(
+          p,
+          Paint()
+            ..style = dolu ? PaintingStyle.fill : PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = const Color(0xFFFFD79A)
+                .withValues(alpha: dolu ? 0.9 : 0.42),
+        );
       }
     }
 
