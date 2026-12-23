@@ -35,6 +35,7 @@ import 'doku_aglayan.dart';
 import 'doku_erlik_yerler.dart';
 import 'doku_gemi.dart';
 import 'doku_ic_mekan.dart';
+import 'doku_kubbe.dart';
 import 'doku_konya_yerler.dart';
 import 'doku_otuken_taslar.dart';
 import 'doku_peri_yerler.dart';
@@ -1432,6 +1433,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         if (level.def.konyaYerleri.isNotEmpty)
           KonyaYerleri(level.def.konyaYerleri),
         if (level.def.icMekan.isNotEmpty) IcMekanlar(level.def.icMekan),
+        if (level.def.finale != null) YesilKubbe(),
         if (level.def.stones.isNotEmpty) OtukenTaslari(level.def.stones),
         if (level.def.theme == LevelTheme.peri) ...[
           PeriYerleri(),
@@ -2922,6 +2924,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// Testler için: bu düzenekte kaç kez ölündü.
   int failsAt(String key) => _fails[key] ?? 0;
 
+  double _tufan = 0;
+
   void _updateTension(Player p, double dt) {
     var raw = 0.0;
     var nearest = 0.0;
@@ -2956,6 +2960,15 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     audio.heartbeat(heart.clamp(0.0, 1.0));
     audio.murmur(murmur * (1 - hideAmount * 0.4));
     audio.duck(hideAmount);
+    // Gemi'nin güvertesi: yağmur ve dalga; fırtına dindikçe yalnız deniz
+    // kalır, ambara inince boğulur.
+    final tufan = level.def.theme != LevelTheme.ark
+        ? 0.0
+        : GemiMekan.guvertede(p.center.x, p.center.y)
+        ? 0.85 - 0.55 * gemiDinis(p.center.x)
+        : 0.12;
+    _tufan += (tufan - _tufan) * (1 - math.exp(-dt * 1.6));
+    audio.tufan(_tufan);
 
     // Uzaktan zincir sesleri: sarnıçta ve mağarada ara sıra.
     _chainT -= dt;

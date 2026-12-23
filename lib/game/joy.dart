@@ -16,7 +16,7 @@ import 'rig.dart';
 // ================================================================ Neşe parkuru
 //
 // Gerilimin arasında bir soluk: bölümün sakin, açık bir yerinde iki zıpzıp
-// (temaya göre davul, perde bezi, mantar ya da bulut) ve üstlerinde bir
+// (temaya göre kudüm, perde bezi, mantar ya da bulut) ve üstlerinde bir
 // ışık dizisi. Dizi zıplayışın yolunu çizer: ilk zıpzıpta havalanıp ikinciye
 // konan, oradan daha yükseğe sıçrayan oyuncu ışıkları toplar. İlk ışığa
 // dokununca dizi süreyle yanar; hepsi toplanırsa perdenin ardındaki seyirci
@@ -397,44 +397,76 @@ class Bouncer extends PositionComponent with HasGameReference<GolgeGame> {
     canvas.restore();
   }
 
-  /// Davul: kızıl gövde, zikzak ip, açık deri.
+  /// Kudüm: yan yana iki bakır tas, üstünde gergin deri, kenarında deri
+  /// sırım; oyuncak davul değil, dergâhın ve kervanın sazı.
   void _drum(Canvas c) {
-    const w = 30.0, h = 20.0;
-    final body = Rect.fromLTWH(-w / 2, -h, w, h);
-    c.drawRRect(
-      RRect.fromRectAndRadius(body, const Radius.circular(3)),
-      Paint()
-        ..shader = Gradient.linear(
-          body.centerLeft,
-          body.centerRight,
-          const [Color(0xFF5A1C14), Color(0xFFA03A24), Color(0xFF4A1610)],
-          const [0, 0.45, 1],
-        ),
-    );
-    final rope = Paint()
-      ..color = const Color(0xFFE8D2A0)
-      ..strokeWidth = 1.1
-      ..style = PaintingStyle.stroke;
-    final z = Path()..moveTo(-w / 2 + 1, -h + 3);
-    for (var i = 0; i < 6; i++) {
-      final x = -w / 2 + 1 + (i + 1) * (w - 2) / 6;
-      z.lineTo(x, i.isEven ? -3 : -h + 3);
-    }
-    c.drawPath(z, rope);
-    for (final y in [-h + 1.5, -1.5]) {
-      c.drawLine(Offset(-w / 2, y), Offset(w / 2, y), rope..strokeWidth = 2);
-    }
-    c.drawOval(
-      Rect.fromCenter(center: const Offset(0, -h), width: w, height: 7),
-      Paint()..color = const Color(0xFFF2DEB0),
-    );
-    c.drawOval(
-      Rect.fromCenter(center: const Offset(0, -h), width: w, height: 7),
-      Paint()
-        ..color = const Color(0xFF6A3A1C)
+    const h = 20.0;
+    void tas(double x, double w, double boy, Color bakir) {
+      final p = Path()
+        ..moveTo(x - w / 2, -boy)
+        ..cubicTo(x - w / 2, -boy * 0.4, x - w * 0.3, -2, x, -2)
+        ..cubicTo(x + w * 0.3, -2, x + w / 2, -boy * 0.4, x + w / 2, -boy)
+        ..close();
+      c
+        ..drawPath(
+          p,
+          Paint()
+            ..shader = Gradient.linear(
+              Offset(x - w / 2, 0),
+              Offset(x + w / 2, 0),
+              [
+                const Color(0xFF1E120C),
+                bakir,
+                Color.lerp(bakir, const Color(0xFF1E120C), 0.55)!,
+              ],
+              const [0, 0.62, 1],
+            ),
+        )
+        ..drawPath(
+          p,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1
+            ..color = const Color(0xFF120A06),
+        );
+      // Sırımlar: deriyi tasın dibine bağlayan üçgen örgü.
+      final sirim = Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2,
+        ..strokeWidth = 1
+        ..color = const Color(0xFFB89668).withValues(alpha: 0.75);
+      final z = Path()..moveTo(x - w / 2 + 1.5, -boy + 2);
+      for (var i = 1; i <= 6; i++) {
+        final u = i / 6;
+        z.lineTo(
+          x - w / 2 + 1.5 + (w - 3) * u,
+          i.isOdd ? -boy * (0.42 - 0.2 * math.sin(u * math.pi)) : -boy + 2,
+        );
+      }
+      c.drawPath(z, sirim);
+      final deri = Rect.fromCenter(
+        center: Offset(x, -boy),
+        width: w + 1,
+        height: 5.6,
+      );
+      c
+        ..drawOval(deri, Paint()..color = const Color(0xFFD2B88C))
+        ..drawOval(deri.deflate(1.6), Paint()..color = const Color(0xFFE2CCA2))
+        ..drawOval(
+          deri,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4
+            ..color = const Color(0xFF4A2C18),
+        );
+    }
+
+    // Halka biçimli yastık.
+    c.drawOval(
+      const Rect.fromLTRB(-19, -5, 19, 1.5),
+      Paint()..color = const Color(0xFF2C1A14),
     );
+    tas(-8.6, 18, h, const Color(0xFF9A5A32));
+    tas(9.4, 16, h, const Color(0xFF7E4628));
   }
 
   /// Perde bezi: iki kısa direğe gerili, kandille ışıyan ak bez.

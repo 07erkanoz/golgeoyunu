@@ -21,7 +21,7 @@ void main() {
         }
       }
     }
-    expect(n, 3);
+    expect(n, 4);
   });
 
   test('Semâhane ve türbe içeride, ova ve avlu dışarıda', () {
@@ -30,6 +30,7 @@ void main() {
         l.icMekanda((c + 0.5) * kTile, (r + 0.5) * kTile);
     expect(ic(konya, 395, 43), isTrue);
     expect(ic(konya, 350, 33), isTrue);
+    expect(ic(konya, 203, 27), isTrue, reason: 'Karatay');
     expect(ic(konya, 30, 33), isFalse);
     expect(ic(konya, 440, 21), isFalse);
     expect(ic(kubbe, 120, 51), isTrue);
