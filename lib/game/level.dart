@@ -208,6 +208,15 @@ class Level {
   }();
 
   /// Haritanın satırları: kayak bölümünde işaretlerden kurulur.
+  /// Dünyadaki nokta kapalı bir mekânın içinde mi.
+  bool icMekanda(double x, double y) =>
+      icKaro((x / kTile).floor(), (y / kTile).floor());
+
+  /// Karo kapalı bir mekânın içinde mi (kar yağmaz, buz sarkmaz).
+  bool icKaro(int c, int r) => def.icMekan.any(
+    (m) => c >= m.$2 && c <= m.$4 && r >= m.$3 && r <= m.$5,
+  );
+
   late final List<String> _rows = _buildRows(def);
 
   static List<String> _buildRows(LevelDef def) {

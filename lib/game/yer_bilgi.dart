@@ -113,10 +113,12 @@ const _bolgeler = <int, Map<int, (String, String)>>{
   },
   8: {
     3: (
-      'Eski Erzurum evlerinin tandır odasını kırlangıç örtü kapatır: iç içe döndürülen kirişler tepede bir ışık deliği bırakır.',
+      'Erzurum yöresinin eski evlerinde tandır odasını kırlangıç örtü kapatır: iç içe döndürülen kirişler tepede bir ışık deliği bırakır.',
       'The hearth room of an old Erzurum house has a swallow-dome roof: beams turned one upon another, leaving an opening for light.',
     ),
-    7: (
+  },
+  9: {
+    5: (
       'Erzurum Kalesi\'nin 5. yüzyılda, Bizans döneminde kurulduğu düşünülür. Şehrin o zamanki adı Theodosiopolis\'ti.',
       'Erzurum Castle is thought to date from the 5th century, in Byzantine times. The city was then called Theodosiopolis.',
     ),

@@ -258,5 +258,26 @@ void paintKonyaTile(Canvas c, Level lv, int col, int row, double x, double y) {
         ..strokeWidth = 1,
     );
   }
-  if (top) paintSnowBlanket(c, lv, col, row, x, y);
+  if (!top) return;
+  if (!lv.icKaro(col, row - 1)) return paintSnowBlanket(c, lv, col, row, x, y);
+  // İçeride kar yok: kandili yansıtan aşınmış ahşap döşeme.
+  c
+    ..drawRect(
+      Rect.fromLTWH(x - 0.5, y - 1, t + 1, 7),
+      Paint()..color = const Color(0xFF3A2A22),
+    )
+    ..drawLine(
+      Offset(x - 0.5, y - 0.6),
+      Offset(x + t + 0.5, y - 0.6),
+      Paint()
+        ..strokeWidth = 1.6
+        ..color = _candle.withValues(alpha: 0.7),
+    )
+    ..drawLine(
+      Offset(x + (col.isEven ? 0 : 14), y),
+      Offset(x + (col.isEven ? 0 : 14), y + 6),
+      Paint()
+        ..strokeWidth = 1
+        ..color = const Color(0xFF14100E),
+    );
 }

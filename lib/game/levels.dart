@@ -2,6 +2,7 @@
 //
 // Harita gösterimi: lib/game/level.dart başındaki açıklamaya bakın.
 
+import 'doku_ic_mekan.dart' show IcMekan;
 import 'doku_konya_yerler.dart' show KonyaYeri;
 import 'gorevler.dart' show Gorev;
 import 'kizak.dart' show BinisKilik;
@@ -187,6 +188,7 @@ class LevelDef {
     this.rides = const [],
     this.stones = const [],
     this.konyaYerleri = const [],
+    this.icMekan = const [],
     this.erlikYerleri = const [],
     this.sutun,
     this.toprak = const [],
@@ -357,6 +359,9 @@ class LevelDef {
 
   /// Konya'nın Selçuklu yapıları (doku_konya_yerler.dart).
   final List<KonyaYeri> konyaYerleri;
+
+  /// Kapalı mekânlar: içeride kar yağmaz, şehir görünmez (doku_ic_mekan.dart).
+  final List<IcMekan> icMekan;
 
   /// Ötüken'in taşları: (tür, sütun, satır, boy); bkz. OtukenTaslari.
   final List<(int, int, int, double)> stones;
@@ -2126,22 +2131,22 @@ const levels = <LevelDef>[
       'Kervan Yolu',
       'Kurtların Ormanı',
       'Donmuş Göl',
-      'Erzurum Damları',
+      'Dağ Köyünün Damları',
       'Terk Edilmiş Han',
       'Donmuş Çağlayan',
       'Kervan Köprüsü',
-      'Kale Kapısı',
+      'Derbent Kapısı',
       'Ejder\'in Eteği',
     ],
     areasEn: [
       'The Caravan Road',
       'The Wolves\' Forest',
       'The Frozen Lake',
-      'The Rooftops of Erzurum',
+      'The Mountain Village Rooftops',
       'The Abandoned Inn',
       'The Frozen Falls',
       'The Caravan Bridge',
-      'The Castle Gate',
+      'The Pass Gate',
       'The Foot of the Dragon',
     ],
     whispers: [
@@ -2155,7 +2160,7 @@ const levels = <LevelDef>[
       'Dağdan inmenin tek yolu kaymak. Rüzgâra değil, kara güven.',
       'Donmuş çağlayan. Buz basamaklar kaygandır, ayağını sağlam bas. Tepedeki ince buzda durma: koş.',
       'Kervan köprüsü. Tahtalar çürük ama seni taşır; Kandilciyi taşımaz. Karşıdaki nöbetçiyi ateşböceğiyle köprüye çağır.',
-      'Erzurum kalesinin kapısı. Kandilci kolun başında bekler. Ateşböceği sal; ışığa dalınca kola koş.',
+      'Derbent kapısı: dağ geçidini bu kapı tutar. Kandilci kolun başında bekler. Ateşböceği sal; ışığa dalınca kola koş.',
     ],
     whispersEn: [
       'They call this mountain Palandöken: its slopes are so steep that the caravans\' pack saddles slipped off and fell.',
@@ -2168,7 +2173,7 @@ const levels = <LevelDef>[
       'The only way down the mountain is to slide. Trust the snow, not the wind.',
       'The frozen falls. The ice steps are slippery; tread firmly. Do not stop on the thin ice at the top: run.',
       'The caravan bridge. The planks are rotten, but they hold you; they will not hold a Lamplighter. Call the guard on the far side onto the bridge with a firefly.',
-      'The gate of Erzurum castle. A Lamplighter waits by the lever. Release a firefly; when he goes after the light, run for the lever.',
+      'The pass gate: it guards the road over the mountain. A Lamplighter waits by the lever. Release a firefly; when he goes after the light, run for the lever.',
     ],
     memories: [
       'Hatıra · Kışın ustam kervan tasvirlerini oynatırdı. Develerin boynundaki çanları ağzıyla çalardı.',
@@ -2628,6 +2633,7 @@ const levels = <LevelDef>[
       (2, 250, 27, 0.72, 1.0),
       (4, 440, 21, 0.62, 1.05),
     ],
+    icMekan: [(2, 330, 30, 375, 33), (0, 376, 12, 429, 43)],
     gorev: Gorev.saz,
     breathLids: [
       (201, 23, -1, false),
@@ -3195,9 +3201,9 @@ const levels = <LevelDef>[
     finaleLocks: [(281, 9), (290, 7), (287, 9)],
     floodSpeed: 16,
     map: kMapYesilKubbe,
+    icMekan: [(1, 76, 40, 200, 51)],
     konyaYerleri: [
       (4, 34, 51, 0.6, 1.15),
-      (0, 120, 51, 0.5, 1.0),
       (2, 205, 51, 0.6, 1.0),
     ],
   ),

@@ -12,6 +12,7 @@ import 'doku_ergenekon.dart';
 import 'doku_erlik.dart';
 import 'doku_gok.dart';
 import 'doku_kaf.dart';
+import 'doku_ic_mekan.dart';
 import 'doku_konya.dart';
 import 'doku_kar.dart';
 import 'doku_nemrut.dart';
@@ -1114,7 +1115,38 @@ class ScreenEffects extends Component with HasGameReference<GolgeGame> {
     }
 
     if (theme.snowy) {
+      final ic = game.level.def.icMekan;
+      canvas.save();
+      if (ic.isNotEmpty) {
+        // İçeriye kar yağmaz.
+        final v = game.camera.visibleWorldRect;
+        final sx = w / v.width, sy = h / v.height;
+        final yol = Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(Rect.fromLTWH(0, 0, w, h));
+        for (final m in ic) {
+          // Zeminin altı da içeridendir.
+          final i = IcMekanlar.kutu(m);
+          final k = Rect.fromLTRB(
+            i.left,
+            i.top,
+            i.right,
+            math.max(i.bottom, v.bottom),
+          ).intersect(v);
+          if (k.width <= 0 || k.height <= 0) continue;
+          yol.addRect(
+            Rect.fromLTRB(
+              (k.left - v.left) * sx,
+              (k.top - v.top) * sy,
+              (k.right - v.left) * sx,
+              (k.bottom - v.top) * sy,
+            ),
+          );
+        }
+        canvas.clipPath(yol);
+      }
       _snow(canvas, w, h, cam);
+      canvas.restore();
     } else {
       _embers(canvas, w, h, cam.x, theme);
     }

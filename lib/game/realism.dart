@@ -1434,6 +1434,12 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
     final sparse = kind != DepthKind.cistern;
     for (final row in _rowsOf(kind)) {
       if (sparse && row.at != _Anchor.top) continue;
+      // Konya: buzlu saçak yalnız dışarıda; kandilin zinciri açık gökte
+      // seçilmiyor, ışığı havada asılı kalıyordu, o yüzden hiç asılmaz.
+      if (kind == DepthKind.konya &&
+          (row.glows != null || lv.icMekanda(cam.x, cam.y))) {
+        continue;
+      }
       final sk = sparse ? k * 0.65 : k;
       final every = row.every * kTile;
       final first = ((cam.x - span) / every).floor();
@@ -1537,6 +1543,8 @@ class NearLayer extends Component with HasGameReference<GolgeGame> {
       DepthKind.cistern => (_moteShape, 26, -8.0, 0.72, 5.0),
     };
     final (shape, count, fall, alpha, wind) = dots;
+    // Kapalı mekânda yakın kar da yok.
+    if (lv.icMekanda(cam.x, cam.y)) return;
     _dots(canvas, view, cam.x, k, shape, count, fall, alpha, wind);
   }
 

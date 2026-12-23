@@ -1,5 +1,5 @@
 // Kar Yolu uzatması (tools/kar_yolu_uzatma.py): Donmuş Çağlayan, Kervan
-// Köprüsü, Kale Kapısı.
+// Köprüsü, Derbent Kapısı.
 import 'package:flame/components.dart';
 import 'package:flame_test/flame_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,7 +124,7 @@ void main() {
   );
 
   testWithGame<GolgeGame>(
-    'Kale Kapısı: Kandilci ateşböceğine dalınca kol çekilir, kapı açılır',
+    'Derbent Kapısı: Kandilci ateşböceğine dalınca kol çekilir, kapı açılır',
     GolgeGame.new,
     (game) async {
       // Gölgede çömel, ateşböceğini geriye sal: Kandilci ışığa gelirken

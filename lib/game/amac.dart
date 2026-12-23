@@ -39,13 +39,13 @@ final amaclar = <int, Amac>{
     _kol,
   ),
   1: (
-    'Üç yelkovanı lodosa çevir; rüzgâr seni Hezarfen\'in kanatlarına çıkarsın',
-    'Turn the three weathervanes to the south wind; it will lift you to Hezarfen\'s wings',
+    'Kandilciler yelkovanları bağlamış, lodos uyumuş. Üçünü çevir; rüzgâr seni Hezarfen\'in kanatlarına çıkarsın',
+    'The Lamplighters tied the weathervanes, and the south wind sleeps. Turn all three; it will lift you to Hezarfen\'s wings',
     _kapak,
   ),
   2: (
-    'Bağlı üç balonu çöz, taşıdıkları ışık kırık güneşe dönsün; sonra Güneşin Kapısı\'na uç',
-    'Untie the three captive balloons and send their light back to the broken sun; then fly to its Gate',
+    'Kandilciler kırık güneşin ışığını üç balona bağlamış. İplerini çöz, ışık göğe dönsün; sonra Güneşin Kapısı\'na uç',
+    'The Lamplighters tied the broken sun\'s light to three balloons. Untie them, let it return to the sky; then fly to the Sun\'s Gate',
     _kapak,
   ),
   3: (
@@ -54,8 +54,8 @@ final amaclar = <int, Amac>{
     _tuy,
   ),
   4: (
-    'Ağrı\'nın üç işaret ateşini yak; her ateşte fırtına biraz daha dinsin',
-    'Light Ararat\'s three signal fires; with each, the storm grows calmer',
+    'Ayaz Ata ışıkla çıkılmaz der. Sönmüş üç işaret ateşini yak; ışığının herkes için yandığını görsün, fırtına dinsin',
+    'Ayaz Ata says no light may climb here. Light the three dead signal fires; let him see your light burns for all, and the storm will calm',
     _kapak,
   ),
   5: (
@@ -69,38 +69,38 @@ final amaclar = <int, Amac>{
     (g) => _say<StarStone>(g, (k) => k.correct),
   ),
   7: (
-    'Düşmüş üç başı güneşe çevir; her başta gök biraz daha ağarsın',
-    'Turn the three fallen heads to the sun; with each, the sky grows lighter',
+    'Kandilciler güneşten korkar. Düşmüş üç başı doğuya çevir; her başta gök biraz daha ağarsın',
+    'The Lamplighters fear the sun. Turn the three fallen heads to the east; with each, the sky grows lighter',
     _kapak,
   ),
   8: (
-    'Karda kalan kervan develerini bul, hepsini Erzurum\'a götür',
-    'Find the caravan camels lost in the snow and lead them all to Erzurum',
+    'Ustanı götüren kervan develerini karda bırakmış. Hepsini bul, Ejder\'in eteğine ulaştır',
+    'The caravan that took your master left its camels in the snow. Find them all and lead them to the Foot of the Dragon',
     _kapak,
   ),
   9: (
-    'Kandilci kervanına yetiş, Erzurum\'a ondan önce in',
-    'Catch the Lamplighters\' caravan and reach Erzurum before it',
+    'Ustan karşı yamaçtaki kervanda. Kandilcilere yetiş, Erzurum\'a onlardan önce in',
+    'Your master is in the caravan across the slope. Catch the Lamplighters and reach Erzurum before them',
     (g) => _say<KervanYarisi>(g, (k) => k.gecti),
   ),
   10: (
-    'Çığ geliyor: köylerin çanını çal, herkes uyansın; sığınağa kadar durma',
-    'The avalanche is coming: ring the village bells to wake everyone, and do not stop until the shelter',
+    'Kandilciler ejderi uyandırdı. Köylerin çanını çal, herkes uyansın; sığınağa kadar durma',
+    'The Lamplighters woke the dragon. Ring the village bells to wake everyone, and do not stop until the shelter',
     (g) => _say<KoyCani>(g, (k) => k.caldi),
   ),
   11: (
-    'Kapatılmış üç güvercinliği aç; kuşlar seni Uçhisar\'a taşısın',
-    'Open the three boarded dovecotes; the doves will lift you up Uçhisar',
+    'Kandilciler güvercinlikleri kapatmış. Üçünü de aç; kuşlar seni Uçhisar\'a taşısın',
+    'The Lamplighters boarded up the dovecotes. Open all three; the doves will lift you up Uçhisar',
     _kapak,
   ),
   12: (
-    'Üç hava kapağını aç; Derinkuyu yeniden nefes alsın',
-    'Open the three air lids, and let Derinkuyu breathe again',
+    'Kandilciler şehrin nefesini kesmiş. Üç hava kapağını aç; Derinkuyu yeniden nefes alsın',
+    'The Lamplighters choked the city\'s breath. Open the three air lids, and let Derinkuyu breathe again',
     _kapak,
   ),
   13: (
-    'Neyi, kudümü ve rebabı uyandır; Şeb-i Arûs başlasın',
-    'Wake the ney, the kudüm and the rebab, and let Sheb-i Arus begin',
+    'Kandilciler gelince sazlar susmuş. Neyi, kudümü ve rebabı uyandır; düğün gecesi başlasın',
+    'When the Lamplighters came, the music fell silent. Wake the ney, the kudüm and the rebab, and let the wedding night begin',
     _kapak,
   ),
   14: (
@@ -114,8 +114,8 @@ final amaclar = <int, Amac>{
     (g) => _say<IronVein>(g, (k) => k.opening),
   ),
   16: (
-    'Kamın dört davulunu çal; yıldız ırmakları akıp seni güneşin eşiğine taşısın',
-    'Beat the shaman\'s four drums; rivers of stars will flow and carry you to the threshold of the sun',
+    'Kamın davulları susmuş, yıldız ırmakları uyuyor. Dördünü de çal; seni güneşin eşiğine taşısınlar',
+    'The shaman\'s drums are silent and the rivers of stars asleep. Beat all four; they will carry you to the threshold of the sun',
     _kapak,
   ),
   17: (
@@ -124,8 +124,8 @@ final amaclar = <int, Amac>{
     (g) => _say<DeerPlate>(g, (k) => k.woke),
   ),
   18: (
-    'Üç kam aynasını güneşe çevir, Ülgen\'in Altın Kapısı yansın; sonra Tulpar\'a bin',
-    'Turn three shaman\'s mirrors to the sun to light Ülgen\'s Golden Gate; then ride Tulpar',
+    'Erlik\'in bulutları Altın Kapı\'yı karartmış. Üç kam aynasını güneşe çevir, kapı yansın; sonra Tulpar\'a bin',
+    'Erlik\'s clouds have darkened the Golden Gate. Turn three shaman\'s mirrors to the sun to light it; then ride Tulpar',
     _kapak,
   ),
   19: (
@@ -134,8 +134,8 @@ final amaclar = <int, Amac>{
     _kafes,
   ),
   20: (
-    'Dünyanın ilk suyuna dal, Kişi\'nin sakladığı üç avuç toprağı Ak Ana\'ya götür',
-    'Dive into the world\'s first water and bring Ak Ana the three handfuls of earth that Kişi hid',
+    'Kişi\'nin ağzından suya dökülen ilk toprağın üç parçasını bul, Ak Ana\'ya götür',
+    'Find the three pieces of the first earth that fell from Kişi\'s mouth, and bring them to Ak Ana',
     (g) => _say<IlkToprak>(g, (k) => k.alindi),
   ),
 };

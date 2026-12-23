@@ -2611,15 +2611,7 @@ extension _EastBackdrops on Backdrop {
       final a = day * (1 - storm);
       final c = Offset(w * 0.68, h * 0.24);
       _lightLeak(canvas, c, h * 1.2, 0.5 * a, const Color(0xFFFFE8B0));
-      if (u > 0.58 && u < 0.76) {
-        _brokenSun(canvas, c, h * 0.11);
-      } else {
-        canvas.drawCircle(
-          c,
-          h * 0.1,
-          Paint()..color = const Color(0xFFFFF6DA).withValues(alpha: a),
-        );
-      }
+      _brokenSun(canvas, c, h * 0.11);
     }
     // Bulut katları: üst üste, ağır ağır kayan, tepeleri ışığı yakalayan
     // yumuşak kümeler.

@@ -489,7 +489,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         final theme = game.level.def.theme;
         game.dust(
           Vector2(center.x, position.y + h),
-          color: theme.snowy
+          color: theme.snowy && !_icerde
               ? const Color(0xFFE8EEF4)
               : theme == LevelTheme.cistern && !_onWalkway
               ? const Color(0xFF9FC4C8)
@@ -535,7 +535,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
           final theme = game.level.def.theme;
           game.dust(
             Vector2(center.x, position.y + h),
-            color: theme.snowy
+            color: theme.snowy && !_icerde
                 ? const Color(0xFFE8EEF4)
                 : theme == LevelTheme.cistern && !_onWalkway
                 ? const Color(0xFF9FC4C8)
@@ -625,7 +625,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         final theme = game.level.def.theme;
         game.dust(
           Vector2(center.x, position.y + h),
-          color: theme.snowy
+          color: theme.snowy && !_icerde
               ? const Color(0xFFE8EEF4)
               : theme == LevelTheme.cistern && !_onWalkway
               ? const Color(0xFF9FC4C8)
@@ -651,13 +651,13 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       GameAudio.instance.play(
         _onWalkway
             ? 'step_wood'
-            : (level.def.theme.snowy ? 'step_snow' : 'step'),
+            : (level.def.theme.snowy && !_icerde ? 'step_snow' : 'step'),
         volume: quiet ? 0.12 : 0.55 * speedVol,
         minGapMs: 90,
       );
       if (loud && halfStep.isEven) _noise(_onWalkway ? 210 : 140);
       // Karda ayak izi: bir süre kalır, sonra kar örter.
-      if (level.def.theme.snowy && !_onWalkway && !skiing) {
+      if (level.def.theme.snowy && !_icerde && !_onWalkway && !skiing) {
         game.world.add(
           Footprint(
             Vector2(center.x + facing * 3, position.y + h),
@@ -684,6 +684,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     }
   }
 
+  /// Karlı bölümde kapalı bir mekânın içinde.
+  bool get _icerde => level.icMekanda(center.x, center.y);
   bool get _onWalkway => level.cellAt(center.x, position.y + h + 2) == '=';
 
   bool get _onIce {

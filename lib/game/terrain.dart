@@ -507,13 +507,16 @@ Picture _buildTerrain(Level lv, int c0, int c1, int r0, int r1) {
               theme != LevelTheme.cistern &&
               theme != LevelTheme.cave &&
               theme != LevelTheme.heavens &&
-              theme != LevelTheme.underworld) {
+              theme != LevelTheme.underworld &&
+              !lv.icKaro(c, r - 1)) {
             _topDressing(canvas, theme, x, y, rnd, ink, line);
           }
           if (r + 1 < lv.height &&
               !lv.solid(c, r + 1) &&
               theme != LevelTheme.cistern) {
-            if (theme.snowy) {
+            if (lv.icKaro(c, r + 1)) {
+              // İçeride tavandan buz sarkmaz.
+            } else if (theme.snowy) {
               _icicles(canvas, x, y, rnd);
             } else if (theme == LevelTheme.ark ||
                 theme == LevelTheme.heavens ||

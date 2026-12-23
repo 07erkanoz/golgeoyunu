@@ -66,6 +66,11 @@ class LightShafts extends Component with HasGameReference<GolgeGame> {
       if (len < 5 * kTile) continue;
       final top = Offset(c * kTile + kTile / 2, r * kTile.toDouble());
       final bottom = top.translate(len * _slant, len);
+      // İçeride ışın döşemede biter, taşın içinden geçmez.
+      if (lv.def.icMekan.isNotEmpty &&
+          lv.solid(bottom.dx ~/ kTile, floor - 2)) {
+        continue;
+      }
       // Karanlık bölgeler karanlık kalır.
       if (lv.darkZones.any(
         (z) => z.contains(top) || z.contains(Offset.lerp(top, bottom, 0.5)!),
