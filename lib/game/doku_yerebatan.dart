@@ -16,14 +16,6 @@ Paint _cizgi(Color r, double w) => Paint()
   ..strokeWidth = w
   ..color = r;
 
-final _sakli = <String, Picture>{};
-Picture _sakla(String ad, void Function(Canvas c) ciz) =>
-    _sakli.putIfAbsent(ad, () {
-      final r = PictureRecorder();
-      ciz(Canvas(r));
-      return r.endRecording();
-    });
-
 /// Işığın rengi ile gölgesi: 0 kapkara, 1 tam ışık.
 Color _ton(Color r, double k) => Color.lerp(_kara, r, k.clamp(0.0, 1.0))!;
 
@@ -451,22 +443,78 @@ void _los(
   }
 }
 
+/// Tuvalin bir birimi ekranda kaç piksel (yirmide bire yuvarlanmış).
+double _ekranOlcegi(Canvas c) {
+  final m = c.getTransform();
+  final e = math.sqrt(m[0] * m[0] + m[1] * m[1]);
+  final v = PlatformDispatcher.instance.views;
+  final d = v.isEmpty ? 1.0 : v.first.devicePixelRatio;
+  return ((e * d).clamp(0.5, 3.0) * 20).round() / 20;
+}
+
+final _gozler = <(int, int, int, int, int), ui.Image>{};
+
+/// Bir gözün resmi. Pencere boyu değişince eskiler atılır.
+ui.Image _gozResmi(
+  (int, int, int, int, int) ad,
+  Rect yer,
+  double olcek,
+  void Function(Canvas c) ciz,
+) {
+  final eski = _gozler.remove(ad);
+  if (eski != null) return _gozler[ad] = eski;
+  while (_gozler.length >= 6) {
+    _gozler.remove(_gozler.keys.first)!.dispose();
+  }
+  final rec = PictureRecorder();
+  final c = Canvas(rec);
+  c.scale(olcek);
+  c.translate(-yer.left, -yer.top);
+  ciz(c);
+  final p = rec.endRecording();
+  final im = p.toImageSync(
+    (yer.width * olcek).ceil(),
+    (yer.height * olcek).ceil(),
+  );
+  p.dispose();
+  return _gozler[ad] = im;
+}
+
 /// [kat]. sütun sırasını çizer; kemerin oturduğu ve suya değdiği yer.
 (double, double) _sira(Canvas c, int kat, double w, double h, double camX) {
   final ara = const [74.0, 134.0, 236.0][kat];
   final yay = h * const [0.50, 0.40, 0.265][kat];
   final dip = h * 0.70 + h * const [0.0, 0.026, 0.075][kat];
   final off = camX * const [0.08, 0.17, 0.30][kat];
-  final resim = _sakla(
-    'goz $kat ${yay.round()} ${dip.round()} ${h.round()}',
+  // Tuğlalı kemer çok parçalıdır; her karede yeniden çizilince (bir de suda)
+  // Skia'da kare 40 ms uzuyordu. Göz bir kez resme alınır, resmi basılır.
+  final ust = math.max(-300.0, math.min(0.0, dip - 600));
+  final pay = ara * 0.3;
+  final yer = Rect.fromLTRB(-pay, ust, ara + pay, h + 2);
+  final olcek = _ekranOlcegi(c);
+  final resim = _gozResmi(
+    (kat, yay.round(), dip.round(), h.round(), (olcek * 20).round()),
+    yer,
+    olcek,
     (c) => _goz(c, kat, ara, yay, dip, h),
   );
+  final kaynak = Rect.fromLTWH(
+    0,
+    0,
+    resim.width.toDouble(),
+    resim.height.toDouble(),
+  );
+  // Resmin tam piksele yuvarlanmış boyu.
+  final boy = Size(resim.width / olcek, resim.height / olcek);
+  final boya = Paint()..filterQuality = FilterQuality.low;
   final ilk = (off / ara).floor() - 1;
   for (var i = ilk; i * ara - off < w + ara; i++) {
-    c.save();
-    c.translate(i * ara - off, 0);
-    c.drawPicture(resim);
-    c.restore();
+    c.drawImageRect(
+      resim,
+      kaynak,
+      Offset(i * ara - off + yer.left, yer.top) & boy,
+      boya,
+    );
   }
   return (yay, dip);
 }

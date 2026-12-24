@@ -1,8 +1,11 @@
 import 'dart:collection';
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'levels.dart';
 
@@ -208,7 +211,9 @@ abstract final class Su {
   // ------------------------------------------------------------ yansıma
 
   static const double _en = 512;
-  static final _dosemeler = <(Object, int, int), ui.Image>{};
+
+  /// Değer null iken resim hazırlanıyordur (yalnız Skia'da).
+  static final _dosemeler = <(Object, int, int), ui.Image?>{};
   static final _sira = Queue<(Object, int, int)>();
 
   /// Durgun dünyanın (arazi, sütunlar) sudaki aksi. Her 512 birimlik
@@ -229,7 +234,7 @@ abstract final class Su {
     c.clipRect(Rect.fromLTRB(alan.left, alan.top, alan.right, alan.top + boy));
     for (var k = (alan.left / _en).floor(); k * _en < alan.right; k++) {
       final ad = (anahtar, yKod, k);
-      final resim = _dosemeler.putIfAbsent(ad, () {
+      if (!_dosemeler.containsKey(ad)) {
         _sira.addLast(ad);
         while (_sira.length > 14) {
           _dosemeler.remove(_sira.removeFirst())?.dispose();
@@ -248,14 +253,42 @@ abstract final class Su {
         );
         cc.clipRect(gor);
         ciz(cc, gor);
-        final p = rec.endRecording();
-        final im = p.toImageSync((_en + 32).round(), derin.round());
-        p.dispose();
-        return im;
-      });
+        _dosemeler[ad] = null;
+        _resmeAl(ad, rec.endRecording());
+      }
+      final resim = _dosemeler[ad];
+      if (resim == null) continue; // Skia: resim birkaç kare içinde gelir.
       _serit(c, resim, k * _en, alan.top, t, calkanti);
     }
     c.restore();
+  }
+
+  /// Testler tek kare çizer, resmi bekleyemez; orada da hemen alınır.
+  static final bool _hemen =
+      ui.ImageFilter.isShaderFilterSupported ||
+      (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
+
+  /// Skia'da (Linux, Windows) toImageSync'in ertelenmiş resmi ImageShader
+  /// olarak kullanılınca motor çöküyor (SIGILL); orada resim toImage ile
+  /// gerçekten hazırlanır. Impeller'de hemen alınır.
+  static void _resmeAl((Object, int, int) ad, Picture p) {
+    final en = (_en + 32).round(), boy = derin.round();
+    if (_hemen) {
+      _dosemeler[ad] = p.toImageSync(en, boy);
+      p.dispose();
+      return;
+    }
+    p
+        .toImage(en, boy)
+        .then((im) {
+          // Bu arada sıradan düştüyse (ya da yeniden istendiyse) tutulmaz.
+          if (_dosemeler.containsKey(ad) && _dosemeler[ad] == null) {
+            _dosemeler[ad] = im;
+          } else {
+            im.dispose();
+          }
+        })
+        .whenComplete(p.dispose);
   }
 
   static const _satir = 26, _sutun = 17;
