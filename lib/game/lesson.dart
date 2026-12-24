@@ -598,7 +598,9 @@ class LessonSigns extends Component with HasGameReference<GolgeGame> {
         // Efsane adı ya da okunan ipucu aynı yerde: ikisi üst üste binmez.
         (game.narration.debugMyth != null && _ders?.acil != true) ||
         game.narration.debugHint != null;
-    game.ogretiliyor = !sus && _alpha > 0.05;
+    // Kart daha belirmeden de: ampul bir kare önce aynı şeyi söylemesin.
+    game.ogretiliyor =
+        !sus && (_alpha > 0.05 || _onay > 0 || _siradaki() != null);
     if (sus) {
       _alpha = approach(_alpha, 0, dt, 0.08);
       _elGoster(null);
