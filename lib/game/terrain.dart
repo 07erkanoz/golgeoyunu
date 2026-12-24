@@ -24,6 +24,7 @@ import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
 import 'palette.dart';
+import 'player.dart';
 import 'su.dart';
 import '../settings.dart';
 
@@ -1820,6 +1821,40 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
     return SuIsigi(l.dx, 0.85 * (1 - dy.abs() / 300), renk);
   }
 
+  /// Sâye'nin sudaki aksi.
+  ///
+  /// Ayrı ve satır içine alınmayan bir metot olmalı: [render] içindeyken
+  /// yayın derleyicisi alan okumasını null denetiminin önüne alıyordu.
+  /// Menüde (Sâye daha yokken) su çizilince uygulama açılışta çöküyordu
+  /// (SIGSEGV). Testler ve hata ayıklama derlemesi bunu göstermez;
+  /// tools/acilis_dene.sh gösterir.
+  @pragma('vm:never-inline')
+  void _sayeAksi(Canvas canvas, Player p, double x0, double x1, double top) {
+    if (p.isDead ||
+        p.position.y + p.size.y > top + 6 ||
+        top - p.position.y >= Su.derin / Su.kisalma ||
+        p.position.x + p.size.x <= x0 - 30 ||
+        p.position.x >= x1 + 30) {
+      return;
+    }
+    final yer = Rect.fromLTRB(
+      math.max(x0, p.center.x - 46),
+      top,
+      math.min(x1, p.center.x + 46),
+      top + Su.derin,
+    );
+    if (yer.width <= 0) return;
+    // Bu karede çizilmiş Sâye basılır; aks için baştan çizilmez.
+    final resim = p.kareResmi;
+    Su.canli(canvas, yer, _t, (c) {
+      if (resim == null) {
+        p.renderTree(c);
+      } else {
+        c.drawPicture(resim);
+      }
+    });
+  }
+
   @override
   void render(Canvas canvas) {
     if (_surface.isEmpty) return;
@@ -1886,26 +1921,7 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
             if (d.bounds.overlaps(gorunen)) c.drawPicture(d.picture);
           }
         });
-        if (p != null &&
-            !p.isDead &&
-            p.position.y + p.size.y <= top + 6 &&
-            top - p.position.y < Su.derin / Su.kisalma &&
-            p.position.x + p.size.x > x0 - 30 &&
-            p.position.x < x1 + 30) {
-          final yer = Rect.fromLTRB(
-            math.max(x0, p.center.x - 46),
-            top,
-            math.min(x1, p.center.x + 46),
-            top + Su.derin,
-          );
-          if (yer.width > 0) {
-            // Bu karede çizilmiş Sâye basılır; aks için baştan çizilmez.
-            final resim = p.kareResmi;
-            Su.canli(canvas, yer, _t, (c) {
-              resim == null ? p.renderTree(c) : c.drawPicture(resim);
-            });
-          }
-        }
+        if (p != null) _sayeAksi(canvas, p, x0, x1, top);
       }
       final kavanoz = p != null && !p.isDead
           ? Offset(p.lightVisual.x, p.lightVisual.y)
