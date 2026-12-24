@@ -145,3 +145,14 @@ python3 tools/audit.py
   bulunur; hata oyuncuyu çok geriye atmaz.
 - Beceri isteyen iş tercih edilir; ezber ve bekleme bulmacası istenmez.
 - Kandilciler kesilerek değil kandırılarak ve oynatılarak aşılır.
+
+## Linux: çökme ve yavaşlık (24 Aralık 2026)
+
+- **Çökme:** Skia'da `toImageSync` resmi `ImageShader` ile ağa basılınca motor
+  çöküyordu. `Su.yansima` orada resmi `toImage` ile hazırlar.
+- **Yerebatan yavaşlığı:** Tuğlalı kemerler her karede (bir de suda) vektör
+  olarak çiziliyordu. Göz bir kez resme alınır (`_gozResmi`). Intel Iris Xe'de
+  kare çizimi Skia'da 49 → 10 ms, Impeller'de 69 → 13 ms.
+- [ ] **Yeşil Kubbe hâlâ ağır:** aynı ölçümde kare çizimi 50 ms, kurma 20 ms.
+- Ölçüm: `--dart-define=DEV=true --dart-define=FPSLOG=true
+  --dart-define=START_LEVEL=N`; ortalama ve en uzun süreleri yazar.
