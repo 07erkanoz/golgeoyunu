@@ -408,11 +408,11 @@ void main() {
       expect(p.isDead, isTrue);
     },
   );
-  for (final (behind, survives) in [(false, false), (true, true)]) {
+  for (final behind in [false, true]) {
     testWithGame<GolgeGame>(
       behind
           ? 'habersiz bekçinin arkasından üstünden atlanabilir'
-          : 'dönük bekçinin üstünden atlayıp geçilemez',
+          : 'dönük bekçinin üstünden de koşup atlanır',
       GolgeGame.new,
       (game) async {
         game.debugLoadLevel(0);
@@ -476,7 +476,7 @@ void main() {
           if (died) break;
           run(game, 2.5);
         }
-        expect(died, !survives);
+        expect(died, isFalse);
       },
     );
   }

@@ -84,22 +84,12 @@ class Guard extends PositionComponent
   double _saskinT = 0;
   bool get saskin => _saskinT > 0;
 
-  /// Kısa arayla kaç kez ateşböceğine kandığı: ikincide çabuk toparlanır,
-  /// sonrakilere bir süre hiç kanmaz.
-  int _kanma = 0;
-  double _kanmaT = 0;
-  double _dalma = 0;
-  static const double kanmaSuresi = 20;
-  static const double ikinciDalma = 2.2;
-
-  /// Artık ateşböceğine kanmıyor (testler ve ipucu için).
-  bool get kanmaz => _kanma >= 2;
-
-  /// Kandilci yolu bekçisi: soğuk köprü onun feneriyle yandığından ışığa
-  /// her zaman dalar.
-  late final bool _yolBekcisi = level.def.coldRuns.any(
-    (k) => (k.$1 * kTile - _ev).abs() < 24 * kTile,
-  );
+  /// Işık sönünce gözü hemen alışmaz: bu süre boyunca olduğu yerde durur,
+  /// görmez, duymaz, yakalamaz. Tam yanından geçerken sönen ışık Sâye'yi
+  /// yakalatmasın.
+  static const double ayilma = 2.5;
+  double _ayilT = 0;
+  bool _dalmisti = false;
 
   GuardState state = GuardState.patrol;
   int facing = -1;
@@ -172,9 +162,6 @@ class Guard extends PositionComponent
     final d = x - center.x;
     return d * facing > 0 && d.abs() - dist < treeGap;
   });
-
-  /// Oyuncu ne zamandır bekçinin önünde (üstünden atlayışta).
-  double _frontT = 0;
 
   bool get _calmPatrol =>
       state == GuardState.patrol || state == GuardState.pause;
@@ -317,18 +304,6 @@ class Guard extends PositionComponent
     }
     final p = game.player;
     if (p == null) return;
-    if (_kanma > 0) {
-      _kanmaT += dt;
-      if (_kanmaT > kanmaSuresi) _kanma = 0;
-    }
-    if (distracted && _lure is FireflyLure) {
-      _dalma += dt;
-      // İkinci kez: ışığın oyun olduğunu çabuk anlar.
-      if (_kanma >= 2 && _dalma > ikinciDalma) {
-        _lure = null;
-        _setState(GuardState.pause);
-      }
-    }
     if (_arkasinda(p)) {
       isigiBirak();
       for (final g in game.world.children.whereType<Guard>()) {
@@ -341,19 +316,33 @@ class Guard extends PositionComponent
     // Gölgesinden tutulmuş: kendi iradesi yok, [oynat] yürütür.
     if (tutuldu) {
       suspicion = 0;
-      _frontT = 0;
       _t = 0;
       return;
     }
     if (saskin) {
       _saskinT -= dt;
       suspicion = 0;
-      _frontT = 0;
       _t = 0;
       return;
     }
     // Ateşböceği ışığı her şeyden önce gelir: kovalarken bile dikkati dağılır.
-    if (state != GuardState.alert && !distracted) _noticeLure();
+    if (!distracted) _noticeLure();
+    if (distracted) {
+      _dalmisti = true;
+      _ayilT = 0;
+    } else if (_dalmisti) {
+      _dalmisti = false;
+      _lure = null;
+      _investigateX = null;
+      _ayilT = ayilma;
+      _setState(GuardState.pause);
+    }
+    if (_ayilT > 0) {
+      _ayilT -= dt;
+      suspicion = 0;
+      _t = 0;
+      return;
+    }
     final sees = !game.cinematic && !distracted && _canSee(p);
     if (sees) _lastSeenX = p.center.x;
 
@@ -445,14 +434,10 @@ class Guard extends PositionComponent
     // Saklanan oyuncunun önünden geçip gider; yalnızca onu az önce görmüşse
     // ya da oyuncu açıktaysa yakalar.
     final justSaw = state == GuardState.chase && _lost < 0.4;
-    // Üstünden atlayıp geçmek yalnız habersiz bekçide işler: ona dönük ya da
-    // şüphelenmiş Kandilci feneri ve asasıyla yukarıyı da yoklar (zıplayışın
-    // tepesine dek uzanır). Arkasından, habersizken atlanabilir.
-    // "Önünde": bekçinin gövdesinin önünde (tam üstünden geçen önde sayılmaz).
-    final front = (p.center.x - center.x) * facing > gw / 2 + 6;
-    // Önüne yeni inen hemen fark edilmez; bir an önünde kalan edilir.
-    _frontT = front ? _frontT + dt : 0;
-    final aware = !_calmPatrol || suspicion > 0.25 || _frontT > 0.2;
+    // Üstünden atlanır; yalnız kovalamaya iyice girince fenerini ve asasını
+    // kaldırıp yukarıyı da yoklar. Yeni irkilmişken yoklamaz: koşup atlayan
+    // Sâye tam tepesindeyken yakalanmasın.
+    final aware = state == GuardState.chase && _t > 0.5;
     final reach = toRect().deflate(4);
     final catchZone = aware
         ? Rect.fromLTRB(
@@ -461,7 +446,15 @@ class Guard extends PositionComponent
             reach.right + 6,
             reach.bottom,
           )
-        : reach;
+        // Üstünden atlayanın ayağı şapkasına, omzuna değse de sayılmaz.
+        : (p.onGround
+              ? reach
+              : Rect.fromLTRB(
+                  reach.left + 4,
+                  position.y + 28,
+                  reach.right - 4,
+                  reach.bottom,
+                ));
     if (!p.isDead &&
         !distracted &&
         !p.yuvarlaniyor &&
@@ -514,6 +507,8 @@ class Guard extends PositionComponent
   /// Oyuncunun çıkardığı sesler: yakındaysa Kandilci o yöne gider.
   void hear(Vector2 from, double radius) {
     if (!_calm || saskin || tutuldu || tutsakVar) return;
+    // Işığa dalmışken ayak sesi onu ışıktan koparmaz: yanından koşulur.
+    if (distracted || _ayilT > 0) return;
     // Tipide kar bütün sesleri yutar.
     if (game.blizzard > 0.5) return;
     final d = from - center;
@@ -539,15 +534,12 @@ class Guard extends PositionComponent
   void _noticeLure() {
     final range = state == GuardState.chase ? 260.0 : 380.0;
     for (final lure in game.world.children.whereType<FireflyLure>()) {
-      if (!lure.glowing || kanmaz) continue;
+      if (!lure.glowing) continue;
       final d = lure.position - center;
       if (d.length > range || d.y.abs() > 160) continue;
       // Duvarın, kayanın ardındaki ışık görülmez.
       if (!level.lineOfSight(_lantern, lure.position)) continue;
       _lure = lure;
-      if (!_yolBekcisi) _kanma++;
-      _kanmaT = 0;
-      _dalma = 0;
       _investigateX = null;
       suspicion = 0;
       _setState(GuardState.investigate);
