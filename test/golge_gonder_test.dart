@@ -104,7 +104,7 @@ void main() {
       game.debugLoadLevel(0);
       await game.ready();
       final p = game.player!;
-      final stone = game.world.children.whereType<ShadowStone>().single;
+      final stone = game.world.children.whereType<ShadowStone>().first;
       final gate = game.world.children.whereType<Gate>().reduce(
         (a, b) =>
             (a.position.x - stone.position.x).abs() <

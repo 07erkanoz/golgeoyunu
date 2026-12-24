@@ -8,6 +8,7 @@ import 'feedback.dart';
 import 'shadow_decoy.dart';
 import 'audio.dart';
 import 'game_rng.dart';
+import 'gizlilik.dart';
 import 'golge_game.dart';
 import 'levels.dart';
 import 'legends.dart';
@@ -19,6 +20,7 @@ import 'persist.dart';
 import 'player.dart';
 import 'rig.dart';
 import 'shadow_art.dart';
+import 'yetenekler.dart';
 import 'kandilci_art.dart';
 import '../settings.dart';
 
@@ -33,8 +35,9 @@ enum GuardState { patrol, pause, alert, chase, investigate }
 /// o yöne çeker.
 class Guard extends PositionComponent
     with HasGameReference<GolgeGame>, Persistent {
-  Guard(Vector2 cell)
-    : super(
+  Guard(Vector2 cell, {this.kapi})
+    : _ev = cell.x + kTile / 2,
+      super(
         position: Level.standOn(cell, gw, gh),
         size: Vector2(gw, gh),
         priority: 15,
@@ -45,6 +48,58 @@ class Guard extends PositionComponent
   static const double patrolSpeed = 45;
   static const double chaseSpeed = 130;
   static const double viewDistance = 240;
+
+  /// Devriye, nöbet yerinden en çok bu kadar uzaklaşır: Kandilci bölüm
+  /// boyu gezinmez, saklanma yerleriyle birlikte bir oda kurar.
+  static const double tasma = 14.0 * kTile;
+  final double _ev;
+
+  /// Tasvir odasının nöbetçisi, kapısı açılsa da devriyede odadan çıkmaz.
+  late final double _odaSol = level.def.gizlilik.agirKollar
+      .where((k) => (k.$1 * kTile - _ev).abs() < 10 * kTile)
+      .fold(-1e9, (_, k) => (k.$3 + 1) * kTile);
+
+  /// Sırtında tutsak ışık taşıyorsa ışığın açtığı kapı.
+  final IsikKapisi? kapi;
+  late bool tutsakVar = kapi != null;
+
+  /// Tutsak ışık kurtulunca parlar: odadaki Kandilcilerin gözü bu kadar süre
+  /// kamaşır; oldukları yerde dururlar, görmez ve yakalamazlar. Sâye
+  /// yanlarından geçip açılan kapıya gider.
+  static const double saskinlik = 8;
+
+  /// Işık taşıyan ağır yürür (kafes ağırdır) ve kafesin şıngırtısından ayak
+  /// sesini duymaz: arkasından koşarak da yetişilir.
+  static const double yukluHiz = 24;
+  double get devriyeHizi => tutsakVar ? yukluHiz : patrolSpeed;
+
+  void kamas([double sure = saskinlik]) {
+    if (falling) return;
+    _saskinT = sure;
+    suspicion = 0;
+    _lure = null;
+    _setState(GuardState.pause);
+  }
+
+  double _saskinT = 0;
+  bool get saskin => _saskinT > 0;
+
+  /// Kısa arayla kaç kez ateşböceğine kandığı: ikincide çabuk toparlanır,
+  /// sonrakilere bir süre hiç kanmaz.
+  int _kanma = 0;
+  double _kanmaT = 0;
+  double _dalma = 0;
+  static const double kanmaSuresi = 20;
+  static const double ikinciDalma = 2.2;
+
+  /// Artık ateşböceğine kanmıyor (testler ve ipucu için).
+  bool get kanmaz => _kanma >= 2;
+
+  /// Kandilci yolu bekçisi: soğuk köprü onun feneriyle yandığından ışığa
+  /// her zaman dalar.
+  late final bool _yolBekcisi = level.def.coldRuns.any(
+    (k) => (k.$1 * kTile - _ev).abs() < 24 * kTile,
+  );
 
   GuardState state = GuardState.patrol;
   int facing = -1;
@@ -62,11 +117,13 @@ class Guard extends PositionComponent
 
   /// Devriyedeki Kandilci baştan kurulur; suya düşen bir daha dönmez.
   @override
-  Object? captureState() => falling ? 'gone' : null;
+  Object? captureState() =>
+      falling ? 'gone' : (kapi != null && !tutsakVar ? 'isiksiz' : null);
 
   @override
   Iterable<Component> restoreState(Object? state, {required bool present}) {
     if (!present || state == 'gone') return const [];
+    if (state == 'isiksiz') tutsakVar = false;
     // Medusa'nın bakışıyla taşa dönmüş: yerinde heykel olarak durur.
     if (state is Map) {
       final s = numbers(state['stone'], 3);
@@ -136,6 +193,32 @@ class Guard extends PositionComponent
     falling = true;
     _vy = -60;
     suspicion = 0;
+    isigiBirak();
+  }
+
+  /// Tutsak ışık kurtulur ve kapısını açar: Sâye arkasından alınca ya da
+  /// Kandilci düşünce, taş kesilince.
+  void isigiBirak() {
+    if (!tutsakVar) return;
+    tutsakVar = false;
+    final from = sirtIsigi;
+    game.world.add(KurtulanIsik(from));
+    GameAudio.instance.play('memory', volume: 0.7);
+    kapi?.ac(from);
+    if (!falling) game.kaliciYap(this);
+  }
+
+  /// Sırttaki kafesin dünyadaki yeri.
+  Vector2 get sirtIsigi =>
+      Vector2(position.x + gw / 2 - facing * 15, position.y + 22);
+
+  /// Sâye tam arkasında ve Kandilci habersiz: ışık alınabilir. Saklandığı
+  /// yerde beklemek yetmez; gölgeden çıkıp peşine düşmek gerekir.
+  bool _arkasinda(Player p) {
+    if (!tutsakVar || p.isDead || p.hidden) return false;
+    if (state == GuardState.alert || state == GuardState.chase) return false;
+    final geri = (center.x - p.center.x) * facing;
+    return geri > 2 && geri < 56 && (p.center.y - center.y).abs() < 34;
   }
 
   void _updateFall(double dt) {
@@ -234,6 +317,41 @@ class Guard extends PositionComponent
     }
     final p = game.player;
     if (p == null) return;
+    if (_kanma > 0) {
+      _kanmaT += dt;
+      if (_kanmaT > kanmaSuresi) _kanma = 0;
+    }
+    if (distracted && _lure is FireflyLure) {
+      _dalma += dt;
+      // İkinci kez: ışığın oyun olduğunu çabuk anlar.
+      if (_kanma >= 2 && _dalma > ikinciDalma) {
+        _lure = null;
+        _setState(GuardState.pause);
+      }
+    }
+    if (_arkasinda(p)) {
+      isigiBirak();
+      for (final g in game.world.children.whereType<Guard>()) {
+        if ((g.center.x - center.x).abs() < 28 * kTile &&
+            (g.center.y - center.y).abs() < 3 * kTile) {
+          g.kamas();
+        }
+      }
+    }
+    // Gölgesinden tutulmuş: kendi iradesi yok, [oynat] yürütür.
+    if (tutuldu) {
+      suspicion = 0;
+      _frontT = 0;
+      _t = 0;
+      return;
+    }
+    if (saskin) {
+      _saskinT -= dt;
+      suspicion = 0;
+      _frontT = 0;
+      _t = 0;
+      return;
+    }
     // Ateşböceği ışığı her şeyden önce gelir: kovalarken bile dikkati dağılır.
     if (state != GuardState.alert && !distracted) _noticeLure();
     final sees = !game.cinematic && !distracted && _canSee(p);
@@ -245,7 +363,10 @@ class Guard extends PositionComponent
     }
     if (sees) {
       final near = (p.center.x - center.x).abs() < 110;
-      suspicion = math.min(1, suspicion + dt * (near ? 2.4 : 1.15));
+      suspicion = math.min(
+        1,
+        suspicion + dt * (near ? 2.4 : 1.15) * game.fenerHosgorusu,
+      );
     } else {
       suspicion = math.max(0, suspicion - dt * 0.55);
     }
@@ -262,10 +383,10 @@ class Guard extends PositionComponent
     switch (state) {
       case GuardState.patrol:
         if (!staring) {
-          if (!_walk(patrolSpeed * dt)) _setState(GuardState.pause);
+          if (!_walk(devriyeHizi * dt)) _setState(GuardState.pause);
         }
       case GuardState.pause:
-        if (!staring && _t > 1.4) {
+        if (!staring && _t > (tutsakVar ? 2.6 : 1.4)) {
           facing = -facing;
           _setState(GuardState.patrol);
         }
@@ -343,6 +464,7 @@ class Guard extends PositionComponent
         : reach;
     if (!p.isDead &&
         !distracted &&
+        !p.yuvarlaniyor &&
         !p.sheltered &&
         (!p.hidden || justSaw) &&
         p.toRect().deflate(2).overlaps(catchZone)) {
@@ -352,9 +474,46 @@ class Guard extends PositionComponent
     }
   }
 
+  /// Sâye'nin gölgesi onun gölgesine girdi (player.dart).
+  bool tutuldu = false;
+  static const double tasvirHizi = 95;
+
+  /// Gölge buradan girebilir mi: hangi yandan olursa olsun dibine gelince.
+  /// Önden pay daha uzundur; gölge fenere varıp dağılmadan içine girer.
+  bool gireBilir(double x, double y) {
+    if (falling || saskin || tutuldu) return false;
+    if (state == GuardState.alert || state == GuardState.chase) return false;
+    if ((position.y + gh - y).abs() > 20) return false;
+    final geri = (center.x - x) * facing;
+    return geri > -104 && geri < 66;
+  }
+
+  void tut() {
+    tutuldu = true;
+    suspicion = 0;
+    _lure = null;
+    _investigateX = null;
+    // Devriye değil: ağaç payı, nöbet yeri ve çürük tahta onu durdurmaz.
+    _setState(GuardState.investigate);
+    game.world.add(TasvirIpi(this));
+  }
+
+  void birak() {
+    if (!tutuldu) return;
+    tutuldu = false;
+    kamas();
+  }
+
+  /// Oyuncunun yürüttüğü tasvir.
+  void oynat(double dt, int dir) {
+    if (dir == 0 || falling) return;
+    facing = dir;
+    _walk(tasvirHizi * dt);
+  }
+
   /// Oyuncunun çıkardığı sesler: yakındaysa Kandilci o yöne gider.
   void hear(Vector2 from, double radius) {
-    if (!_calm) return;
+    if (!_calm || saskin || tutuldu || tutsakVar) return;
     // Tipide kar bütün sesleri yutar.
     if (game.blizzard > 0.5) return;
     final d = from - center;
@@ -366,7 +525,7 @@ class Guard extends PositionComponent
   }
 
   /// Bir ateşböceğinin ışığına dalmış: bu sırada çocuğu görmez, ona değse
-  /// bile yakalamaz.
+  /// bile yakalamaz; yanından geçilir.
   bool get distracted =>
       state == GuardState.investigate &&
       _lure != null &&
@@ -380,12 +539,15 @@ class Guard extends PositionComponent
   void _noticeLure() {
     final range = state == GuardState.chase ? 260.0 : 380.0;
     for (final lure in game.world.children.whereType<FireflyLure>()) {
-      if (!lure.glowing) continue;
+      if (!lure.glowing || kanmaz) continue;
       final d = lure.position - center;
       if (d.length > range || d.y.abs() > 160) continue;
       // Duvarın, kayanın ardındaki ışık görülmez.
       if (!level.lineOfSight(_lantern, lure.position)) continue;
       _lure = lure;
+      if (!_yolBekcisi) _kanma++;
+      _kanmaT = 0;
+      _dalma = 0;
       _investigateX = null;
       suspicion = 0;
       _setState(GuardState.investigate);
@@ -415,6 +577,11 @@ class Guard extends PositionComponent
   /// Yürüyebildiyse true; duvar ya da uçurum varsa false.
   bool _walk(double dist) {
     if (_calmPatrol && _towardTree(dist)) return false;
+    if (_calmPatrol) {
+      final uzak = center.x - _ev;
+      if (uzak * facing > 0 && uzak.abs() + dist > tasma) return false;
+      if (facing < 0 && position.x - dist < _odaSol) return false;
+    }
     final front = facing > 0 ? position.x + gw + dist : position.x - dist;
     final c = (front / kTile).floor();
     final r0 = ((position.y + 1) / kTile).floor();
@@ -527,7 +694,7 @@ class Guard extends PositionComponent
     _beamRange = approach(_beamRange, coneRange, dt, 0.16);
     _alertS = approach(_alertS, alert ? 1 : 0, dt, alert ? 0.09 : 0.3);
     _doubtS = approach(_doubtS, doubt, dt, 0.12);
-    _lureS = approach(_lureS, distracted ? 1 : 0, dt, 0.2);
+    _lureS = approach(_lureS, distracted || saskin || tutuldu ? 1 : 0, dt, 0.2);
   }
 
   /// Kayada kesilmiş huzme katmanları ([SoftEdge.widths] sırasıyla, dünya
@@ -574,6 +741,8 @@ class Guard extends PositionComponent
         range *= 0.7;
       }
     }
+    // Yuvarlanan alçaktadır, kavanozu örtülüdür: ancak dibindeyken görülür.
+    if (p.yuvarlaniyor) range *= 0.3;
     // Tipide fener ışığı karda boğulur.
     range *= 1 - 0.55 * game.blizzard;
     if (dx * facing < -8) return false;
@@ -590,6 +759,32 @@ class Guard extends PositionComponent
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;
 
+  /// Sırtta taşınan kafes ve içinde çırpınan ışık (sağa bakan yerel çizim).
+  void _sirtKafesi(Canvas canvas) {
+    final at = Offset(
+      gw / 2 - 15,
+      22 + math.sin(_life * 3.1) * 1.2 * (0.4 + _amt),
+    );
+    glowDot(
+      canvas,
+      at + Offset(math.sin(_life * 4.3) * 1.6, math.cos(_life * 5.1) * 1.8),
+      22,
+      const Color(0xFFFFC46B),
+      0.75 + 0.2 * math.sin(_life * 6),
+    );
+    final tel = Paint()
+      ..color = kInk
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3;
+    final kafes = Rect.fromCenter(center: at, width: 15, height: 19);
+    canvas
+      ..drawCircle(at, 2.8, Paint()..color = const Color(0xFFFFF2C8))
+      ..drawOval(kafes, tel)
+      ..drawLine(at.translate(-3, -9), at.translate(-3, 9), tel)
+      ..drawLine(at.translate(3, -9), at.translate(3, 9), tel)
+      ..drawLine(at.translate(0, -9), Offset(gw / 2 - 2, 9), tel);
+  }
+
   @override
   void render(Canvas canvas) {
     if (!game.camera.visibleWorldRect.overlaps(drawnArea)) return;
@@ -600,6 +795,7 @@ class Guard extends PositionComponent
       canvas.scale(-1, 1);
     }
     final lantern = _lanternLocal;
+    if (tutsakVar) _sirtKafesi(canvas);
 
     // Fener konuşur: şüphe arttıkça ışık beyazlaşır ve sertleşir; görünce
     // güçlenir. ("?" ve "!" işaretleri yok.)
@@ -704,7 +900,9 @@ class Guard extends PositionComponent
         ink: toon ? Cartoon.char : kInk,
         rim: beam.withValues(alpha: (toon ? 0.6 : 0.35) + 0.25 * doubt),
         eye: beam.withValues(
-          alpha: alert ? flicker : (distracted ? 0.35 : 0.6 + doubt * 0.4),
+          alpha: alert
+              ? flicker
+              : (distracted || saskin ? 0.35 : 0.6 + doubt * 0.4),
         ),
         lampGlass: beam.withValues(alpha: 0.95 * flicker),
         konsept:
@@ -852,7 +1050,9 @@ class Guard extends PositionComponent
     );
     final eye = Paint()
       ..color = beam.withValues(
-        alpha: alert ? flicker : (distracted ? 0.35 : 0.6 + doubt * 0.4),
+        alpha: alert
+            ? flicker
+            : (distracted || saskin ? 0.35 : 0.6 + doubt * 0.4),
       );
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(15.4, 9.6), width: 2.6, height: 1.2),
@@ -1591,7 +1791,9 @@ class Crate extends PositionComponent
   /// kez değince bir daha hiç ayrılamıyordu.
   bool _blockedAt(Rect r, {double dir = 0}) {
     if (level.rectSolid(r.left, r.top, r.right, r.bottom)) return true;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where(
+      (k) => !k.ozel,
+    )) {
       if (g.solid && g.toRect().overlaps(r)) return true;
     }
     for (final c in game.world.children.whereType<Crate>()) {
@@ -1855,6 +2057,14 @@ class Gate extends PositionComponent
 
   bool get solid => _lift < _height * 0.75;
 
+  /// Kendi düzeneği olan kapı (gizlilik.dart): kollar ve bulmacalar "en
+  /// yakın kapı"yı ararken bunu saymaz.
+  bool get ozel => false;
+
+  /// Kalkış hızı ve bağlı kapının iniş hızı (piksel/sn).
+  double get kalkis => 70;
+  double get inis => 80;
+
   /// Gölge eşiğine bağlı kapı (shadow_decoy.dart): eşik basılıyken
   /// ([held]) kalkar, bırakılınca iner; Sâye altından geçip öbür yana
   /// varınca açık kalır ([opening]).
@@ -1869,14 +2079,17 @@ class Gate extends PositionComponent
 
   @override
   Iterable<Component> restoreState(Object? state, {required bool present}) {
-    if (state == 1) {
-      opening = true;
-      _lift = _height;
-      _announced = true;
-      _strain = strainTime;
-      _lampT = 9;
-    }
+    if (state == 1) sessizAc();
     return [this];
+  }
+
+  /// Duyurmadan, kamerayı çevirmeden açık hâle gelir.
+  void sessizAc() {
+    opening = true;
+    _lift = _height;
+    _announced = true;
+    _strain = strainTime;
+    _lampT = 9;
   }
 
   @override
@@ -1952,7 +2165,7 @@ class Gate extends PositionComponent
         // Kamera kapıya odaklanır; açılış bitip yolda ışık akana dek kalır.
         game.focus(
           position + Vector2(size.x / 2, size.y / 2),
-          hold: strainTime + _height / 70 + 0.4,
+          hold: strainTime + _height / kalkis + 0.4,
         );
         GameAudio.instance.play('chain', volume: 0.5);
         game.dust(position + Vector2(size.x / 2, -11), falling: true, count: 6);
@@ -1961,7 +2174,7 @@ class Gate extends PositionComponent
       return;
     }
     if (opening && _lift < _height) {
-      _lift = math.min(_height, _lift + dt * 70);
+      _lift = math.min(_height, _lift + dt * kalkis);
       // Tam açıldı: tek, tanınır "çözüldü" sesi ve açılan yolda ilerleyen
       // ışık (ne değişti, nereye gidilir).
       if (_lift >= _height && !_announced) {
@@ -1993,7 +2206,7 @@ class Gate extends PositionComponent
           p.toRect().overlaps(
             Rect.fromLTWH(position.x, position.y, size.x, size.y),
           );
-      if (!under) _lift = math.max(0, _lift - dt * 80);
+      if (!under) _lift = math.max(0, _lift - dt * inis);
     }
     // Sâye açıkken öbür yana geçti: kapı artık açık kalır (çözüldü).
     if (p != null &&
@@ -2294,7 +2507,9 @@ class Lever extends PositionComponent
     // En yakın kapı açılır (bir bölümde birden çok kol ve kapı olabilir).
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where(
+      (k) => !k.ozel,
+    )) {
       final d = (g.position - position).length;
       if (d < bestD && !g.opening) {
         bestD = d;

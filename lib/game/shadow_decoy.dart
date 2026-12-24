@@ -284,7 +284,7 @@ class ShadowPlate extends PositionComponent with HasGameReference<GolgeGame> {
     _t += dt;
     if (gate == null) {
       var bestD = double.infinity;
-      for (final g in game.world.children.whereType<Gate>()) {
+      for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
         final d = (g.position - position).length;
         if (d < bestD) {
           bestD = d;

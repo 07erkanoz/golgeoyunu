@@ -228,6 +228,9 @@ class KuklaInput {
   bool pushing = false;
   V? pushTarget;
 
+  /// Yuvarlanmanın ilerlemesi (0..1); eksi: yuvarlanmıyor.
+  double roll = -1;
+
   /// Dizlerin kırılması (0..1; kayakta), çömelmeden ayrı: kavanoz saklanmaz.
   double bend = 0;
 
@@ -311,6 +314,7 @@ class KuklaInput {
     ..sneaking = sneaking
     ..pushing = pushing
     ..pushTarget = pushTarget
+    ..roll = roll
     ..bend = bend
     ..ski = ski
     ..skiAir = skiAir
@@ -1066,6 +1070,81 @@ class SayeKukla {
     ];
   }
 
+  /// Taklada ne kadar toplanmış (0-1).
+  static double _taklaTop(double t) =>
+      sm(t / 0.24) * (1 - sm((t - 0.74) / 0.26));
+
+  /// Takla: öne dalar, dizlerini çekip top olur, sırtının üstünden döner ve
+  /// çömelmeden koşuya açılır. Gövde kemiklerle döner (tuval döndürülmez):
+  /// örgü, atkı ve kavanoz dönüşün ardından savrulur.
+  _Pose _takla(_Pose yer, double t) {
+    // Topun merkezi: yuvarlanırken yerden hep aynı yükseklikte.
+    const c = V(0.5, -8.2);
+    final don = 2 * math.pi * sm((t - 0.05) / 0.82);
+    final top = _taklaTop(t);
+    const kalca = V(-2.6, 2.4), ayak = V(3.4, 2.6);
+    const egim = 0.70;
+    final hip = c + rot(kalca, don);
+    final lean = egim + don;
+    final yakin = c + rot(ayak, don),
+        uzak = c + rot(ayak + const V(-1.6, -0.6), don);
+    // Eller dizlerin önünde, kavanoz kucağında.
+    final (sf, ef) = _armTo(
+      _shoulder(hip, lean, V.zero),
+      c + rot(const V(6.4, 0.6), don),
+      lean,
+      1,
+    );
+    final (sb, eb) = _armTo(
+      _shoulder(hip, lean, _backArm),
+      c + rot(const V(5.6, 2.2), don),
+      lean,
+      1,
+    );
+    final p = _Pose(
+      hip: hip,
+      lean: lean,
+      headA: 0.95,
+      fF: yakin,
+      pF: don + 0.35,
+      fB: uzak,
+      pB: don + 0.35,
+      sf: sf,
+      ef: ef,
+      sb: sb,
+      eb: eb,
+    );
+    // Dönüşün ikinci yarısında duruşa tam tur sonrasından karışır.
+    final tur = don > math.pi ? 2 * math.pi : 0.0;
+    yer
+      ..lean += tur
+      ..pF += tur
+      ..pB += tur;
+    final s = yer.lerp(p, top);
+    // Yere hep değer: baş, sırt, etek ve ayaklardan en alttaki zemine oturur
+    // (baş yere gömülmez, gövde havada kalmaz).
+    final boyun = s.hip + rot(_neck - _hip0, s.lean) * k;
+    final bas = boyun + rot(const V(845, 455) - _neck, s.lean + s.headA) * k;
+    final alt = [
+      bas.dy + 5.2,
+      _shoulder(s.hip, s.lean, V.zero).dy + 2.6,
+      s.hip.dy + 3.2,
+      s.fF.dy + 2.0,
+      s.fB.dy + 2.0,
+    ].reduce(math.max);
+    final kay = V(0, -alt * sm(top * 1.6));
+    s
+      ..hip += kay
+      ..fF += kay
+      ..fB += kay;
+    _plantF = _plantB = false;
+    double sar(double a) => math.atan2(math.sin(a), math.cos(a));
+    return s
+      ..lean = sar(s.lean)
+      ..pF = sar(s.pF)
+      ..pB = sar(s.pB);
+  }
+
   _Pose _ground(KuklaInput i, double dt) {
     final alive = i.naturalMotion && identical(i, _mainIn);
     if (alive) _stepPresence(i, dt);
@@ -1213,7 +1292,7 @@ class SayeKukla {
         0.02 * lookUp +
         (i.naturalMotion ? 0.004 : 0.02) +
         (i.naturalMotion ? 0.25 : 0.38) * kk +
-        0.36 * deep +
+        0.47 * deep +
         0.035 * two * deep * e +
         0.22 * _reach +
         (i.naturalMotion ? 0.39 : 0.30) * _push +
@@ -1225,7 +1304,7 @@ class SayeKukla {
         _legLen * 0.035 * run * e -
         breath +
         kk * _legLen * (i.naturalMotion ? 0.47 : 0.58) +
-        deep * _legLen * 0.13 +
+        deep * _legLen * 0.25 +
         kn * (-_lt * k - 0.9 - _standY) +
         (i.naturalMotion ? _push * (0.65 + 0.28 * weight * e) : 0) +
         dip * 32 * _px +
@@ -1302,7 +1381,7 @@ class SayeKukla {
           0.19 * lookJar +
           math.sin(_time * 1.3) * 0.025 * (1 - e) -
           (i.naturalMotion ? 0.19 : 0.12) * kk -
-          0.34 * deep +
+          0.47 * deep +
           0.28 * _reach -
           0.2 * _push,
       fF: front,
@@ -1416,6 +1495,7 @@ class SayeKukla {
         ..sb = to(pose.sb, 1.35, -1.3)
         ..eb = to(pose.eb, 0.4, 0.3);
     }
+    if (i.roll >= 0) return _takla(pose, i.roll);
     return pose;
   }
 
@@ -2200,7 +2280,19 @@ class SayeKukla {
     );
     _skirtV += ((skirtTarget - _skirtA) * 140 - _skirtV * 9) * dt;
     _skirtA += _skirtV * dt;
-    final skirtM = Af.bone(torsoM(_waist), pose.lean + _skirtA, k, _waist);
+    // Takladan kalkarken etek kalçayı açıkta bırakacak kadar savrulmaz.
+    if (i.roll >= 0) {
+      _skirtA = math.max(_skirtA, -0.45);
+      _skirtV = 0;
+    }
+    // Taklada etek dizlerin üstüne kıvrılır: gövde top gibi kapanır.
+    final kivrim = i.roll < 0 ? 0.0 : _taklaTop(i.roll);
+    final skirtM = Af.bone(
+      torsoM(_waist),
+      pose.lean + _skirtA * (1 - kivrim) - 1.05 * kivrim,
+      k,
+      _waist,
+    );
     final headM = Af.bone(upperM(_neck), pose.lean + pose.headA, k, _neck);
     final uF = Af.bone(upperM(_sF), pose.lean + pose.sf, k, _sF);
     final fFm = Af.bone(uF(_eF), pose.lean + pose.sf + pose.ef, k, _eF);
@@ -2501,12 +2593,11 @@ class SayeKukla {
           ui.Paint()
             ..style = ui.PaintingStyle.stroke
             ..strokeWidth = 0.42
-            ..color = const ui.Color(0xFFFFD88A)
-                .withValues(
-                  // Kol göğse kapanınca dirsekteki kontur kendi üstüne
-                  // katlanıp üçgen gibi görünüyordu.
-                  alpha: 0.42 * (1 - (n == 'kolF' ? 1.0 : 0.7) * _hide),
-                ),
+            ..color = const ui.Color(0xFFFFD88A).withValues(
+              // Kol göğse kapanınca dirsekteki kontur kendi üstüne
+              // katlanıp üçgen gibi görünüyordu.
+              alpha: 0.42 * (1 - (n == 'kolF' ? 1.0 : 0.7) * _hide),
+            ),
         );
         c.restore();
       }

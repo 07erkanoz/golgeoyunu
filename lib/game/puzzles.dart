@@ -842,7 +842,7 @@ class SunLock extends PositionComponent
       GameAudio.instance.play('gate', volume: 0.7);
       Gate? best;
       var bestD = double.infinity;
-      for (final g in game.world.children.whereType<Gate>()) {
+      for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
         final d = (g.position - position).length;
         if (d < bestD) {
           bestD = d;
@@ -1128,7 +1128,7 @@ class GiantPerde extends PositionComponent
     game.once('perdeSolved', S.of('perdeSolved'));
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = (g.position - position).length;
       if (g.position.x > position.x && d < bestD && !g.opening) {
         bestD = d;
@@ -1144,7 +1144,7 @@ class GiantPerde extends PositionComponent
   Gate? get _targetGate {
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = (g.position - position).length;
       if (g.position.x > position.x && d < bestD) {
         bestD = d;
@@ -2253,7 +2253,7 @@ class Pedestal extends PositionComponent
   Gate? get _gate {
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = (g.position - position).length;
       if (d < bestD) {
         bestD = d;
@@ -2416,7 +2416,7 @@ class ArkScale extends Component with HasGameReference<GolgeGame>, Persistent {
     game.once('scaleSolved', S.of('scaleSolved'));
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = (g.position - lift.b.position).length;
       if (g.position.x > lift.b.position.x && d < bestD && !g.opening) {
         bestD = d;

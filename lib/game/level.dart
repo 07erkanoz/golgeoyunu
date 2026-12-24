@@ -213,16 +213,24 @@ class Level {
       icKaro((x / kTile).floor(), (y / kTile).floor());
 
   /// Karo kapalı bir mekânın içinde mi (kar yağmaz, buz sarkmaz).
-  bool icKaro(int c, int r) => def.icMekan.any(
-    (m) => c >= m.$2 && c <= m.$4 && r >= m.$3 && r <= m.$5,
-  );
+  bool icKaro(int c, int r) =>
+      def.icMekan.any((m) => c >= m.$2 && c <= m.$4 && r >= m.$3 && r <= m.$5);
 
   late final List<String> _rows = _buildRows(def);
 
   static List<String> _buildRows(LevelDef def) {
     final marks = def.skiMarks;
     final ys = def.skiSurface;
-    if (marks == null || ys == null) return def.map;
+    if (marks == null || ys == null) {
+      final ek = def.gizlilik.hucreler.toList();
+      if (ek.isEmpty) return def.map;
+      final en = def.map.map((r) => r.length).reduce(math.max);
+      final g = [for (final r in def.map) r.padRight(en, '.').split('')];
+      for (final (c, r, ch) in ek) {
+        if (g[r][c] == '.') g[r][c] = ch;
+      }
+      return [for (final row in g) row.join()];
+    }
     final w = ys.length;
     final hgt = ys.reduce(math.max).floor() + 12;
     final g = List.generate(hgt, (_) => List.filled(w, '.'));

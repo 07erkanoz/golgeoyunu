@@ -5,6 +5,7 @@ import 'package:flame/components.dart';
 
 import 'audio.dart';
 import 'game_rng.dart';
+import 'gizlilik.dart' show saklar;
 import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
@@ -286,7 +287,7 @@ List<JoySpot> findJoySpots(Level lv) {
       for (var dr = -air; dr <= 2 && ok; dr++) {
         for (var dc = -4; dc <= span + 3 && ok; dc++) {
           final ch = lv.cell(c + dc, r + dr);
-          if (ch == '^' || ch == 'w' || ch == '~' || ch == 'I') ok = false;
+          if (ch == '^' || ch == 'w' || saklar(ch)) ok = false;
         }
       }
       if (!ok || !far(c, r) || !far(c + span, r)) continue;

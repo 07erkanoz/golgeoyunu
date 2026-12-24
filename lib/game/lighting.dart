@@ -28,6 +28,7 @@ import 'golge_game.dart';
 import 'level.dart';
 import 'levels.dart';
 import 'light_fog.dart';
+import 'yetenekler.dart';
 
 /// Dünyanın üstüne serilen karanlık. Işık kaynakları (kavanoz, fener, çıkış,
 /// hatıralar, ateşböcekleri) bu örtüde delik açar; gerisi karanlıkta kalır.
@@ -357,6 +358,14 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           _light(canvas, u.glowCenter, u.glowRadius, 0.45 + 0.4 * u.lit);
         case Bird b:
           _light(canvas, b.position.toOffset().translate(0, -6), 60, 0.6);
+        case AlcakGecit a:
+          _light(canvas, a.toRect().bottomCenter, 58, 0.55);
+        case AgirKol k:
+          _light(canvas, k.glowCenter, 56, 0.5);
+        case Guard g when g.tutuldu:
+          _light(canvas, g.center.toOffset(), 90, 0.75);
+        case Guard g when g.tutsakVar:
+          _light(canvas, g.sirtIsigi.toOffset(), 78, 0.85);
         case Gate g:
           for (final at in g.litLamps) {
             _light(canvas, at, 64, 0.55);

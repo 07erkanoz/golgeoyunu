@@ -146,7 +146,7 @@ class StarStone extends PositionComponent
       game.once('horoscope', S.of('horoscope'), story: false);
       Gate? best;
       var bestD = double.infinity;
-      for (final g in game.world.children.whereType<Gate>()) {
+      for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
         final d = (g.position - position).length;
         if (d < bestD && !g.opening) {
           bestD = d;
@@ -936,7 +936,7 @@ class StoneGiant extends PositionComponent
           // Devin düşüşü ilerideki (çıkışa doğru) kapıyı kırar.
           Gate? best;
           var bestD = double.infinity;
-          for (final g in game.world.children.whereType<Gate>()) {
+          for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
             final dd = (g.position - position).length;
             if (g.position.x > position.x && dd < bestD && !g.opening) {
               bestD = dd;

@@ -309,7 +309,7 @@ class NefesKapagi extends PositionComponent
       game.player?.releaseShadow();
       game.player?.recallShadow();
     }
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       if (g is RollingDoor || g.position.x ~/ kTile != gateCol) continue;
       g.opening = true;
       final at = g.position + g.size / 2;

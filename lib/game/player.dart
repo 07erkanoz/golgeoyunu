@@ -10,6 +10,7 @@ import 'erlik.dart';
 import 'feedback.dart';
 import 'audio.dart';
 import 'deniz.dart' show seaColor;
+import 'gizlilik.dart' show saklar;
 import 'golge_game.dart';
 import 'kizak.dart';
 import 'level.dart';
@@ -23,6 +24,7 @@ import 'legends.dart';
 import 'ski.dart';
 import 'strings.dart';
 import 'puzzles.dart';
+import 'yetenekler.dart';
 import 'rig.dart';
 import 'shadow_decoy.dart' show InkPlank, ShadowPlate;
 import '../settings.dart';
@@ -83,6 +85,20 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
 
   /// Parmak uçlarında yürüyor: yavaş ve sessiz, ışığı kısık.
   bool sneaking = false;
+
+  /// Yuvarlanma: koşarken ↓. Gövde küçülür (alçak geçitten geçer), kavanoz
+  /// örtülür, Kandilci'nin yanından sıyrılır.
+  static const double yuvarSure = 0.52;
+  static const double yuvarHiz = 270;
+  static const double yuvarBoy = 14;
+  double _yuvarT = 0;
+  double _yuvarAra = 0;
+  int _yuvarYon = 1;
+  bool _prevDown = false;
+  bool get yuvarlaniyor => _yuvarT > 0;
+
+  /// Toplam yuvarlanma (dersin "yaptı mı" denetimi için).
+  int yuvarlanma = 0;
 
   /// Bir sandığı itiyor.
   bool pushing = false;
@@ -279,8 +295,12 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       }
     }
     sneaking = active && c.sneak && state == PlayerState.normal;
-    final dir = (right ? 1 : 0) - (left ? 1 : 0);
+    var dir = (right ? 1 : 0) - (left ? 1 : 0);
+    if (dir == 0) _yonBirak = false;
+    if (_yonBirak && !steeringShadow) dir = 0;
     final jumpPressed = jump && !_prevJump;
+    final downPressed = down && !_prevDown;
+    _prevDown = down;
     final upPressed = up && !_prevUp;
     _prevJump = jump;
     _prevUp = up;
@@ -292,6 +312,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       final drift = c.stick.dx.abs() > c.stick.dy.abs();
       if (upPressed && !drift) {
         releaseShadow();
+      } else if (_tutulan case final g?) {
+        g.oynat(dt, dir);
       } else {
         _steerShadow(dt, dir, jumpPressed);
       }
@@ -347,6 +369,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       case PlayerState.normal:
         final b = binek;
         if (b == null) {
+          _yuvarlanmaBak(dt, dir, downPressed && !steer);
           _updateNormal(dt, dir, up, down, jump);
         } else {
           // Binişte kendiliğinden gider: sağ hızlandırır, sol yavaşlatır.
@@ -409,7 +432,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       position.y + 6,
       position.x + w - 2,
       position.y + h - 1,
-      (ch) => ch == '~' || ch == 'I',
+      saklar,
     );
     if (!inShadow && level.semazenCells.isNotEmpty) {
       final r = toRect();
@@ -451,6 +474,74 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     _jarSwing.kick(3);
   }
 
+  // ------------------------------------------------------------- yuvarlanma
+
+  /// Gövdenin üstünde yuvarlanırken geçilen bir taş ya da kapı var mı
+  /// (doğrulunamaz).
+  bool get _altinda {
+    final me = Rect.fromLTWH(position.x, position.y + 1, w, h - 2);
+    return _movingSolids.any((o) => o is! Crate && o.toRect().overlaps(me));
+  }
+
+  /// Yuvarlanınca gidilecek yer baştan sona sağlam zemin mi (duvar da olur).
+  bool _onuDuz(int yon) {
+    final c0 = (center.x / kTile).floor();
+    final r = ((position.y + h + 4) / kTile).floor();
+    for (var i = 0; i <= 5; i++) {
+      final c = c0 + yon * i;
+      if (level.solid(c, r - 1)) return true;
+      if (!'#=-'.contains(level.cell(c, r))) return false;
+      if (level.cell(c, r - 1) == '^') return false;
+    }
+    return true;
+  }
+
+  void _yuvarlanmaBak(double dt, int dir, bool basti) {
+    _yuvarAra = math.max(0, _yuvarAra - dt);
+    if (yuvarlaniyor) {
+      _yuvarT -= dt;
+      // Altında doğrulacak yer yoksa sürer; önü kapandıysa geri döner.
+      if (_yuvarT <= 0 && _altinda) {
+        _yuvarT = 0.05;
+        if (velocity.x.abs() < 5) _yuvarYon = -_yuvarYon;
+      } else if (!onGround ||
+          state != PlayerState.normal ||
+          // Saklanma yerine yuvarlanan orada durur.
+          (inShadow && _yuvarT < yuvarSure - 0.16 && !_altinda)) {
+        _yuvarT = 0;
+      }
+      if (!yuvarlaniyor) {
+        _yuvarAra = 0.4;
+        velocity.x = velocity.x.clamp(-runSpeed, runSpeed);
+      }
+      return;
+    }
+    if (!basti || !onGround || _yuvarAra > 0 || pushing || game.onHorse) return;
+    // Koşarken; ya da alçak geçidin dibine dayanmışken.
+    final dayandi =
+        dir != 0 &&
+        game.world.children.whereType<AlcakGecit>().any(
+          (g) => g.toRect().overlaps(
+            Rect.fromLTWH(position.x + dir * 8, position.y, w, h),
+          ),
+        );
+    if (velocity.x.abs() < 100 && !dayandi) return;
+    final yon = dayandi ? dir : velocity.x.sign.toInt();
+    // Rüzgârda, tahtada ve uçurumun önünde ↓ çömelmektir.
+    if (windX.abs() > 1 || riding != null || !_onuDuz(yon)) return;
+    _yuvarYon = yon;
+    facing = _yuvarYon;
+    _yuvarT = yuvarSure;
+    yuvarlanma++;
+    velocity.x = _yuvarYon * yuvarHiz;
+    GameAudio.instance.play('land', volume: 0.35);
+    game.dust(Vector2(center.x, position.y + h), count: 4);
+  }
+
+  /// Çizimdeki dönüş: bir tam takla.
+  double get _taklaAcisi =>
+      yuvarlaniyor ? 2 * math.pi * (1 - _yuvarT / yuvarSure).clamp(0, 1) : 0;
+
   // ---------------------------------------------------------------- hareket
 
   /// Üstünde gidilen kızak, fıçı (kizak.dart); yoksa null.
@@ -462,11 +553,17 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     final impact = velocity.y;
     // Çalkuyruk'un sırtında çömelinmez; at daha hızlı koşar.
     crouching = onGround && down && !game.onHorse;
+    if (yuvarlaniyor) {
+      crouching = true;
+      dir = _yuvarYon;
+    }
     if (crouching) sneaking = false;
     final maxSpeed = binek != null
         ? _binHiz
         : game.onHorse
         ? runSpeed * 1.4
+        : yuvarlaniyor
+        ? yuvarHiz
         : crouching
         ? crouchSpeed
         : (pushing ? pushSpeed : (sneaking ? sneakSpeed : runSpeed));
@@ -478,6 +575,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     var accel = onGround
         ? (dir == 0 ? 1300.0 : (reversing ? 1700.0 : 900.0))
         : 650.0;
+    if (yuvarlaniyor) accel = 3000;
     // Buzda ayak tutmaz: hem hızlanmak hem durmak zordur.
     if (onGround && _onIce) accel *= 0.18;
     velocity.x = _approach(velocity.x, target, accel * dt);
@@ -704,6 +802,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     for (final c in game.world.children) {
       if (c is Crate) yield c;
       if (c is Gate && c.solid) yield c;
+      if (c is AlcakGecit) yield c;
     }
   }
 
@@ -942,7 +1041,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       velocity.x = 0;
       return;
     }
-    final me = Rect.fromLTWH(position.x, position.y + 1, w, h - 2);
+    final ust = yuvarlaniyor ? h - yuvarBoy : 1.0;
+    final me = Rect.fromLTWH(position.x, position.y + ust, w, h - 1 - ust);
     for (final o in _movingSolids) {
       final r = o.toRect();
       if (!r.overlaps(me)) continue;
@@ -1385,7 +1485,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     facing = 1;
     // Aşağı: kayağın üstünde toparlanır; hava az tutar, ışığı örtülür,
     // başı alçalır (fenerli ipin altından geçer) ama sıçrayışı kısalır.
-    crouching = down && !_skiAir && (level.def.skiRun?.ropes.isNotEmpty ?? false);
+    crouching =
+        down && !_skiAir && (level.def.skiRun?.ropes.isNotEmpty ?? false);
     sneaking = false;
     onGround = false;
     final rail = _grind;
@@ -1777,6 +1878,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   void die({bool fell = false, DeathCause cause = DeathCause.hazard}) {
     if (isDead) return;
     deathCause = cause;
+    if (cause == DeathCause.light) game.fenereYakalandi();
+    _golgesindenCik();
     final water = level.cellAt(center.x, position.y + h + 4) == 'w';
     if (water) deathCause = DeathCause.water;
     // Her ölümde aynı hüzünlü ney cümlesi; nedenin kendi sesi de üstüne
@@ -1952,7 +2055,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   // Gölge taşında ↑ ya da gölge hakkıyla: gölge Sâye'den ayrılır ve oyuncu
   // onu yürütür; Sâye olduğu yerde donar, savunmasızdır. Gölge yürür,
   // zıplar; duvarda durur, parmaklıktan ve gölge yarığından geçer; Sâye'den
-  // en çok [_tether] uzaklaşır (ip gerildikçe solar). Kandilci feneri
+  // en çok [_ip] uzaklaşır (ip gerildikçe solar). Kandilci feneri
   // değerse ya da uçuruma, dikene düşerse dağılıp döner. Değdiği kolu çeker.
   // ↑ ya da gölge düğmesi gölgeyi olduğu yerde bırakır: birkaç saniye
   // oyalanır (Kandilciyi oyalar, eşiği basılı tutar), denetim Sâye'ye döner.
@@ -1960,9 +2063,66 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   static const double _steerSpeed = 130;
   static const double _steerJump = 500;
   static const double _tether = 12 * kTile;
+
+  /// Gölgenin ipi; tasvir odasında odanın sonuna dek uzanır (Kandilci
+  /// nerede olursa olsun yetişilsin).
+  double get _ip =>
+      level.def.gizlilik.agirKollar.any((k) {
+        final d = (k.$1 + 3) * kTile - center.x;
+        return d > 0 && d < 28 * kTile && (k.$2 * kTile - center.y).abs() < 96;
+      })
+      ? 28 * kTile
+      : _tether;
   static const double _steerMax = 12;
   static const double _sentLinger = 5.5;
-  int _sentPhase = 0; // 0 oyuncu yürütür, 1 bırakıldı (oyalanır), 2 döner
+  // 0 oyuncu yürütür, 1 bırakıldı (oyalanır), 2 döner, 3 Kandilci'nin
+  // gölgesinde (oyuncu Kandilci'yi yürütür)
+  int _sentPhase = 0;
+
+  /// Gölge kendiliğinden döndü: oyuncu yönü bir an bırakana dek Sâye
+  /// yürümez (gölgeyi yürüten parmak onu Kandilci'nin önüne sürmesin).
+  bool _yonBirak = false;
+
+  /// Gölgesine girilen Kandilci ve kalan süre.
+  Guard? _tutulan;
+  Guard? get tutulan => _tutulan;
+  static const double tasvirSure = 9;
+  double _tutT = 0;
+  double _isBitti = -1;
+  double get tasvirKalan =>
+      _tutulan == null ? 0 : (1 - _tutT / tasvirSure).clamp(0.0, 1.0);
+
+  void _golgesineGir(Guard g) {
+    _tutulan = g;
+    _tutT = 0;
+    _isBitti = -1;
+    _sentPhase = 3;
+    _shadowFade = 0;
+    g.tut();
+    game.markEvent('tasvir');
+    GameAudio.instance.play('murmur', volume: 0.6);
+    game.dust(
+      Vector2(_shadowX, _shadowY - 24),
+      color: const Color(0xFF1A1420),
+      count: 10,
+    );
+  }
+
+  /// Ağır kol indi: iş bitti, denetim az sonra kendiliğinden Sâye'ye döner.
+  void tasvirIsiBitti() => _isBitti = _tutT + 0.35;
+
+  void _golgesindenCik() {
+    final g = _tutulan;
+    if (g == null) return;
+    _tutulan = null;
+    g.birak();
+    _shadowX = g.center.x;
+    _shadowY = g.position.y + Guard.gh;
+    _sentPhase = 2;
+    _sentHold = _moodT;
+    GameAudio.instance.play('glide', volume: 0.4);
+  }
+
   double _sentHold = 0;
   double _sentLook = 0;
   double _shVy = 0;
@@ -1974,7 +2134,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   bool get shadowSent => _mood == _ShadowMood.sent;
 
   /// Oyuncu gölgeyi yürütüyor (Sâye donuk).
-  bool get steeringShadow => shadowSent && _sentPhase == 0;
+  bool get steeringShadow => shadowSent && (_sentPhase == 0 || _sentPhase == 3);
 
   /// Gölge Kandilciyi oyalayabilir mi (yürürken ve dururken; dönerken değil).
   bool get shadowLures => shadowSent && _sentPhase < 2;
@@ -2002,6 +2162,10 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   /// Yürütülen gölgeyi olduğu yerde bırakır: oyalanır, sonra döner.
   void releaseShadow() {
     if (!steeringShadow) return;
+    if (_tutulan != null) {
+      _golgesindenCik();
+      return;
+    }
     _sentPhase = 1;
     _sentLook = 0;
     final onPlate = game.world.children.whereType<ShadowPlate>().any(
@@ -2025,6 +2189,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
   void _shatterShadow() {
     _sentPhase = 2;
     _sentHold = _moodT;
+    _yonBirak = true;
     GameAudio.instance.play('fizzle', volume: 0.5);
     game.dust(
       Vector2(_shadowX, _shadowY - 24),
@@ -2051,8 +2216,8 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       if (!_shadowSolid(nx, _shadowY - 12) &&
           !_shadowSolid(nx, _shadowY - 40)) {
         final want = _shadowX + step;
-        // İp: Sâye'den en çok [_tether]; geri gelmek her zaman serbest.
-        if ((want - center.x).abs() <= _tether ||
+        // İp: Sâye'den en çok [_ip]; geri gelmek her zaman serbest.
+        if ((want - center.x).abs() <= _ip ||
             (want - center.x).abs() < (_shadowX - center.x).abs()) {
           _shadowX = want;
           _steerMoving = true;
@@ -2088,6 +2253,13 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
         }
       }
     }
+    // Kandilci'nin gölgesine değdi: içine girer.
+    for (final g in game.world.children.whereType<Guard>()) {
+      if (g.gireBilir(_shadowX, _shadowY)) {
+        _golgesineGir(g);
+        return;
+      }
+    }
     // Işık siler; uçurum ve diken dağıtır.
     if (game.lanternTouches(Vector2(_shadowX, _shadowY - 30)) ||
         _shadowY > level.pixelHeight ||
@@ -2117,6 +2289,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     }
     // Çok uzun yürütülen gölge yorulur, kendiliğinden döner.
     if (_moodT > _steerMax || (_returnAt >= 0 && _moodT > _returnAt)) {
+      _yonBirak = true;
       _sentPhase = 2;
       _sentHold = _moodT;
     }
@@ -2238,7 +2411,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     switch (_sentPhase) {
       case 0:
         // Oyuncu yürütür (update içinde, girdiyle). İp gerildikçe solar.
-        final k = ((_shadowX - center.x).abs() / _tether).clamp(0.0, 1.0);
+        final k = ((_shadowX - center.x).abs() / _ip).clamp(0.0, 1.0);
         _shadowFade = 1 - 0.45 * k * k;
       case 1:
         // Bırakıldı: oyalanır, arada bir döner, bakınır.
@@ -2248,6 +2421,21 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
           _shadowFacing = -_shadowFacing;
         }
         if (_moodT > _sentHold) _sentPhase = 2;
+      case 3:
+        final g = _tutulan;
+        _tutT += dt;
+        if (g == null || !g.isMounted || g.falling) {
+          _tutulan = null;
+          _sentPhase = 2;
+          _sentHold = _moodT;
+          return;
+        }
+        _shadowX = g.center.x;
+        _shadowY = g.position.y + Guard.gh;
+        _shadowFade = 0;
+        if (_tutT > tasvirSure || (_isBitti >= 0 && _tutT > _isBitti)) {
+          _golgesindenCik();
+        }
       default:
         // Döner: hızla Sâye'ye akar, yaklaşınca birleşir.
         _shadowFade = math.min(1, _shadowFade + dt);
@@ -2652,6 +2840,7 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       ..vy = isDead || skiing ? 0 : velocity.y
       // Kayakta dizler kırık, at sırtında oturur.
       ..crouching = crouching || game.onHorse
+      ..roll = yuvarlaniyor ? (1 - _yuvarT / yuvarSure).clamp(0.0, 1.0) : -1
       ..sneaking = sneaking
       ..bend = skiing ? 0.9 : 0
       ..ski = skiing && !isDead
@@ -3618,6 +3807,11 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
       const pivot = Offset(cx, 20);
       canvas.translate(pivot.dx, pivot.dy);
       canvas.rotate(_flip);
+      canvas.translate(-pivot.dx, -pivot.dy);
+    } else if (yuvarlaniyor) {
+      const pivot = Offset(cx, 25);
+      canvas.translate(pivot.dx, pivot.dy);
+      canvas.rotate(_taklaAcisi);
       canvas.translate(-pivot.dx, -pivot.dy);
     }
     if (isDead && !_fell) {

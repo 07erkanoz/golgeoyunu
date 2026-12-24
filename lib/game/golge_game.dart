@@ -21,6 +21,7 @@ import 'erzurum_sehir.dart';
 import 'feedback.dart';
 import 'shadow_decoy.dart';
 import 'golgehane.dart';
+import 'gizlilik.dart';
 import 'guide.dart';
 import 'surprises.dart';
 import 'vistas.dart';
@@ -90,6 +91,7 @@ import 'otuken.dart';
 import 'ski.dart';
 import 'wind.dart';
 import 'winter.dart';
+import 'yetenekler.dart';
 import 'puzzles.dart';
 import 'realism.dart';
 import 'rig.dart';
@@ -572,6 +574,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     wingsCollected = false;
     _respawn = null;
     _puzzle = null;
+    _kaliciBolum = -1;
+    _yakalanma = 0;
     _leaveMenu();
     _buildLevel(0);
     _saveProgress();
@@ -608,6 +612,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     wingsCollected = orderOf(index) >= 2;
     _respawn = null;
     _puzzle = null;
+    _kaliciBolum = -1;
+    _yakalanma = 0;
     _leaveMenu();
     _buildLevel(index);
     _saveProgress();
@@ -644,6 +650,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     wingsCollected = save.wings;
     _respawn = Vector2(save.x, save.y);
     _puzzle = save.puzzle.isEmpty ? null : save.puzzle;
+    _kaliciBolum = -1;
     _checkpointFireflies = save.fireflies;
     _checkpointShadows = shadowCharges;
     final index = save.level.clamp(0, levels.length - 1);
@@ -716,6 +723,62 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// Son kontrol noktasındaki bulmaca durumu (null: bölüm başı).
   Map<String, Object?>? _puzzle;
 
+  /// Ağaca varmadan da kalıcı olan işler (alınan tutsak ışık): yakalanınca yeniden yapılmaz.
+  final _kalici = <String, Object?>{};
+  int _kaliciBolum = -1;
+
+  /// Bölüm kurulurken uygulanacak durum: ağaçtaki düzen ve kalıcı işler.
+  Map<String, Object?>? get _kurulacak {
+    if (_kaliciBolum != levelIndex || _kalici.isEmpty) return _puzzle;
+    return {...?_puzzle, if (_puzzle == null) yalnizKalici: true, ..._kalici};
+  }
+
+  void kaliciYap(Persistent c) {
+    if (c.persistId.isEmpty) return;
+    if (_kaliciBolum != levelIndex) _kalici.clear();
+    _kaliciBolum = levelIndex;
+    _kalici[c.persistId] = c.captureState();
+    final p = _puzzle;
+    if (p != null) _puzzle = {...p, c.persistId: c.captureState()};
+  }
+
+  /// Aynı ağaçtan art arda yakalanan çocuğa Kandilciler daha geç
+  /// uyanır: takılan bırakmasın, birkaç denemede geçsin.
+  int _yakalanma = 0;
+  double get fenerHosgorusu =>
+      _yakalanma >= 5 ? 0.5 : (_yakalanma >= 3 ? 0.7 : 1);
+  void fenereYakalandi() => _yakalanma++;
+
+  /// Kandilciler (kimilerinin sırtında tutsak ışık), saklanma yerleri,
+  /// ve ışık kapıları.
+  Iterable<Component> _gizlilik() sync* {
+    final z = level.def.gizlilik;
+    final kapilar = <(int, int), IsikKapisi>{};
+    for (final (gc, gr, c, ust, alt) in z.nobetler) {
+      yield kapilar[(gc, gr)] = IsikKapisi(c, ust, alt);
+    }
+    for (final g in level.guardCells) {
+      yield Guard(
+        g,
+        kapi: kapilar[((g.x / kTile).round(), (g.y / kTile).round())],
+      );
+    }
+    for (final (c, r) in z.kovuklar) {
+      yield Kovuk(c, r);
+    }
+    for (final (c, en, r) in z.gecitler) {
+      yield AlcakGecit(c, en, r);
+    }
+    for (final (c, r, kc, ust, alt, sureli) in z.agirKollar) {
+      final kapi = AgirKapi(kc, ust, alt, sureli: sureli);
+      yield kapi;
+      yield AgirKol(c, r, kapi);
+    }
+    if (level.guardCells.isNotEmpty || level.watcherCells.isNotEmpty) {
+      yield SaklanmaIsareti(level);
+    }
+  }
+
   /// Kontrol noktasına dokunulduğunda elde olan ateşböceği: ölünce bundan
   /// azıyla dönülmez (karanlık geçiş kaynaksız kalmasın).
   int _checkpointFireflies = 0;
@@ -749,11 +812,21 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         meetMyth('umay');
       }
     }
-    _respawn = Level.standOn(cell, Player.w, Player.h);
+    final yer = Level.standOn(cell, Player.w, Player.h);
+    // Yeni bir ağaç: hoşgörü baştan (aynı ağaçta doğmak sıfırlamaz).
+    if (yer != _respawn) _yakalanma = 0;
+    _respawn = yer;
     _puzzle = capturePuzzle(world.children);
     // Kavanozu boş gelene ağaç bir ateşböceği verir: öbekler seyrek, ama
     // hiçbir yerde ateşböceksiz kalınıp takılınmasın.
     if (fireflies == 0) gainFirefly();
+    // Kandilci'nin gölgesine girmeyi öğrenene ağaç bir gölge hakkı da verir:
+    // yetenek her bölümde elinin altında olsun.
+    if (shadowCharges == 0 &&
+        level.guardCells.isNotEmpty &&
+        (orderOf(levelIndex) > 0 || eventSeen('tasvir'))) {
+      gainShadowCharge();
+    }
     _checkpointFireflies = fireflies;
     _checkpointShadows = shadowCharges;
     _saveProgress();
@@ -1144,7 +1217,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
           ),
         if (level.def.cameos.isNotEmpty) CameoWarden(level.def.cameos),
         if (level.def.gokboruRun) SkiGuide(),
-        for (final g in level.guardCells) Guard(g),
+        ..._gizlilik(),
         for (final c in level.crateCells) Crate(c),
         for (final l in level.leverCells) Lever(l),
         for (final (col, top, bottom) in level.gates) Gate(col, top, bottom),
@@ -1478,7 +1551,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         for (var i = 0; i < level.memoryCells.length; i++)
           if (!_memories.contains('$index:$i'))
             MemoryShard(level.memoryCells[i], i),
-      ], _puzzle),
+      ], _kurulacak),
     );
     GameAudio.instance.ambientFor(level.def.theme);
     GameAudio.instance.silenceLoops();
@@ -2463,6 +2536,17 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     if (all && !secretSeen('inciler')) foundSecret('inciler');
   }
 
+  /// Gölge yürütülürken bakılan yer: Sâye ile gölgenin ortası; ama gölge
+  /// (ya da gölgesine girilen Kandilci) dar ekranda da kenardan taşmaz,
+  /// önündeki yol görünür.
+  double golgeKamerasi(Player p) {
+    final yari = camera.visibleWorldRect.width / 2;
+    final g = p.shadowFeet.x;
+    final orta = (p.center.x + g) / 2;
+    final pay = yari * (p.tutulan != null ? 0.15 : 0.45);
+    return orta.clamp(g - pay, g + pay);
+  }
+
   /// Şu an sürpriz için güvenli mi: tehlike yok, perde ya da giriş yok.
   bool get calmMoment =>
       !cinematic &&
@@ -2758,7 +2842,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         switch (level.cell(c, r)) {
           case '|':
             show('climb');
-          case 'I' || '~':
+          case 'I' || '~' || kKovuk:
             show('hide');
           case 'r':
             if ((c - pc).abs() < 2) show('wind');
@@ -2769,6 +2853,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       final key = switch (comp) {
         PhasePlank k when near(k, 4, 3) =>
           k.shade ? 'shadePlank' : 'lightPlank',
+        Guard g when near(g, 12, 3) && g.tutsakVar => 'isikNobeti',
+        Guard g when near(g, 9, 3) && g.kanmaz => 'kanmaz',
         Guard g when near(g, 9, 3) => 'guard',
         ShieldCrate s when near(s, 5, 3) => 'shield',
         Bouncer b when near(b, 5, 3) => 'bouncer',
@@ -3029,6 +3115,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   /// Yeni yetenek: ilk kez ipucu simgesini beklemeden ekrana yazılır
   /// (oyuncu H'ye, simgeye dokunmayı bilmese de görür); sonra yalnız simge.
   void introduce(String key) {
+    // Öğretmenin kartı aynı şeyi anlatıyor.
+    if (ogretiliyor && key == 'shadowSteer') return;
     if (!_whispersShown.contains('once:intro:$key')) {
       once('intro:$key', Hints.text(key), story: false);
       return;
@@ -3522,7 +3610,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       _camFloor = y - band * 0.5;
     }
     final target = Vector2(
-      (steer ? (p.center.x + p.shadowFeet.x) / 2 : p.center.x + _lookAhead),
+      steer ? golgeKamerasi(p) : p.center.x + _lookAhead,
       _camFloor - 20,
     );
     // Altta su varsa (sarnıç, bataklık, tufan) yüzeyi ekranın altında
