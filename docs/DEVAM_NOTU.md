@@ -151,8 +151,11 @@ python3 tools/audit.py
 - **Çökme:** Skia'da `toImageSync` resmi `ImageShader` ile ağa basılınca motor
   çöküyordu. `Su.yansima` orada resmi `toImage` ile hazırlar.
 - **Yerebatan yavaşlığı:** Tuğlalı kemerler her karede (bir de suda) vektör
-  olarak çiziliyordu. Göz bir kez resme alınır (`_gozResmi`). Intel Iris Xe'de
+  olarak çiziliyordu. Göz bir kez resme alınır (`ResimDeposu`). Intel Iris Xe'de
   kare çizimi Skia'da 49 → 10 ms, Impeller'de 69 → 13 ms.
-- [ ] **Yeşil Kubbe hâlâ ağır:** aynı ölçümde kare çizimi 50 ms, kurma 20 ms.
+- **Ak Ana'nın Denizi yavaşlığı:** Arkadaki resifler de her karede vektördü;
+  resme alındı (en ağır yerde 38 → 19 ms). Kalanın çoğu canlı salınan yosun
+  ormanı (`_orman`, 7-8 ms). Önceki notta yanlışlıkla Yeşil Kubbe yazıyordu;
+  orası 6-9 ms.
 - Ölçüm: `--dart-define=DEV=true --dart-define=FPSLOG=true
   --dart-define=START_LEVEL=N`; ortalama ve en uzun süreleri yazar.

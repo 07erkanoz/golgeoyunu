@@ -7,6 +7,7 @@ import 'dart:ui';
 import 'dart:ui' as ui;
 
 import 'level.dart';
+import 'resim_deposu.dart';
 
 double _hash(int i, [int salt = 0]) {
   final v = math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
@@ -24,14 +25,6 @@ double _dalga(double u, int n, int salt) {
 
 const _isik = Color(0xFFB4E8DA);
 const _golge = Color(0xFF02161E);
-
-final _sakli = <String, Picture>{};
-Picture _sakla(String ad, void Function(Canvas c) ciz) =>
-    _sakli.putIfAbsent(ad, () {
-      final r = PictureRecorder();
-      ciz(Canvas(r));
-      return r.endRecording();
-    });
 
 // ---------------------------------------------------------------- arka
 
@@ -96,15 +89,33 @@ double _boy(double x, int kat) {
   return y;
 }
 
+final _resifler = ResimDeposu(15);
+final _resifYerleri = <(int, int), Rect>{};
+
+/// Gözün dolu alanı: sırtın en yükseğinden (üstünde büyüyenlerle) dibine.
+Rect _resifYeri(int kat, int v) => _resifYerleri.putIfAbsent((kat, v), () {
+  var en = 0.0;
+  for (var x = 0.0; x <= _goz; x += 4) {
+    en = math.max(en, _boy(v * _goz + x + _tur, kat).toDouble());
+  }
+  return Rect.fromLTRB(0, -math.min(700.0, en + 70), _goz, 60);
+});
+
 void _resif(Canvas c, double w, double h, double off, double dy, int kat) {
   final dip = h + const [30.0, 34.0, 40.0][kat] + dy * 0.4;
+  // Suyun içinde yumuşak görünür: ekranın tam çözünürlüğü gerekmez.
+  final olcek = ResimDeposu.olcek(c, adim: 0.5, tavan: 2);
   final ilk = (off / _goz).floor();
   for (var i = ilk; i * _goz - off < w; i++) {
     final v = i % 4;
-    c.save();
-    c.translate(i * _goz - off, dip);
-    c.drawPicture(_sakla('resif $kat $v', (c) => _resifGozu(c, v * _goz, kat)));
-    c.restore();
+    _resifler.bas(
+      c,
+      (kat, v),
+      _resifYeri(kat, v),
+      olcek,
+      Offset(i * _goz - off, dip),
+      (c) => _resifGozu(c, v * _goz, kat),
+    );
   }
 }
 
