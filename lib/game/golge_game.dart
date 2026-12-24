@@ -2854,7 +2854,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
         PhasePlank k when near(k, 4, 3) =>
           k.shade ? 'shadePlank' : 'lightPlank',
         Guard g when near(g, 12, 3) && g.tutsakVar => 'isikNobeti',
-        Guard g when near(g, 9, 3) && g.kanmaz => 'kanmaz',
         Guard g when near(g, 9, 3) => 'guard',
         ShieldCrate s when near(s, 5, 3) => 'shield',
         Bouncer b when near(b, 5, 3) => 'bouncer',

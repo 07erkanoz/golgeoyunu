@@ -23,7 +23,7 @@ denenerek geçilen ve keyifli olmalı; zorluğu oyuncuyu bıraktırmamalı.
 | Yerebatan'da öğretme alanı | Alçak Geçitler ve Tasvir Odaları (sütun 398-505): tehlikesiz öğren, tek engelde dene, Kandilci'yle kullan, ikisini birleştir (inen kapı). | `lesson.dart`, `gizlilik_yerleri.dart` |
 | Saklanma yerleri | 11 bölüme çalı ve kovuk. Kandilci yakınken üstlerinde kapalı göz; içindeyken yanar. | `gizlilik.dart`, `gizlilik_yerleri.dart` |
 | Işık taşıyan Kandilci | 8 bölümde: ağır yürür, ayak sesi duymaz. Arkasından ışığı alınınca kapı açılır, odadaki Kandilciler 8 sn görmez. | `gizlilik.dart`, `entities.dart` |
-| Ateşböceği sınırı | Aynı Kandilci ikinci böcekten 2,2 sn'de ayrılır, üçüncüye kanmaz; 20 sn sonra yine kanar. | `entities.dart` (`_noticeLure`) |
+| Kandilci'yi geçme | Ateşböceğine dalan Kandilci ayak sesi duymaz, değse de yakalamaz; ışık sönünce 2,5 sn daha ayılamaz. Kovalamıyorsa üstünden atlanır. | `entities.dart` (`ayilma`, `hear`), `test/kandilci_gecis_test.dart` |
 | Hoşgörü | Aynı ağaçtan 3. ve 5. yakalanmadan sonra Kandilciler daha geç uyanır. | `golge_game.dart` (`fenerHosgorusu`) |
 | Gölge hakkı | Hakkı biten çocuğa Umay ağacı bir tane verir (Kandilci olan bölümlerde). | `golge_game.dart` (`_reachCheckpoint`) |
 

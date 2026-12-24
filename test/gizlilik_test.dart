@@ -210,37 +210,6 @@ void main() {
   }
 
   testWithGame<GolgeGame>(
-    'art arda atılan ateşböceğine kanmaz, bir süre sonra yine kanar',
-    GolgeGame.new,
-    (game) async {
-      await _ac(game, 6);
-      final g = game.world.children.whereType<Guard>().firstWhere(
-        (g) => g.kapi != null,
-      );
-      _koy(game, 25, 20);
-      double dal() {
-        game.fireflies = 5;
-        game.releaseFirefly(g.lanternWorld.clone(), g.facing);
-        var sure = 0.0;
-        for (var i = 0; i < 360; i++) {
-          game.update(_dt);
-          if (g.distracted) sure += _dt;
-        }
-        return sure;
-      }
-
-      final ilk = dal(), ikinci = dal(), ucuncu = dal();
-      expect(ilk, greaterThan(4));
-      expect(ikinci, inInclusiveRange(1.5, 3));
-      expect(ucuncu, 0);
-      for (var i = 0; i < 60 * Guard.kanmaSuresi; i++) {
-        game.update(_dt);
-      }
-      expect(dal(), greaterThan(4));
-    },
-  );
-
-  testWithGame<GolgeGame>(
     'alınan ışık yakalanınca geri dönmez',
     GolgeGame.new,
     (game) async {
