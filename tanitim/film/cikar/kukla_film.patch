@@ -1,0 +1,29 @@
+--- a/lib/game/kukla.dart
++++ b/lib/game/kukla.dart
+@@ -785,7 +785,7 @@
+     final arc = math.sin(math.pi * math.pow(u, 1 - 0.25 * run));
+     final lift =
+         (0.68 * (1 - 0.45 * _crouch) +
+-            arc * _legLen * (0.13 + 0.26 * run) * liftK) *
++            arc * _legLen * (filmKalk + 0.26 * run) * liftK) *
+         e;
+     final c0 = base - g / 2, c1 = base + g / 2 - heelBack;
+     final cx = c0 + (c1 - c0) * sm(u);
+@@ -2412,7 +2412,7 @@
+     // bozmasın; tam tersine koyu sarnıç duvarını arkadan aydınlatarak Sâye'nin
+     // yüz profilini, saç örgüsünü ve elbisesini tıpkı A1 konseptindeki gibi
+     // net ve keskin biçimde öne çıkarsın.
+-    if (jar && glow > 0) {
++    if (jar && glow > 99) {
+       // Sâye'nin başı, örgüsü ve gövdesinin arkasında yumuşak altın arka-ışık.
+       const bodyBack = V(-1.5, -18.5);
+       _halo(
+@@ -2887,6 +2887,8 @@
+ /// (duruş ve nefes, yürüyüş, çömelip kavanozu saklama). Bir perdede tek
+ /// Sâye olur; aynı karede bir daha çizilirse (gölgesi, ışıyan kopyası) aynı
+ /// poz kullanılır.
++double filmKalk = 0.13;
++
+ abstract final class PerdeSaye {
+   static var _k = SayeKukla();
+   static final _in = KuklaInput();

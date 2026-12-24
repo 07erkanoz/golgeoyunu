@@ -1,0 +1,9 @@
+node_modules/
+doku/
+oyun/
+oyun_on/
+hafif/
+film_kare/
+kareler/
+*.mp4
+*.wav

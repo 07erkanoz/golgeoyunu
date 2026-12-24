@@ -1,0 +1,11 @@
+import 'dart:io';import 'dart:ui' as ui;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golge/game/kukla.dart' as K;
+import 'package:golge/game/kukla.dart';
+void main(){testWidgets('y',(t)async{await t.runAsync(()async{await SayeKukla.load();final cik=Platform.environment['CIKTI']!;K.filmKalk=.24;
+ final k=SayeKukla();final i=KuklaInput()..forward=22..naturalMotion=true..light=1;final bas=<int>[];final once=[false,false];double ej=0,ey=0;
+ for(var f=-60;f<196;f++){for(var s=0;s<5;s++)k.step(1/120,i);if(f<0)continue;ej+=k.jar.dx;ey+=k.jar.dy;
+  for(var a=0;a<2;a++){final y=[k.soles[a*2].dy,k.soles[a*2+1].dy].reduce((p,q)=>p>q?p:q);final b=y>-0.25;if(b&&!once[a])bas.add(f);once[a]=b;}
+  final r=ui.PictureRecorder();final c=ui.Canvas(r);c.translate(400,760);c.scale(17);k.paint(c,rim:.05,jar:true);
+  final im=await r.endRecording().toImage(800,800);final d=await im.toByteData(format:ui.ImageByteFormat.png);File('$cik/yuru_${f.toString().padLeft(3,'0')}.png').writeAsBytesSync(d!.buffer.asUint8List());}
+ print('BAS $bas JAR ${ej/196} ${ey/196}');});},timeout:const Timeout(Duration(minutes:10)));}

@@ -3363,6 +3363,18 @@ class Player extends PositionComponent with HasGameReference<GolgeGame> {
     _limb.color = kInk;
   }
 
+  /// Bu karede çizilen Sâye: suya düşen aksi baştan çizilmesin diye saklanır
+  /// (gövdenin çizimi pahalıdır).
+  ui.Picture? kareResmi;
+
+  @override
+  void renderTree(Canvas canvas) {
+    final r = ui.PictureRecorder();
+    super.renderTree(Canvas(r));
+    kareResmi?.dispose();
+    canvas.drawPicture(kareResmi = r.endRecording());
+  }
+
   @override
   void render(Canvas canvas) {
     // Çalkuyruk'un sırtında: atın sırtına oturur (çömelik duruş), yere

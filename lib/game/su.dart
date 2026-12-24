@@ -1,13 +1,11 @@
 import 'dart:collection';
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWeb;
-
 import 'levels.dart';
+import 'resim_deposu.dart';
 
 /// Bir suyun renkleri: yüzeydeki ve dipteki ton (saydamlığı yansımayı ne
 /// kadar örttüğü), dalga sırtının ışığı ve yansımanın ardındaki gök.
@@ -263,17 +261,12 @@ abstract final class Su {
     c.restore();
   }
 
-  /// Testler tek kare çizer, resmi bekleyemez; orada da hemen alınır.
-  static final bool _hemen =
-      ui.ImageFilter.isShaderFilterSupported ||
-      (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
-
   /// Skia'da (Linux, Windows) toImageSync'in ertelenmiş resmi ImageShader
   /// olarak kullanılınca motor çöküyor (SIGILL); orada resim toImage ile
   /// gerçekten hazırlanır. Impeller'de hemen alınır.
   static void _resmeAl((Object, int, int) ad, Picture p) {
     final en = (_en + 32).round(), boy = derin.round();
-    if (_hemen) {
+    if (ResimDeposu.anlik) {
       _dosemeler[ad] = p.toImageSync(en, boy);
       p.dispose();
       return;

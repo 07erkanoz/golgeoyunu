@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:ui' as ui;
 
+import 'resim_deposu.dart';
+
 /// Işığın içinde görünen sis. Havada yatay uzanan ince sis
 /// tülleri dünyaya bağlıdır ve rüzgârla yavaşça süzülür; yalnız ışığın
 /// düştüğü yerde seçilir, karanlıkta görünmez.
@@ -12,7 +14,7 @@ import 'dart:ui' as ui;
 class LightFog {
   LightFog._();
 
-  static final _paint = Paint();
+  static final _paint = Paint()..filterQuality = FilterQuality.low;
   static final _seen = <int>{};
 
   /// Arka ve ön tül katmanları: ızgara adımı, boyut, hız ve yoğunluk.
@@ -52,6 +54,11 @@ class LightFog {
     double k = 1,
   }) {
     if (lights.isEmpty || k <= 0) return;
+    final doku = _dokuAl();
+    if (doku == null) return; // Skia: doku birkaç kare içinde gelir.
+    _yerler.clear();
+    _kaynaklar.clear();
+    _renkler.clear();
     for (final l in _layers) {
       _seen.clear();
       for (final (c, r, _, _) in lights) {
@@ -86,10 +93,9 @@ class LightFog {
             if (a < 0.004) continue;
             final rx = l.rx + l.rxr * h3;
             final tint = Color.lerp(col, const Color(0xFFC8BCAE), 0.6)!;
-            _blob(canvas, at, rx, l.ry + 0.08 * h2, tint, a);
+            _blob(at, rx, l.ry + 0.08 * h2, tint, a);
             // İkinci, kaymış küçük tül: düz bir elips gibi durmasın.
             _blob(
-              canvas,
               at.translate(rx * (h2 - 0.5) * 0.8, -rx * 0.05),
               rx * 0.55,
               l.ry * 1.3,
@@ -100,31 +106,82 @@ class LightFog {
         }
       }
     }
+    if (_yerler.isEmpty) return;
+    canvas.drawAtlas(
+      doku,
+      _yerler,
+      _kaynaklar,
+      _renkler,
+      BlendMode.modulate,
+      null,
+      _paint,
+    );
   }
 
-  static void _blob(
-    Canvas canvas,
-    Offset at,
-    double rx,
-    double squash,
-    Color tint,
-    double a,
-  ) {
-    _paint.shader = ui.Gradient.radial(
-      Offset.zero,
-      rx,
-      [
-        tint.withValues(alpha: a),
-        tint.withValues(alpha: a * 0.5),
-        tint.withValues(alpha: 0),
-      ],
-      const [0, 0.5, 1],
+  // Tüller tek çağrıyla basılır: her biri ayrı degrade iken Kandilci'nin
+  // yanında (ışık çoğalınca) kareyi uzatıyordu. Dokuda aynı lekenin farklı
+  // basıklıkta satırları var; renk ve saydamlık çarpılarak verilir.
+  static const _yari = 127.0;
+  static const _enBasik = 0.16, _adim = 0.012, _satir = 11;
+  static ui.Image? _doku;
+  static bool _hazirlaniyor = false;
+  static final _yerler = <RSTransform>[];
+  static final _kaynaklar = <Rect>[];
+  static final _renkler = <Color>[];
+
+  static Rect _satirYeri(int i) {
+    var y = 1.0;
+    for (var k = 0; k < i; k++) {
+      y += (2 * _yari * (_enBasik + k * _adim)).ceilToDouble() + 2;
+    }
+    return Rect.fromLTWH(1, y, 2 * _yari, 2 * _yari * (_enBasik + i * _adim));
+  }
+
+  static final _satirlar = [for (var i = 0; i < _satir; i++) _satirYeri(i)];
+
+  static ui.Image? _dokuAl() {
+    if (_doku != null || _hazirlaniyor) return _doku;
+    final rec = ui.PictureRecorder();
+    final c = Canvas(rec);
+    for (final r in _satirlar) {
+      c.save();
+      c.translate(r.center.dx, r.center.dy);
+      c.scale(1, r.height / r.width);
+      c.drawCircle(
+        Offset.zero,
+        _yari,
+        Paint()
+          ..shader = ui.Gradient.radial(Offset.zero, _yari, const [
+            Color(0xFFFFFFFF),
+            Color(0x00FFFFFF),
+          ]),
+      );
+      c.restore();
+    }
+    final p = rec.endRecording();
+    final en = (2 * _yari + 2).ceil(), boy = _satirlar.last.bottom.ceil() + 1;
+    if (ResimDeposu.anlik) {
+      _doku = p.toImageSync(en, boy);
+      p.dispose();
+    } else {
+      _hazirlaniyor = true;
+      p.toImage(en, boy).then((im) => _doku = im).whenComplete(() {
+        _hazirlaniyor = false;
+        p.dispose();
+      });
+    }
+    return _doku;
+  }
+
+  static void _blob(Offset at, double rx, double squash, Color tint, double a) {
+    final i = ((squash - _enBasik) / _adim).round().clamp(0, _satir - 1);
+    final r = _satirlar[i];
+    final s = rx / _yari;
+    _yerler.add(
+      RSTransform(s, 0, at.dx - r.width / 2 * s, at.dy - r.height / 2 * s),
     );
-    canvas.save();
-    canvas.translate(at.dx, at.dy);
-    canvas.scale(1, squash);
-    canvas.drawCircle(Offset.zero, rx, _paint);
-    canvas.restore();
+    _kaynaklar.add(r);
+    _renkler.add(tint.withValues(alpha: a));
   }
 
   /// Noktanın ışıklardan aldığı toplam aydınlık ve en güçlü ışığın rengi.

@@ -1,0 +1,46 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flame/components.dart';
+import 'package:flame_test/flame_test.dart';
+import 'package:golge/game/entities.dart';
+import 'package:golge/game/golge_game.dart';
+import 'package:golge/game/level.dart';
+import 'package:golge/game/palette.dart';
+import 'package:golge/game/player.dart';
+import 'package:golge/game/lesson.dart';
+import 'package:golge/game/kukla.dart';
+import 'package:flutter_test/flutter_test.dart';
+typedef Tus=void Function(GolgeGame g,int k);
+class Cekim{Cekim(this.ad,this.lv,this.c,this.r,this.tus,{this.on=20,this.kare=60,this.kanat=false,this.zoom=1.0});final String ad;final int lv,c,r,on,kare;final Tus tus;final bool kanat;final double zoom;}
+void sag(GolgeGame g,{bool z=false,bool a=false,bool u=false}){final k=g.controls.keyboard;k.right=true;k.jump=z;k.down=a;k.up=u;k.left=false;}
+final cekimler=[
+ Cekim('gokyolu',2,107,-1,(g,k){sag(g,z:k>34);},kanat:true,on:14,zoom:2.0),
+ Cekim('kaf',3,560,-1,(g,k){sag(g,z:k%60>20&&k%60<40);},zoom:1.9),
+ Cekim('nemrut',6,293,-1,(g,k){sag(g,a:k>150&&k<175);if(k==50)g.releaseFirefly(g.player!.center.clone(),1);},zoom:2.0,on:10),
+ Cekim('kayak',9,-1,-1,(g,k){final j=g.controls.keyboard;j.jump=(k>150&&k<215);},on:60,zoom:1.7),
+ Cekim('deniz',20,48,14,(g,k){sag(g);final j=g.controls.keyboard;j.down=k<30;j.jump=k%50>44;},on:20,zoom:1.9),
+ Cekim('konya',13,95,-1,(g,k){sag(g,z:k%90>50&&k%90<70);},zoom:1.7),
+ Cekim('kubbe',19,139,-1,(g,k){sag(g);},zoom:1.8),
+];
+void main(){
+ TestWidgetsFlutterBinding.ensureInitialized();
+ final env=Platform.environment;final sec=env['SEC']?.split(',');final on=env['ONIZLE']=='1';
+ for(final q in cekimler){if(sec!=null&&!sec.contains(q.ad))continue;
+ testWithGame<GolgeGame>(q.ad,GolgeGame.new,(g)async{
+  Cartoon.on=true;Realism.on=true;await GolgeGame.loadArt();if(!SayeKukla.ready)throw 'ESKI SAYE: ${SayeKukla.lastError}';final cik='${env['CIKTI']!}/${q.ad}';Directory(cik).createSync(recursive:true);
+  const W=1408.0,H=792.0;g.onGameResize(Vector2(W,H));g.debugLoadLevel(q.lv);await g.ready();g.cinematic=false;
+  final p=g.player!;final lv=g.level;if(!p.kuklaOn)throw 'kukla kapali';
+  if(q.c>=0){var r=q.r;if(r<0){for(var y=2;y<lv.height-1;y++){if(!lv.solid(q.c,y)&&lv.solid(q.c,y+1)){r=y;break;}}}if(r<0)r=lv.height~/2;p.position.setFrom(Level.standOn(Vector2(q.c*32.0,r*32.0),Player.w,Player.h));}
+  if(q.kanat)g.wingsCollected=true;g.fireflies=5;g.debugCloseUp=q.zoom;g.debugSnapCamera();
+  var k=0;void adim(){q.tus(g,k++);g.cinematic=false;g.update(1/120);g.update(1/120);}
+  for(var i=0;i<q.on*2;i++)adim();
+  final s=on?0.45:1.5;
+  Future<void> yaz(String ad,void Function(ui.Canvas) ciz)async{final rec=ui.PictureRecorder();final c=ui.Canvas(rec);c.scale(s);ciz(c);final im=await rec.endRecording().toImage((W*s).round(),(H*s).round());final d=await im.toByteData(format:ui.ImageByteFormat.png);File('$cik/$ad.png').writeAsBytesSync(d!.buffer.asUint8List());im.dispose();}
+  for(var f=0;f<q.kare;f++){for(var i=0;i<2;i++){q.tus(g,k++);g.cinematic=false;g.update(1/96);}
+   final n=f.toString().padLeft(3,'0');if(on&&f%12!=0)continue;
+   void dunya(ui.Canvas c){final v=g.camera.viewfinder;c.save();c.translate(W/2,H/2);c.scale(v.zoom);c.translate(-v.position.x,-v.position.y);final l=g.world.children.toList()..sort((a,b)=>a.priority.compareTo(b.priority));for(final e in l){if(e is LessonSigns)continue;e.renderTree(c);}c.restore();}
+   if(on){await yaz(n,(c){g.camera.backdrop.renderTree(c);dunya(c);});if(f==0||f==48)print('${q.ad} $f p=${(p.center/32)} ${p.state} dead=${p.isDead} zoom=${g.camera.viewfinder.zoom}');}
+   else{await yaz('a$n',g.camera.backdrop.renderTree);await yaz('b$n',dunya);}
+  }
+ });}
+}
