@@ -1,0 +1,7 @@
+// node cek.mjs "ornek=sarnic,yakin" [klasör]
+import http from 'http';import fs from 'fs';import path from 'path';import {spawn} from 'child_process';import os from 'os';
+const kok=path.dirname(new URL(import.meta.url).pathname),cik=path.join(kok,process.argv[3]||'kareler');fs.mkdirSync(cik,{recursive:true});
+const tur={'.html':'text/html','.js':'text/javascript','.png':'image/png','.jpg':'image/jpeg','.json':'application/json'};let ch;
+const s=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(q.method=='POST'){const b=[];q.on('data',d=>b.push(d));q.on('end',()=>{const g=Buffer.concat(b);r.end();if(u=='/bitti'){console.log(g.toString());ch.kill();s.close();setTimeout(()=>process.exit(),300)}else if(u=='/log')console.log(g.toString());else fs.writeFileSync(path.join(cik,path.basename(u)),g)});return}
+ const f=path.join(kok,u=='/'?'index.html':u);if(!f.startsWith(kok)||!fs.existsSync(f)){r.statusCode=404;return r.end()}r.setHeader('content-type',tur[path.extname(f)]||'application/octet-stream');fs.createReadStream(f).pipe(r)});
+s.listen(0,'127.0.0.1',()=>{const p=s.address().port;ch=spawn('google-chrome-stable',['--headless=new','--use-angle=gl','--enable-gpu','--ignore-gpu-blocklist','--no-first-run','--enable-logging=stderr','--user-data-dir='+fs.mkdtempSync(path.join(os.homedir(),'.cache/golgefilm-')),`http://127.0.0.1:${p}/?${process.argv[2]}`]);ch.stderr.on('data',d=>{for(const l of d.toString().split('\n'))if(/CONSOLE/.test(l))console.log(l.slice(0,600))})});

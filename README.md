@@ -3,6 +3,10 @@
 İstanbul'dan başlayıp Kaf'a, Anadolu'nun dağlarına, Ötüken'e ve Konya'ya uzanan,
 hikâyeli, karanlık bir 2D platform oyunu (Flutter + Flame). 21 bölüm.
 
+[![Tanıtım filmi](https://github.com/07erkanoz/golgeoyunu/releases/download/tanitim-filmi/golge_tanitim_kapak.jpg)](https://github.com/07erkanoz/golgeoyunu/releases/tag/tanitim-filmi)
+
+**[Tanıtım filmini izle](https://github.com/07erkanoz/golgeoyunu/releases/tag/tanitim-filmi)** (76 saniye, Türkçe seslendirmeli)
+
 ## Hikâye
 
 İstanbul, 1660. Şehir yanıyor. Kandilciler Loncası bütün ışığı topluyor, gölge

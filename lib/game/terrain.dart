@@ -1898,7 +1898,13 @@ class WaterComponent extends Component with HasGameReference<GolgeGame> {
             math.min(x1, p.center.x + 46),
             top + Su.derin,
           );
-          if (yer.width > 0) Su.canli(canvas, yer, _t, p.renderTree);
+          if (yer.width > 0) {
+            // Bu karede çizilmiş Sâye basılır; aks için baştan çizilmez.
+            final resim = p.kareResmi;
+            Su.canli(canvas, yer, _t, (c) {
+              resim == null ? p.renderTree(c) : c.drawPicture(resim);
+            });
+          }
         }
       }
       final kavanoz = p != null && !p.isDead

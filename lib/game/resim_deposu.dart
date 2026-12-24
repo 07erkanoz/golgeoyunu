@@ -1,5 +1,8 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Kıpırdamayan, çok parçalı dekorun resimleri. Her karede vektör olarak
 /// çizmek (binlerce yol parçası) ekran kartını değil işlemciyi doldurur;
@@ -7,6 +10,14 @@ import 'dart:ui';
 /// basılır. Dolunca en uzun süredir çizilmeyen atılır.
 class ResimDeposu {
   ResimDeposu(this.sinir);
+
+  /// `toImageSync` resmi gölgelendiricide (ImageShader, atlas) güvenle
+  /// kullanılabilir mi. Skia'da (Linux, Windows) motor çöküyor (SIGILL);
+  /// orada resim `toImage` ile hazırlanır. Testler tek kare çizer, resmi
+  /// bekleyemez; orada da hemen alınır.
+  static final bool anlik =
+      ImageFilter.isShaderFilterSupported ||
+      (!kIsWeb && Platform.environment.containsKey('FLUTTER_TEST'));
 
   /// En çok kaç resim tutulur: bir karede görünenlerden az olmamalı.
   final int sinir;

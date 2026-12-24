@@ -159,3 +159,13 @@ python3 tools/audit.py
   orası 6-9 ms.
 - Ölçüm: `--dart-define=DEV=true --dart-define=FPSLOG=true
   --dart-define=START_LEVEL=N`; ortalama ve en uzun süreleri yazar.
+
+## Kandilci yanında yavaşlama, kesilen sesler (24 Aralık 2026)
+
+- **Işık sisi** (`light_fog.dart`): her tül ayrı degradeydi, ışık çoğalınca
+  (Kandilci yanı) kareyi uzatıyordu; tek dokudan tek çağrıyla basılır.
+- **Sudaki Sâye:** aks için baştan çizilmez, `Player.kareResmi` basılır.
+- **Ses kuralı** (`narration.dart`): konuşan söz hiç kesilmez. Tehlike uyarısı
+  o sırada yazıyla görünür; alınan anı (`ani: true`) sırası gelene dek bekler.
+- **Anıların yeri:** 22 anı ağaç, uyarı ve söz diplerinden taşındı.
+  `test/ses_sirasi_test.dart` yeni eklenenleri de denetler.

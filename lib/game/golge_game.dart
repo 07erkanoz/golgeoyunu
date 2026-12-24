@@ -1139,8 +1139,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
       _ended = false;
       narration.resetScene();
       // Önceki bölümün rivayet anlatan ağacı unutulur.
-      _tellingTree = null;
-      _tellingText = null;
       // Başka bölüme geçerken önceki bölümün bulmaca durumu atılır.
       _puzzle = null;
       _fails.clear();
@@ -2294,7 +2292,7 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     _saveProgress();
     GameAudio.instance.play('memory');
     final lines = level.def.memoryTexts;
-    if (index < lines.length) narration.whisper(lines[index]);
+    if (index < lines.length) narration.whisper(lines[index], ani: true);
     narration.pulseCounter();
   }
 
@@ -2557,7 +2555,8 @@ class GolgeGame extends FlameGame with KeyboardEvents {
 
   /// [story] false: oynanışı da anlatan söz (düzeneğin şiiri, kovalamaca,
   /// binek); hikâye fısıltıları kapalıyken de söylenir.
-  /// [urgent] tehlike uyarısı: ötekileri keser, hemen söylenir.
+  /// [urgent] tehlike uyarısı: sıranın önüne geçer, konuşan varsa yazıyla
+  /// hemen gösterilir.
   void once(
     String key,
     String text, {
@@ -2588,12 +2587,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
 
   /// Oyuncunun ağacın yanında kıpırdamadan durduğu süre.
   double _still = 0;
-
-  /// Rivayet anlatan ağaç (uzaklaşınca anlatım kısılır), rivayetin yazısı
-  /// ve başlayalı geçen süre.
-  Vector2? _tellingTree;
-  String? _tellingText;
-  double _taleAge = 0;
 
   /// Bu bölümde ağaçlarda anlatılacak rivayetler: (fısıltı sırası, ağaç
   /// sütunu).
@@ -2722,22 +2715,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   }
 
   void _updateTreeTales(Player p, double dt) {
-    // Ağacın rivayeti: uzaklaşınca yalnız o rivayet susar. Rivayet bitince
-    // (ya da yerine başka bir söz geçince) ağaç anlatmıyor sayılır; önceden
-    // ağaç "anlatıyor" diye kalıyordu, uzaklaşınca o an çalan başka sözü
-    // (ağacın yanındaki fısıltıyı) kesiyordu.
-    final told = _tellingTree;
-    if (told != null) {
-      _taleAge += dt;
-      final text = _tellingText;
-      final saying = text != null && GameAudio.instance.saying(text);
-      if (!saying && _taleAge > 8) {
-        _tellingTree = null;
-      } else if ((told.x + kTile / 2 - p.center.x).abs() > 6 * kTile) {
-        if (saying) GameAudio.instance.stopVoice(clearQueue: true);
-        _tellingTree = null;
-      }
-    }
     Vector2? tree;
     for (final cell in level.checkpointCells) {
       if ((cell.x + kTile / 2 - p.center.x).abs() < 2.5 * kTile &&
@@ -2764,9 +2741,6 @@ class GolgeGame extends FlameGame with KeyboardEvents {
     if (i >= level.def.whisperTexts.length) return;
     _whispersShown.add('$levelIndex:tale:$i');
     narration.whisper(level.def.whisperTexts[i]);
-    _tellingTree = tree;
-    _tellingText = level.def.whisperTexts[i];
-    _taleAge = 0;
     _still = 0.6;
   }
 

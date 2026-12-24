@@ -608,15 +608,22 @@ class _ElPainter extends CustomPainter {
     final sagda = (el == 'zipla') != Settings.leftHanded;
     final x0 = sagda ? size.width / 2 : 0.0;
     final yari = Rect.fromLTWH(x0, 0, size.width / 2, size.height);
-    // Dokunulacak yarı hafifçe aydınlanır.
-    canvas.drawRect(
-      yari,
+    // Dokunulacak yarının ortası hafifçe aydınlanır: ışık kenarlara varmadan
+    // söner, ekranın ortasında kesik bir çizgi kalmaz.
+    final isik = Offset(yari.center.dx, size.height * 0.74);
+    final r = yari.width / 2;
+    canvas.drawCircle(
+      isik,
+      r,
       Paint()
         ..shader = RadialGradient(
-          center: const Alignment(0, 0.5),
-          radius: 0.75,
-          colors: [_ilik.withValues(alpha: 0.13), _ilik.withValues(alpha: 0)],
-        ).createShader(yari),
+          colors: [
+            _ilik.withValues(alpha: 0.15),
+            _ilik.withValues(alpha: 0.05),
+            _ilik.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.55, 1],
+        ).createShader(Rect.fromCircle(center: isik, radius: r)),
     );
     final orta = Offset(yari.center.dx, size.height * 0.74);
     if (el == 'zipla') {

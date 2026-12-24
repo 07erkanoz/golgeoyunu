@@ -1,0 +1,38 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golge/game/kukla.dart';
+import 'package:golge/game/shadow_art.dart';
+import 'package:golge/game/palette.dart';
+void main(){
+ testWidgets('kare',(t)async{ await t.runAsync(()async{
+  print('A'); await SayeKukla.load(); print('B'); await ShadowArt.load(); print('C');
+  print('HAZIR ${SayeKukla.ready} ${SayeKukla.lastError} ${ShadowArt.ready}');
+  final cik=Platform.environment['CIKTI']!;
+  Future<void> yaz(String ad,ui.Picture p,int w,int h)async{final im=await p.toImage(w,h);final d=await im.toByteData(format:ui.ImageByteFormat.png);File('$cik/$ad.png').writeAsBytesSync(d!.buffer.asUint8List());}
+  Future<void> saye(String ad,int n,void Function(KuklaInput i,int f) gir,{int isin=60})async{
+    final k=SayeKukla();final i=KuklaInput()..longStride=true..light=1;
+    for(var f=-isin;f<n;f++){gir(i,f);for(var s=0;s<5;s++)k.step(1/120,i);
+      if(f<0)continue;
+      final r=ui.PictureRecorder();final c=ui.Canvas(r);c.translate(400,760);c.scale(17);k.paint(c,rim:0.05,jar:true);
+      await yaz('${ad}_${f.toString().padLeft(3,'0')}',r.endRecording(),800,800);
+      if(f==0)print('$ad jar=${k.jar} eye=${k.eye}');}
+  }
+  if(Platform.environment['EK']=='1'){
+  await saye('yuru',150,(i,f){i.mode=KuklaMode.ground;i.forward=34;i.naturalMotion=true;});
+  await saye('dur',96,(i,f){i.forward=0;i.naturalMotion=true;});
+  await saye('dusus',96,(i,f){i.mode=KuklaMode.air;i.vy=120+30*(f%48)/48;i.forward=10;i.light=.15;});
+  await saye('diz',96,(i,f){i.forward=0;i.kneel=1;i.reach=.9;i.light=f<20?0.02:(f<70?(f-20)/50:1);});
+  await saye('uzan',60,(i,f){i.forward=0;i.reach=f<6?0:(f<30?(f-6)/24:1);});
+  await saye('kalk',30,(i,f){i.forward=0;i.kneel=f<2?1:(1-(f-2)/22).clamp(0,1).toDouble();});
+  return;}
+  await saye('yuru',48,(i,f){i.mode=KuklaMode.ground;i.forward=62;i.naturalMotion=true;});
+  await saye('kos',24,(i,f){i.forward=160;i.naturalMotion=true;});
+  await saye('dur',24,(i,f){i.forward=0;i.naturalMotion=true;});
+  await saye('comel',2,(i,f){i.crouching=true;i.shield=1;});
+  await saye('uzan',2,(i,f){i.reach=1;});
+  for(var f=0;f<24;f++){final r=ui.PictureRecorder();final c=ui.Canvas(r);c.translate(400,760);c.scale(12);
+   drawShadowGuard(c,feet:ui.Offset.zero,phase:f/24,weight:1,run:0,lean:0,lampAngle:0.08*(f<12?f-6:18-f)/6,doubt:0,flameTime:f/24,ink:Cartoon.char,rim:Cartoon.danger.withValues(alpha:.28),eye:Cartoon.danger,lampGlass:Cartoon.danger,konsept:false);
+   await yaz('kandilci_${f.toString().padLeft(3,'0')}',r.endRecording(),800,800);}
+ });});
+}
