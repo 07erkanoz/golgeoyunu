@@ -165,7 +165,7 @@ class KandilciBasi extends PositionComponent
   void _openExit() {
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       if (g.position.x < position.x || g.opening) continue;
       final d = (g.position - position).length;
       if (d < bestD) {

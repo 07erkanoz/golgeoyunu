@@ -75,7 +75,7 @@ class LeakJet extends PositionComponent with HasGameReference<GolgeGame> {
     final right = jets.map((j) => j.position.x).reduce(math.max);
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = g.position.x - right;
       if (d < 0 || g.opening) continue;
       if (d < bestD) {

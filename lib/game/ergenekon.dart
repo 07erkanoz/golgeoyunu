@@ -531,7 +531,7 @@ class NevruzAnvil extends PositionComponent
       game.once('nevruzStruck', S.of('nevruzStruck'));
       Gate? best;
       var bestD = double.infinity;
-      for (final g in game.world.children.whereType<Gate>()) {
+      for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
         if (g is IronVein || g.position.x < position.x) continue;
         final d = g.position.x - position.x;
         if (d < bestD) {

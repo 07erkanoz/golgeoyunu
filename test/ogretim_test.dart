@@ -121,7 +121,7 @@ void main() {
         gorulen,
         containsAllInOrder(['yuru', 'yuru!', 'bocek', 'bocek!', 'zipla']),
       );
-      expect(game.eventSeen('ders:zipla'), isTrue);
+      expect(game.eventSeen('ders:0:zipla'), isTrue);
       expect(o.activeKey, 'tirman');
     },
   );

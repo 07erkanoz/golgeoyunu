@@ -24,6 +24,10 @@ mixin Persistent on Component {
       present ? [this] : const [];
 }
 
+/// Bu işareti taşıyan anlık görüntü bölümün tamamını değil yalnız kalıcı
+/// işleri tutar: içinde olmayan parçalar başlangıç hâliyle kurulur.
+const yalnizKalici = '*';
+
 /// Kurulacak parçalara kimlik verir ve varsa saklanan durumu uygular.
 List<Component> restorePuzzle(
   List<Component> parts,
@@ -40,7 +44,9 @@ List<Component> restorePuzzle(
     final n = counts[kind] ?? 0;
     counts[kind] = n + 1;
     c.persistId = '$kind#$n';
-    if (snapshot == null) {
+    if (snapshot == null ||
+        (snapshot[yalnizKalici] == true &&
+            !snapshot.containsKey(c.persistId))) {
       out.add(c);
       continue;
     }

@@ -513,7 +513,7 @@ class _OgretenElState extends State<OgretenEl>
       'sag' => t.right,
       'yukari' => t.up,
       'comel' => t.down,
-      'comelSag' => t.down && t.right,
+      'comelSag' || 'yuvarlan' => t.down && t.right,
       'zipla' => t.jump,
       'usulca' => t.sneak,
       _ => false,
@@ -556,13 +556,13 @@ class _ElPainter extends CustomPainter {
       _ when Settings.touchGestures => null,
       'sag' => TouchButton.right,
       'yukari' => TouchButton.up,
-      'comel' || 'comelSag' => TouchButton.down,
+      'comel' || 'comelSag' || 'yuvarlan' => TouchButton.down,
       'zipla' => TouchButton.jump,
       _ => null,
     };
     if (dugme != null) {
       _halka(canvas, layout.center(dugme), layout.diameter(dugme) / 2);
-      if (el == 'comelSag') {
+      if (el == 'comelSag' || el == 'yuvarlan') {
         _halka(
           canvas,
           layout.center(TouchButton.right),
@@ -636,6 +636,10 @@ class _ElPainter extends CustomPainter {
       _parmak(canvas, orta + Offset(0, 16 * (1 - bas)), 0.55 + 0.45 * bas);
       return;
     }
+    if (el == 'yuvarlan') {
+      _yuvarlan(canvas, orta, math.min(80.0, size.height * 0.14));
+      return;
+    }
     // Sürükle: parmak basar, yöne kayar, orada bekler, söner.
     final yon = switch (el) {
       'yukari' => const Offset(0, -1),
@@ -686,6 +690,59 @@ class _ElPainter extends CustomPainter {
         ..strokeWidth = 7
         ..strokeCap = StrokeCap.round
         ..color = _ilik.withValues(alpha: 0.35 * a),
+    );
+    _parmak(canvas, uc, a);
+  }
+
+  /// Yuvarlanma: parmak önce sağa kayar (koşu), kaldırılmadan aşağı çekilir.
+  void _yuvarlan(Canvas canvas, Offset orta, double boy) {
+    final bas = orta - Offset(boy * 0.6, boy * 0.4);
+    final kose = bas + Offset(boy, 0);
+    final son = kose + Offset(0, boy);
+    final a = t < 0.1
+        ? t / 0.1
+        : t > 0.88
+        ? (1 - t) / 0.12
+        : 1.0;
+    final k1 = Curves.easeOut.transform(((t - 0.1) / 0.25).clamp(0.0, 1.0));
+    final k2 = Curves.easeIn.transform(((t - 0.5) / 0.18).clamp(0.0, 1.0));
+    final uc = k2 > 0
+        ? Offset.lerp(kose, son, k2)!
+        : Offset.lerp(bas, kose, k1)!;
+    canvas.drawCircle(
+      bas,
+      24,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = Colors.white.withValues(alpha: 0.35 * a),
+    );
+    final iz = Path()
+      ..moveTo(bas.dx, bas.dy)
+      ..lineTo(k2 > 0 ? kose.dx : uc.dx, bas.dy);
+    if (k2 > 0) iz.lineTo(uc.dx, uc.dy);
+    canvas.drawPath(
+      iz,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _ilik.withValues(alpha: 0.35 * a),
+    );
+    // Aşağı ok: işin püf noktası burası.
+    final uc2 = son + const Offset(0, 34);
+    canvas.drawPath(
+      Path()
+        ..moveTo(uc2.dx - 11, uc2.dy - 12)
+        ..lineTo(uc2.dx, uc2.dy)
+        ..lineTo(uc2.dx + 11, uc2.dy - 12),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.4
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = _ilik.withValues(alpha: 0.85 * a),
     );
     _parmak(canvas, uc, a);
   }

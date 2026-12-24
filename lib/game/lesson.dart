@@ -8,6 +8,7 @@ import '../settings.dart';
 import 'audio.dart';
 import 'creatures.dart';
 import 'entities.dart';
+import 'gizlilik.dart' show saklar;
 import 'golge_game.dart';
 import 'hints.dart';
 import 'legends.dart';
@@ -20,6 +21,7 @@ import 'rig.dart' show approach;
 import 'shadow_decoy.dart';
 import 'strings.dart';
 import 'umay.dart';
+import 'yetenekler.dart';
 
 // ============================================================ Öğretmen
 //
@@ -121,7 +123,7 @@ GiantPerde? _perde(GolgeGame g) =>
 Vector2? _ondekiSutun(GolgeGame g) {
   final c0 = _sutun(g).floor();
   for (var c = c0; c < c0 + 9; c++) {
-    if (g.level.cell(c, 13) == 'I') return _hucre(c.toDouble(), 11.4);
+    if (saklar(g.level.cell(c, 13))) return _hucre(c.toDouble(), 11.4);
   }
   return null;
 }
@@ -426,10 +428,64 @@ final dersler = <int, List<Ders>>{
           : _hucre(380, 12.6),
     ),
     // --------------------------------------------------------- Karabasan
+    // --------------------------------------------------- Alçak Geçitler
+    Ders(
+      'yuvarlan',
+      400,
+      411,
+      el: 'yuvarlan',
+      bitti: (g) => _sutun(g) >= 410,
+      hedef: (g) => _hucre(408, 12.6),
+    ),
+    Ders('yuvarlan2', 412, 419, el: 'yuvarlan', bitti: (g) => _sutun(g) >= 418),
+    Ders(
+      'siyril',
+      418,
+      440,
+      el: 'yuvarlan',
+      bitti: (g) => _sutun(g) >= 439,
+      hal: (g) {
+        final p = g.player!;
+        final k = _yakin<Guard>(g, 429, 16);
+        if (k == null) return null;
+        final d = k.center.x - p.center.x;
+        // Kandilci geçildi: önünde yalnız geçit var.
+        if (d < -10) return ('siyrildin', 'yuvarlan');
+        if (p.hidden && d > 3 * kTile) return ('siyrilBekle', null);
+        return null;
+      },
+    ),
+    // --------------------------------------------------- Tasvir Odaları
+    Ders(
+      'tasvir',
+      441,
+      452,
+      el: 'yukari',
+      bitti: (g) => _agirKapi(g, 451)?.opening ?? true,
+      hal: _tasvirHali,
+      hedef: (g) => _tasvirHedefi(g, 443, 464),
+    ),
+    Ders('tasvirGec', 441, 471, el: 'yuvarlan', bitti: (g) => _sutun(g) >= 469),
+    Ders(
+      'sureli',
+      471,
+      486,
+      el: 'yukari',
+      bitti: (g) => _agirKapi(g, 485)?.opening ?? true,
+      hal: (g) {
+        final k = _agirKapi(g, 485);
+        if (k != null && !g.player!.steeringShadow && k.araligi > 20) {
+          return ('sureliKos', 'yuvarlan');
+        }
+        return _tasvirHali(g);
+      },
+      hedef: (g) => _tasvirHedefi(g, 476, 498),
+    ),
+    Ders('yetenekler', 487, 512, okuma: 9, bitti: (g) => _sutun(g) >= 510),
     Ders(
       'karabasan',
-      403,
-      421,
+      511,
+      529,
       acil: true,
       el: 'sag',
       bitti: (g) =>
@@ -437,6 +493,29 @@ final dersler = <int, List<Ders>>{
     ),
   ],
 };
+
+AgirKapi? _agirKapi(GolgeGame g, int c) => g.world.children
+    .whereType<AgirKapi>()
+    .where((k) => (k.position.x / kTile).floor() == c)
+    .firstOrNull;
+
+/// Tasvir odasında ne yapılıyor: taşta, gölgede ya da Kandilci'nin içinde.
+DersHali? _tasvirHali(GolgeGame g) {
+  final p = g.player!;
+  if (p.tutulan != null) return ('tasvirde', 'sag');
+  if (p.steeringShadow) return ('tasvirAra', 'sag');
+  return null;
+}
+
+Vector2? _tasvirHedefi(GolgeGame g, double tas, double kol) {
+  final p = g.player!;
+  if (p.tutulan != null) return _hucre(kol, 11.6);
+  if (p.steeringShadow) {
+    final k = _yakin<Guard>(g, kol - 3, 16);
+    return k == null ? null : _ustu(k);
+  }
+  return _hucre(tas, 12);
+}
 
 DersHali? _medusaHali(GolgeGame g) {
   final p = g.player!;
@@ -467,7 +546,9 @@ class LessonSigns extends Component with HasGameReference<GolgeGame> {
   double _t = 0;
   final _kartlar = <String, (ui.Picture, Size)>{};
 
-  static String _anahtar(String key) => 'ders:$key';
+  /// Bölüm numarasını da taşır: bölüm Bölümler'den baştan açılınca
+  /// (startChapter) o bölümün dersleri de baştan başlar.
+  String _anahtar(String key) => 'ders:${game.levelIndex}:$key';
 
   /// Şu an görünen kartın anahtarı (testler için).
   String? get activeKey => _alpha > 0.05 ? _metin : null;
@@ -1337,6 +1418,144 @@ const _metinler = <String, (_Uclu, _Uclu)>{
       'Send your shadow',
       'Stand in front of the glowing stone. {Yukari}',
       'The lever is behind the bars. Only your shadow can pass.',
+    ),
+  ),
+  'yuvarlan': (
+    (
+      'Yuvarlanarak geç',
+      'Sağa doğru koş. {Yuvarlan}',
+      'Bu geçit çok alçak. Sâye ancak takla atarak altından geçer.',
+    ),
+    (
+      'Roll through',
+      'Run to the right. {Yuvarlan}',
+      'This passage is too low. Saye can only pass by rolling under it.',
+    ),
+  ),
+  'yuvarlan!': (
+    ('Yuvarlanmayı öğrendin', '', ''),
+    ('You can roll now', '', ''),
+  ),
+  'yuvarlan2': (
+    (
+      'Bir kez daha yuvarlan',
+      'Hızını al, taşa varınca yuvarlan. {Yuvarlan}',
+      '',
+    ),
+    ('Roll once more', 'Pick up speed and roll at the stone. {Yuvarlan}', ''),
+  ),
+  'siyril': (
+    (
+      'Kandilci\'nin yanından sıyrıl',
+      'Kovukta saklan. O dibine gelince içinden yuvarlan. {Yuvarlan}',
+      'Yuvarlanırken seni yakalayamaz.',
+    ),
+    (
+      'Slip past the Lamplighter',
+      'Hide in the niche. When he comes close, roll past him. {Yuvarlan}',
+      'He cannot catch you while you roll.',
+    ),
+  ),
+  'siyrilBekle': (
+    (
+      'Şimdi bekle',
+      'Kıpırdama. Kandilci dibine gelene kadar burada kal.',
+      'Saklanırken seni göremez.',
+    ),
+    (
+      'Now wait',
+      'Stay still until the Lamplighter comes close.',
+      'He cannot see you while you hide.',
+    ),
+  ),
+  'siyrildin': (
+    ('Koş, geçide yuvarlan', 'Arkana bakma. {Yuvarlan}', ''),
+    ('Run and roll through the passage', 'Do not look back. {Yuvarlan}', ''),
+  ),
+  'siyril!': (('Ondan sıyrıldın', '', ''), ('You slipped past him', '', '')),
+  'tasvir': (
+    (
+      'Kandilci\'nin gölgesine gir',
+      'Işıyan taşta dur ve gölgeni gönder. {Yukari}',
+      'Kapının kolu çok ağır. Onu ancak Kandilci indirebilir.',
+    ),
+    (
+      'Enter the Lamplighter\'s shadow',
+      'Stand on the glowing stone and send your shadow. {Yukari}',
+      'The lever is too heavy for you. Only the Lamplighter can push it down.',
+    ),
+  ),
+  'tasvirAra': (
+    (
+      'Gölgeni Kandilci\'ye değdir',
+      'Gölgeni parmaklıktan geçir, ona doğru yürüt. {SagTut}',
+      'Sâye bu sırada olduğu yerde bekler.',
+    ),
+    (
+      'Touch him with your shadow',
+      'Walk your shadow through the bars, toward him. {SagTut}',
+      'Saye waits where she is.',
+    ),
+  ),
+  'tasvirde': (
+    (
+      'Kandilci artık senin tasvirin',
+      'Onu ağır kola kadar yürüt. {SagTut}',
+      'Başının üstündeki halka bitince elinden çıkar.',
+    ),
+    (
+      'The Lamplighter is your puppet now',
+      'Walk him to the heavy lever. {SagTut}',
+      'When the ring above his head runs out, you lose him.',
+    ),
+  ),
+  'tasvir!': (
+    ('Kapıyı ona açtırdın', '', ''),
+    ('You made him open the gate', '', ''),
+  ),
+  'tasvirGec': (
+    (
+      'Şimdi geç',
+      'Kandilci şaşkın, seni görmüyor. Yanından koş, geçide yuvarlan. {Yuvarlan}',
+      '',
+    ),
+    (
+      'Now go',
+      'He is dazed and cannot see you. Run past him and roll through the passage. {Yuvarlan}',
+      '',
+    ),
+  ),
+  'sureli': (
+    (
+      'Bu kapı açık kalmıyor',
+      'Gölgeni yine Kandilci\'ye gönder. {Yukari}',
+      'Kolu indirince kapı ağır ağır kapanır. Yetişemezsen yeniden dene.',
+    ),
+    (
+      'This gate does not stay open',
+      'Send your shadow to the Lamplighter again. {Yukari}',
+      'After he pushes the lever, the gate slowly comes down. If you miss it, try again.',
+    ),
+  ),
+  'sureliKos': (
+    ('Kapı kapanıyor, koş!', 'Çok indiyse altından yuvarlan. {Yuvarlan}', ''),
+    (
+      'The gate is closing, run!',
+      'If it is too low, roll under it. {Yuvarlan}',
+      '',
+    ),
+  ),
+  'sureli!': (('Tam vaktinde', '', ''), ('Just in time', '', '')),
+  'yetenekler': (
+    (
+      'İki yeteneğin de her bölümde seninle',
+      'Taş olmadan da gölgeni gönderebilirsin. {Golge}',
+      'Gölge hakkın biterse Umay ağacına uğra, sana bir tane verir.',
+    ),
+    (
+      'Both skills stay with you',
+      'You can send your shadow without a stone too. {Golge}',
+      'If you run out of shadows, visit an Umay tree. It gives you one.',
     ),
   ),
   'golgede': (

@@ -221,7 +221,7 @@ class KutCage extends PositionComponent
     GameAudio.instance.play('gate', volume: 0.6);
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final d = (g.position - position).length;
       if (d < bestD && !g.opening) {
         bestD = d;

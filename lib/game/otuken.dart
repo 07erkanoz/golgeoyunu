@@ -618,7 +618,7 @@ class AkGeyik extends PositionComponent
     final r = ((position.y - 1) / kTile).floor();
     // Bir kareden yüksek basamak ya da duvar.
     if (game.level.solid(c, r - 1) || game.level.solid(c, r - 2)) return true;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       if (!g.solid) continue;
       final rect = g.toRect();
       if (x > rect.left - 6 &&
@@ -858,7 +858,7 @@ class DeerPlate extends PositionComponent
     GameAudio.instance.play('gate', volume: 0.7);
     Gate? best;
     var bestD = double.infinity;
-    for (final g in game.world.children.whereType<Gate>()) {
+    for (final g in game.world.children.whereType<Gate>().where((k) => !k.ozel)) {
       final dd = (g.position - position).length;
       if (dd < bestD && !g.opening) {
         bestD = dd;

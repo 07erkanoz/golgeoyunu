@@ -4,6 +4,8 @@
 
 import 'doku_ic_mekan.dart' show IcMekan;
 import 'doku_konya_yerler.dart' show KonyaYeri;
+import 'gizlilik.dart' show Gizlilik;
+import 'gizlilik_yerleri.dart';
 import 'gorevler.dart' show Gorev;
 import 'kizak.dart' show BinisKilik;
 import 'ski_kervan.dart' show SkiRun;
@@ -223,7 +225,11 @@ class LevelDef {
     this.turtle = const [],
     this.boats = const [],
     this.akAna,
+    this.gizlilik = const Gizlilik(),
   });
+
+  /// Saklanma yerleri ve ışık taşıyan Kandilciler.
+  final Gizlilik gizlilik;
 
   /// Ak Ana'nın Denizi: suyun yüzeyinin satırı (bu satırdan aşağısı su;
   /// yoksa bölümde deniz yok). Sâye suda yüzer, nefesi azalır.
@@ -1291,6 +1297,8 @@ const levels = <LevelDef>[
       'Sal Kanalı',
       'Karanlık Kanallar',
       'Gölge Kapısı',
+      'Alçak Geçitler',
+      'Tasvir Odaları',
     ],
     areasEn: [
       'The Forest of Columns',
@@ -1308,8 +1316,11 @@ const levels = <LevelDef>[
       'The Raft Channel',
       'The Dark Channels',
       'The Shadow Gate',
+      'The Low Passages',
+      'The Puppet Rooms',
     ],
     map: kMapYerebatan,
+    gizlilik: gizliYerebatan,
     sutun: (396, 13),
     echoes: [(20, 23), (134, 141), (182, 199)],
     // Su haznesinin çıkışında isteğe bağlı ritim yolu: basınca kalkan geniş
@@ -1332,7 +1343,9 @@ const levels = <LevelDef>[
     // boyanmış perde (sahanlığın sol üst hücresi); ardında ustanın odası.
     surprises: [('golgehane', 155, 15), ('karagoz', 154, 13)],
     // Gölge Kapısı: gölge parmaklıklı kapıdan geçip ardındaki kolu çeker.
-    shadowStones: [(380, 13)],
+    // Tasvir Odaları: buradan gönderilen gölge parmaklıktan geçip
+    // Kandilci'nin gölgesine girer (yetenekler.dart).
+    shadowStones: [(380, 13), (443, 13), (476, 13)],
   ),
   LevelDef(
     title: 'II · KULE',
@@ -1620,6 +1633,7 @@ const levels = <LevelDef>[
       'Memory · One day he drew thirty birds on the screen. Then he joined them all into a single figure: "There. The Simurgh."',
     ],
     map: kMapKaf,
+    gizlilik: gizliKaf,
     lake: (128, 183, 20),
     mirrorSteps: [
       (130, 17, 2),
@@ -1737,6 +1751,7 @@ const levels = <LevelDef>[
       'Memory · Whenever he brought a monk\'s shadow onto the screen, he lowered his voice. "A praying shadow deserves respect."',
     ],
     map: kMapAgri,
+    gizlilik: gizliAgri,
     // Üç işaret ateşi: ağılın ötesi, manastırın damı, buz ovasının kayası.
     gorev: Gorev.ates,
     breathLids: [
@@ -1824,6 +1839,7 @@ const levels = <LevelDef>[
       'Memory · "You do not need a lamp to keep a light. A heart is enough."',
     ],
     map: kMapGemi,
+    gizlilik: gizliGemi,
     // Güvertenin sonu: yuvarlanan fıçının üstünde.
     rides: [(600, 642, 7, BinisKilik.fici)],
     // Aslan, fil, zürafa eşlerinin gölgelerine; terazide iki geyik (fil tuzak).
@@ -1914,6 +1930,7 @@ const levels = <LevelDef>[
       'Memory · Whenever he told the tale of Nemrud, he laughed: "The great king was beaten by a gnat. The small always surprise the great."',
     ],
     map: kMapNemrut,
+    gizlilik: gizliNemrut,
     surprises: [('tasBekci', 26, 19)],
   ),
   LevelDef(
@@ -1989,6 +2006,7 @@ const levels = <LevelDef>[
       'Memory · At sunrise we took down the screen. "No more shadow play. Now the real play begins."',
     ],
     map: kMapGunDogumu,
+    gizlilik: gizliGunDogumu,
     // Güneşe çevrilecek üç düşmüş baş.
     gorev: Gorev.bas,
     breathLids: [
@@ -2086,6 +2104,7 @@ const levels = <LevelDef>[
       'Memory · "An inn is the traveler\'s heart. No one enters an inn whose hearth is cold, even if the door is open."',
     ],
     map: kMapKarYolu,
+    gizlilik: gizliKarYolu,
     // Karda kalmış dört deve; kurtulan ardına takılır.
     gorev: Gorev.deve,
     breathLids: [
@@ -2349,6 +2368,7 @@ const levels = <LevelDef>[
       'Memory · "One day I will go. Do not cry that day. No one weeps when a shadow reaches the light."',
     ],
     map: kMapPeri,
+    gizlilik: gizliPeri,
   ),
   LevelDef(
     title: 'XIII · DERİNKUYU',
@@ -2422,6 +2442,7 @@ const levels = <LevelDef>[
       'Memory · One night my master answered a question I had never asked: "You are not my shadow, Saye. You are my prayer."',
     ],
     map: kMapDerinkuyu,
+    gizlilik: gizliDerinkuyu,
     // İki Kandilcinin koridoru: gölge önden gider, onlar ona bakarken geçilir.
     shadowStones: [(206, 23), (262, 43)],
     // Kapalı odanın duvarındaki yarık: üçüncü kapağı yalnız gölge açar.
@@ -2524,6 +2545,7 @@ const levels = <LevelDef>[
       'Memory · "Why did the sun break, master?" "Someone wanted to hang it up for himself alone, Saye. Light agrees to be shared; it never agrees to be owned."',
     ],
     map: kMapKonya,
+    gizlilik: gizliKonya,
     // Üç saz: Karatay'da ney, İnce Minare'de kudüm, Şems'in kuyusunda rebap.
     // Üçü de uyanınca semâhanede semâ rüzgârı eser.
     konyaYerleri: [
@@ -3105,6 +3127,7 @@ const levels = <LevelDef>[
     finaleLocks: [(281, 9), (290, 7), (287, 9)],
     floodSpeed: 16,
     map: kMapYesilKubbe,
+    gizlilik: gizliYesilKubbe,
     icMekan: [(1, 76, 40, 200, 51)],
     konyaYerleri: [
       (4, 34, 51, 0.6, 1.15),
