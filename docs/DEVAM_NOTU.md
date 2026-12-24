@@ -169,3 +169,11 @@ python3 tools/audit.py
   o sırada yazıyla görünür; alınan anı (`ani: true`) sırası gelene dek bekler.
 - **Anıların yeri:** 22 anı ağaç, uyarı ve söz diplerinden taşındı.
   `test/ses_sirasi_test.dart` yeni eklenenleri de denetler.
+
+## APK'dan önce açılış denemesi (25 Aralık 2026)
+
+- **Olay:** 1.0.0 (180) açılışta çöküyordu. Yayın derleyicisi, su çizimindeki
+  Sâye okumasını null denetiminin önüne almıştı; menüde Sâye yokken SIGSEGV.
+  818 testin hepsi geçmişti: testler yayın derlemesi değildir.
+- **Kural:** yayınlamadan önce `tools/acilis_dene.sh`. Yayın derlemesini iki
+  çiziciyle açar, çökerse hata verir.
