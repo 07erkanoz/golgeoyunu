@@ -394,6 +394,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           );
         case LanternBalloon b:
           _light(canvas, b.lanternAt.toOffset(), 60, 0.8);
+          _light(canvas, b.position.toOffset().translate(0, -44), 62, 0.6);
         case MedusaHead m when m.eyes > 0.2:
           _light(canvas, m.position.toOffset(), 50, 0.6 * m.eyes);
         case SimurgFeather f when !f.taken:
@@ -571,12 +572,12 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
   /// gözcü renklendirmesi olan sahneler) o ikisi atlanır.
   static _Tint _tintFor(Component c, bool colored) => switch (c) {
     Guard() => colored ? _Tint.lantern : _Tint.none,
+    LanternBalloon() => colored ? _Tint.lantern : _Tint.none,
     Watcher() => colored ? _Tint.watch : _Tint.none,
     FireVent() ||
     CandleTray() ||
     Chandelier() ||
     GreatLamp() ||
-    LanternBalloon() ||
     IronVein() ||
     Anvil() ||
     GolgehaneSahne() ||
@@ -680,21 +681,7 @@ class LightingLayer extends Component with HasGameReference<GolgeGame> {
           final b = path.getBounds();
           beam(path, o, b.center, kWatch, 0.14);
         case LanternBalloon b:
-          final o = b.lanternAt.toOffset().translate(0, -10);
-          glow(o, 50, kWarmLight, 0.2);
-          const len = LanternBalloon.beamLength;
-          beam(
-            Path()
-              ..moveTo(o.dx - 10, o.dy + 10)
-              ..lineTo(o.dx + 10, o.dy + 10)
-              ..lineTo(o.dx + 10 + len * 0.32, o.dy + len)
-              ..lineTo(o.dx - 10 - len * 0.32, o.dy + len)
-              ..close(),
-            o,
-            o.translate(0, len),
-            kWarmLight,
-            0.14,
-          );
+          glow(b.lanternAt.toOffset(), 50, cold, 0.2);
         case GreatLamp g:
           final o = g.position.toOffset();
           glow(o, 70, kWarmLight, 0.22);

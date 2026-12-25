@@ -3478,13 +3478,26 @@ class GolgeGame extends FlameGame with KeyboardEvents {
   Rect? _perdeRect;
 
   /// Kameranın haritanın üstüne taşma payı: Gemi'nin güvertesinde fırtınalı
-  /// gök görünsün, ekranı geminin gövdesi doldurmasın.
+  /// gök görünsün, ekranı geminin gövdesi doldurmasın. Göğün en üstünde
+  /// süzülen uçan kandilin de gözü ve tepesi kesilmez.
   double _ustPay(Player p) {
-    if (level.def.theme != LevelTheme.ark) return 0;
+    if (level.def.theme != LevelTheme.ark) return _kandilPay(p);
     final k = ((p.center.x / kTile - 346) / 14).clamp(0.0, 1.0);
     return GemiMekan.guvertede(p.center.x + 9 * kTile, p.center.y)
         ? 7 * kTile * k * k * (3 - 2 * k)
         : 0;
+  }
+
+  double _kandilPay(Player p) {
+    var pay = 0.0;
+    for (final b in level.balloonCells) {
+      final eksik = LanternBalloon.boy - b.y;
+      if (eksik <= 0) continue;
+      final d = (p.center.x - b.x - kTile / 2).abs() / kTile;
+      final k = ((19 - d) / 8).clamp(0.0, 1.0);
+      pay = math.max(pay, eksik * k * k * (3 - 2 * k));
+    }
+    return pay;
   }
 
   void _updateCamera(Player p, double dt) {
