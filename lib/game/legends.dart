@@ -1,3 +1,4 @@
+import '../settings.dart';
 import 'dart:math' as math;
 import 'dart:ui';
 import 'dart:typed_data';
@@ -18,6 +19,7 @@ import 'player.dart';
 import 'rig.dart';
 import 'shadow_art.dart';
 import 'strings.dart';
+import 'ucan_kandil.dart';
 import 'perde.dart' show Tasvir;
 
 // ================================================================ Medusa
@@ -933,6 +935,9 @@ class LanternBalloon extends PositionComponent
 
   static const double span = 5 * kTile;
   static const double beamLength = 7 * kTile;
+
+  /// Hücresinin üst kenarından yukarı kapladığı yer (salınımıyla).
+  static const double boy = 100;
   final Vector2 _home;
   double _t;
   double suspicion = 0;
@@ -943,13 +948,19 @@ class LanternBalloon extends PositionComponent
   final _lag = Spring(stiffness: 9, damping: 1.6);
   double _prevVx = 0;
 
-  Vector2 get lanternAt => position + Vector2(_lag.value, 10);
+  Vector2 get lanternAt =>
+      position + Vector2(_lag.value, UcanKandil.alev);
 
+  /// Balonun gözünün baktığı yön (birim); Sâye'ye yumuşakça döner.
+  Offset _bak = Offset.zero;
+
+  /// Tehlike görünen ışıkla aynı: fenerden iner, kayada kesilir; ışığın
+  /// iyice söndüğü ince kenarı saymaz.
   bool inBeam(Vector2 p) {
-    final d = p - position - Vector2(_lag.value, 0);
-    if (d.y < 0 || d.y > beamLength) return false;
-    return d.x.abs() < 10 + d.y * 0.32 &&
-        game.level.lineOfSight(position + Vector2(0, 10), p);
+    final o = lanternAt;
+    final d = p - o;
+    if (d.y < 0 || d.y > beamLength - UcanKandil.alev) return false;
+    return d.x.abs() < 4 + d.y * 0.34 && game.level.lineOfSight(o, p);
   }
 
   @override
@@ -968,6 +979,14 @@ class LanternBalloon extends PositionComponent
     }
     final p = game.player;
     if (p == null || p.isDead || game.cinematic) return;
+    final to = (p.center - position).toOffset().translate(0, 47);
+    if (to.distance > 1) {
+      _bak = Offset.lerp(
+        _bak,
+        to / to.distance,
+        1 - math.exp(-dt * 5),
+      )!;
+    }
     final sees = !p.hidden && !p.sheltered && inBeam(p.center);
     if (sees && suspicion == 0) {
       GameAudio.instance.play('suspect', volume: 0.6, minGapMs: 1200);
@@ -983,92 +1002,21 @@ class LanternBalloon extends PositionComponent
 
   @override
   void render(Canvas canvas) {
-    final lx = _lag.value;
-    final tilt = math.atan2(lx, 14);
-    // Işık konisi: fenerle birlikte kayar.
+    final o = lanternAt.toOffset();
     canvas.save();
-    canvas.translate(lx, 0);
-    canvas.drawPath(
-      Path()
-        ..moveTo(-6, 10)
-        ..lineTo(6, 10)
-        ..lineTo(10 + beamLength * 0.32, beamLength)
-        ..lineTo(-10 - beamLength * 0.32, beamLength)
-        ..close(),
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, 10),
-          const Offset(0, beamLength),
-          [
-            Color.lerp(
-              kCold,
-              const Color(0xFFF2FFFC),
-              suspicion,
-            )!.withValues(alpha: 0.22 + 0.25 * suspicion),
-            kCold.withValues(alpha: 0),
-          ],
-        ),
+    canvas.translate(-position.x, -position.y);
+    // Görünen ışık tehlikenin bittiği yerde hâlâ seçilir.
+    UcanKandil.isik(
+      canvas,
+      game.level,
+      o,
+      (beamLength - UcanKandil.alev) * 1.12,
+      _t,
+      suspicion,
+      sade: Settings.lowGraphics,
     );
     canvas.restore();
-    // Kâğıt balon: armut biçimli gövde, boyuna dikişler, altta açık ağız;
-    // içteki ışık kâğıdı alttan aydınlatır.
-    final body = Path()
-      ..moveTo(0, -36)
-      ..cubicTo(13, -36, 18, -24, 15, -12)
-      ..cubicTo(13, -5, 8, -1, 6, 0)
-      ..lineTo(-6, 0)
-      ..cubicTo(-8, -1, -13, -5, -15, -12)
-      ..cubicTo(-18, -24, -13, -36, 0, -36)
-      ..close();
-    canvas.drawPath(body, Paint()..color = const Color(0xFF1A1418));
-    canvas.drawPath(
-      body,
-      Paint()
-        ..shader = ui.Gradient.linear(
-          const Offset(0, -2),
-          const Offset(0, -30),
-          [
-            kCold.withValues(alpha: 0.32 + 0.2 * suspicion),
-            kCold.withValues(alpha: 0.04),
-          ],
-        ),
-    );
-    final seam = Paint()
-      ..color = kInk.withValues(alpha: 0.75)
-      ..strokeWidth = 0.8
-      ..style = PaintingStyle.stroke;
-    for (final k in [-0.62, -0.22, 0.22, 0.62]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(0, -36)
-          ..quadraticBezierTo(k * 26, -20, k * 9, 0),
-        seam,
-      );
-    }
-    // Ağız halkası.
-    canvas.drawOval(
-      Rect.fromCenter(center: const Offset(0, 0), width: 13, height: 3),
-      Paint()..color = kInk,
-    );
-    // İpler ve asılı fener (gecikmeli sallanır).
-    final lantern = Offset(lx, 10);
-    final line = Paint()
-      ..color = kInk
-      ..strokeWidth = 1;
-    canvas.drawLine(const Offset(-6, 0), lantern.translate(-3, -3), line);
-    canvas.drawLine(const Offset(6, 0), lantern.translate(3, -3), line);
-    canvas.save();
-    canvas.translate(lantern.dx, lantern.dy);
-    canvas.rotate(-tilt * 0.6);
-    canvas.drawRect(
-      const Rect.fromLTWH(-4, -4, 8, 8),
-      Paint()..color = kCold.withValues(alpha: 0.95),
-    );
-    canvas.drawRect(
-      const Rect.fromLTWH(-4.6, -5, 9.2, 1.6),
-      Paint()..color = kInk,
-    );
-    canvas.restore();
+    UcanKandil.gozluBalon(canvas, _lag.value, _t, suspicion, _bak);
   }
 }
 
